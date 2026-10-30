@@ -5,6 +5,8 @@ import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/responsive/adaptive_window_info.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
+import 'package:ispend/core/widgets/horizontal_week_calendar_strip.dart';
+import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_state.dart';
@@ -17,8 +19,15 @@ import 'package:ispend/features/transactions/presentation/bloc/transaction_event
 import 'package:ispend/features/transactions/presentation/bloc/transaction_state.dart';
 import 'package:ispend/features/transactions/presentation/widgets/transaction_form_dialog.dart';
 
-class TransactionsPage extends StatelessWidget {
+class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
+
+  @override
+  State<TransactionsPage> createState() => _TransactionsPageState();
+}
+
+class _TransactionsPageState extends State<TransactionsPage> {
+  DateTime _selectedCalendarDate = DateTime.now();
 
   void _openTransactionForm(
     BuildContext context, {
@@ -29,7 +38,9 @@ class TransactionsPage extends StatelessWidget {
     if (accounts.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please create an account first before adding transactions.'),
+          content: Text(
+            'Please create an account first before adding transactions.',
+          ),
         ),
       );
       return;
@@ -55,26 +66,23 @@ class TransactionsPage extends StatelessWidget {
     final categoryState = context.watch<CategoryCubit>().state;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Transactions'),
+      appBar: PlainTopBar(
+        title: 'Expenses',
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              key: const Key('add_transaction_button'),
-              onPressed: () => _openTransactionForm(
-                context,
-                accounts: accountState.accounts,
-                categories: categoryState.categories,
-              ),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Transaction'),
+          IconButton(
+            key: const Key('add_transaction_button'),
+            tooltip: 'Add Transaction',
+            onPressed: () => _openTransactionForm(
+              context,
+              accounts: accountState.accounts,
+              categories: categoryState.categories,
             ),
+            icon: const Icon(Icons.add_circle_outline_rounded),
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: BlocBuilder<TransactionBloc, TransactionState>(
           builder: (context, txState) {
             return AdaptiveSplitView(
@@ -82,6 +90,10 @@ class TransactionsPage extends StatelessWidget {
                 txState: txState,
                 accountState: accountState,
                 categoryState: categoryState,
+                selectedDate: _selectedCalendarDate,
+                onDateSelected: (date) {
+                  setState(() => _selectedCalendarDate = date);
+                },
                 onSelectTransaction: (tx) {
                   context
                       .read<TransactionBloc>()
@@ -123,12 +135,16 @@ class _TransactionsMasterPane extends StatelessWidget {
     required this.txState,
     required this.accountState,
     required this.categoryState,
+    required this.selectedDate,
+    required this.onDateSelected,
     required this.onSelectTransaction,
   });
 
   final TransactionState txState;
   final AccountState accountState;
   final CategoryState categoryState;
+  final DateTime selectedDate;
+  final ValueChanged<DateTime> onDateSelected;
   final ValueChanged<TransactionEntity> onSelectTransaction;
 
   @override
@@ -145,164 +161,334 @@ class _TransactionsMasterPane extends StatelessWidget {
       for (final c in categoryState.categories) c.id: c,
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListView(
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const Key('tx_search_field'),
-                  decoration: const InputDecoration(
-                    hintText: 'Search payee or notes...',
-                    prefixIcon: Icon(Icons.search, size: 20),
-                    isDense: true,
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (query) => context
-                      .read<TransactionBloc>()
-                      .add(TransactionEvent.searchQueryChanged(query)),
-                ),
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SegmentedButton<TransactionType?>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: null, label: Text('All')),
-                      ButtonSegment(
-                        value: TransactionType.expense,
-                        label: Text('Expense'),
-                      ),
-                      ButtonSegment(
-                        value: TransactionType.income,
-                        label: Text('Income'),
-                      ),
-                      ButtonSegment(
-                        value: TransactionType.transfer,
-                        label: Text('Transfer'),
-                      ),
-                    ],
-                    selected: {txState.filter.type},
-                    onSelectionChanged: (sel) => context
-                        .read<TransactionBloc>()
-                        .add(TransactionEvent.typeFilterChanged(sel.first)),
-                  ),
-                ),
-              ],
-            ),
+        HorizontalWeekCalendarStrip(
+          selectedDate: selectedDate,
+          onDateSelected: onDateSelected,
+          onPreviousMonth: () => onDateSelected(
+            DateTime(selectedDate.year, selectedDate.month - 1, 1),
+          ),
+          onNextMonth: () => onDateSelected(
+            DateTime(selectedDate.year, selectedDate.month + 1, 1),
           ),
         ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: transactions.isEmpty
-              ? Card(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'No transactions match the current filter.',
-                        style: textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
+        const SizedBox(height: 16),
+        // Dual Purple & Coral Summary Cards matching Screen 2
+        Row(
+          children: [
+            Expanded(
+              child: _ColoredSummaryBankCard(
+                title: 'Total Salary',
+                amount: txState.filteredTotalIncome.format(),
+                color: financeColors.brandPurple,
+                accountLabel: accountState.selectedAccount?.name ?? 'Bank Account',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ColoredSummaryBankCard(
+                title: 'Total Expense',
+                amount: txState.filteredTotalExpense.format(),
+                color: financeColors.brandCoral,
+                accountLabel: accountState.selectedAccount?.name ?? 'Bank Account',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: financeColors.softSurface,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const Key('tx_search_field'),
+                decoration: InputDecoration(
+                  hintText: 'Search payee or notes...',
+                  prefixIcon: Icon(
+                    Icons.search,
+                    size: 20,
+                    color: financeColors.mutedText,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                onChanged: (query) => context
+                    .read<TransactionBloc>()
+                    .add(TransactionEvent.searchQueryChanged(query)),
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedButton<TransactionType?>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: null, label: Text('All')),
+                    ButtonSegment(
+                      value: TransactionType.expense,
+                      label: Text('Expense'),
+                    ),
+                    ButtonSegment(
+                      value: TransactionType.income,
+                      label: Text('Income'),
+                    ),
+                    ButtonSegment(
+                      value: TransactionType.transfer,
+                      label: Text('Transfer'),
+                    ),
+                  ],
+                  selected: {txState.filter.type},
+                  onSelectionChanged: (sel) => context
+                      .read<TransactionBloc>()
+                      .add(TransactionEvent.typeFilterChanged(sel.first)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Expenses',
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              '${transactions.length} items',
+              style: TextStyle(
+                color: financeColors.mutedText,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (transactions.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'No transactions match the current filter.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: financeColors.mutedText,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else
+          for (final tx in transactions) ...[
+            Builder(
+              builder: (context) {
+                final isSelected = txState.selectedTransaction?.id == tx.id;
+                final category = tx.categoryId != null
+                    ? categoriesById[tx.categoryId]
+                    : null;
+                final sourceAcc = accountsById[tx.accountId];
+                final destAcc = tx.destinationAccountId != null
+                    ? accountsById[tx.destinationAccountId]
+                    : null;
+
+                final amountColor = switch (tx.type) {
+                  TransactionType.expense => financeColors.brandCoral,
+                  TransactionType.income => financeColors.income,
+                  TransactionType.transfer => financeColors.brandPurple,
+                };
+
+                final subtitleText = tx.type.isTransfer
+                    ? '${sourceAcc?.name ?? 'Account'} → ${destAcc?.name ?? 'Account'}'
+                    : '${category?.name ?? 'Uncategorized'} • ${sourceAcc?.name ?? 'Account'}';
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Card(
+                    color: isSelected
+                        ? colorScheme.primary.withValues(alpha: 0.08)
+                        : financeColors.softSurface,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => onSelectTransaction(tx),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                tx.type.isTransfer
+                                    ? Icons.swap_horiz
+                                    : FinanceIconRegistry.fromKey(
+                                        category?.iconKey ?? 'category',
+                                      ),
+                                size: 20,
+                                color: amountColor,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tx.title,
+                                    style: textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    subtitleText,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: financeColors.mutedText,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                tx.amount.format(),
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: financeColors.income,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                )
-              : ListView.separated(
-                  itemCount: transactions.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final tx = transactions[index];
-                    final isSelected =
-                        txState.selectedTransaction?.id == tx.id;
-                    final category =
-                        tx.categoryId != null ? categoriesById[tx.categoryId] : null;
-                    final sourceAcc = accountsById[tx.accountId];
-                    final destAcc = tx.destinationAccountId != null
-                        ? accountsById[tx.destinationAccountId]
-                        : null;
-
-                    final amountColor = switch (tx.type) {
-                      TransactionType.expense => financeColors.expense,
-                      TransactionType.income => financeColors.income,
-                      TransactionType.transfer => financeColors.transfer,
-                    };
-
-                    final amountPrefix = switch (tx.type) {
-                      TransactionType.expense => '-',
-                      TransactionType.income => '+',
-                      TransactionType.transfer => '⇄ ',
-                    };
-
-                    final subtitleText = tx.type.isTransfer
-                        ? '${sourceAcc?.name ?? 'Account'} → ${destAcc?.name ?? 'Account'}'
-                        : '${category?.name ?? 'Uncategorized'} • ${sourceAcc?.name ?? 'Account'}';
-
-                    return Card(
-                      color: isSelected
-                          ? colorScheme.secondaryContainer.withValues(alpha: 0.4)
-                          : null,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => onSelectTransaction(tx),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 18,
-                                backgroundColor: amountColor.withValues(alpha: 0.15),
-                                child: Icon(
-                                  tx.type.isTransfer
-                                      ? Icons.swap_horiz
-                                      : FinanceIconRegistry.fromKey(
-                                          category?.iconKey ?? 'category',
-                                        ),
-                                  size: 18,
-                                  color: amountColor,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      tx.title,
-                                      style: textTheme.titleSmall,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    Text(
-                                      subtitleText,
-                                      style: textTheme.bodySmall,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  '$amountPrefix${tx.amount.format()}',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.titleSmall?.copyWith(
-                                    color: amountColor,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-        ),
+                );
+              },
+            ),
+          ],
       ],
+    );
+  }
+}
+
+class _ColoredSummaryBankCard extends StatelessWidget {
+  const _ColoredSummaryBankCard({
+    required this.title,
+    required this.amount,
+    required this.color,
+    required this.accountLabel,
+  });
+
+  final String title;
+  final String amount;
+  final Color color;
+  final String accountLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.25),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.more_vert,
+                color: Colors.white70,
+                size: 16,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            amount,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              const Icon(
+                Icons.credit_card_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      accountLabel,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Text(
+                      '**** **** 1965',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
