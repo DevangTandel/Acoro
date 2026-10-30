@@ -1,0 +1,120 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ispend/core/database/hive_database_service.dart';
+import 'package:ispend/core/domain/money.dart';
+import 'package:ispend/features/accounts/data/repositories/hive_account_repository.dart';
+import 'package:ispend/features/accounts/domain/entities/account.dart';
+import 'package:ispend/features/categories/data/repositories/hive_category_repository.dart';
+import 'package:ispend/features/categories/domain/entities/category.dart';
+
+void main() {
+  late Directory tempDir;
+  late HiveDatabaseService dbService;
+  late HiveCategoryRepository categoryRepository;
+  late HiveAccountRepository accountRepository;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('ispend_step3_repo_test_');
+    dbService = HiveDatabaseService();
+    await dbService.init(testPath: tempDir.path);
+    categoryRepository = HiveCategoryRepository(dbService);
+    accountRepository = HiveAccountRepository(dbService);
+  });
+
+  tearDown(() async {
+    await dbService.close();
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  group('HiveCategoryRepository', () {
+    test('seeds default categories once when empty and supports custom categories', () async {
+      final seedResult = await categoryRepository.seedDefaultCategoriesIfNeeded();
+      expect(seedResult.isSuccess, isTrue);
+
+      final initialCategories = await categoryRepository.getCategories();
+      expect(
+        initialCategories.dataOrNull?.length,
+        HiveCategoryRepository.defaultCategories.length,
+      );
+
+      // Calling seed again should not duplicate categories
+      await categoryRepository.seedDefaultCategoriesIfNeeded();
+      final afterSecondSeed = await categoryRepository.getCategories();
+      expect(
+        afterSecondSeed.dataOrNull?.length,
+        HiveCategoryRepository.defaultCategories.length,
+      );
+
+      // Save custom category
+      const custom = Category(
+        id: 'cat_coffee',
+        name: 'Specialty Coffee',
+        type: CategoryType.expense,
+        iconKey: 'restaurant',
+        colorValue: 0xFF78350F,
+      );
+      final saveRes = await categoryRepository.saveCategory(custom);
+      expect(saveRes.isSuccess, isTrue);
+
+      // Archive category
+      final archiveRes = await categoryRepository.archiveCategory('cat_coffee');
+      expect(archiveRes.isSuccess, isTrue);
+
+      final activeList = await categoryRepository.getCategories();
+      expect(activeList.dataOrNull?.any((c) => c.id == 'cat_coffee'), isFalse);
+    });
+  });
+
+  group('HiveAccountRepository & Credit Card Domain Logic', () {
+    test('saves accounts, updates balances, and computes credit card metrics accurately', () async {
+      final creditCard = Account(
+        id: 'acc_amex',
+        name: 'Amex Gold',
+        type: AccountType.creditCard,
+        balance: Money.fromDecimalString('-450.00'),
+        creditLimit: Money.fromDecimalString('2000.00'),
+        createdAt: DateTime.utc(2026, 10, 30),
+      );
+
+      final saveResult = await accountRepository.saveAccount(creditCard);
+      expect(saveResult.isSuccess, isTrue);
+
+      final fetched = (await accountRepository.getAccountById('acc_amex')).dataOrNull!;
+      expect(fetched.availableCredit?.minorUnits, 155000); // $1,550.00
+      expect(fetched.creditUtilizationRatio, closeTo(0.225, 0.0001)); // 22.5%
+
+      // Update balance after paying $200
+      final updatedResult = await accountRepository.updateAccountBalance(
+        accountId: 'acc_amex',
+        newBalance: Money.fromDecimalString('-250.00'),
+      );
+      expect(updatedResult.dataOrNull?.availableCredit?.minorUnits, 175000);
+    });
+
+    test('rejects empty account name or negative credit limit', () async {
+      final invalidName = Account(
+        id: 'acc_bad',
+        name: '   ',
+        type: AccountType.cash,
+        balance: Money.zero(),
+        createdAt: DateTime.utc(2026, 10, 30),
+      );
+      final res1 = await accountRepository.saveAccount(invalidName);
+      expect(res1.isFailure, isTrue);
+
+      final negativeLimit = Account(
+        id: 'acc_bad_cc',
+        name: 'Bad Card',
+        type: AccountType.creditCard,
+        balance: Money.zero(),
+        creditLimit: Money.fromDecimalString('-500.00'),
+        createdAt: DateTime.utc(2026, 10, 30),
+      );
+      final res2 = await accountRepository.saveAccount(negativeLimit);
+      expect(res2.isFailure, isTrue);
+    });
+  });
+}

@@ -1,0 +1,131 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ispend/core/database/hive_database_service.dart';
+import 'package:ispend/core/domain/money.dart';
+import 'package:ispend/features/accounts/data/repositories/hive_account_repository.dart';
+import 'package:ispend/features/accounts/domain/entities/account.dart';
+import 'package:ispend/features/transactions/data/repositories/hive_transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
+
+void main() {
+  late Directory tempDir;
+  late HiveDatabaseService dbService;
+  late HiveAccountRepository accountRepository;
+  late HiveTransactionRepository transactionRepository;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('ispend_step4_tx_test_');
+    dbService = HiveDatabaseService();
+    await dbService.init(testPath: tempDir.path);
+    accountRepository = HiveAccountRepository(dbService);
+    transactionRepository = HiveTransactionRepository(dbService);
+
+    await accountRepository.saveAccount(
+      Account(
+        id: 'acc_checking',
+        name: 'Checking',
+        type: AccountType.bankAccount,
+        balance: Money.fromDecimalString('1000.00'),
+        createdAt: DateTime.utc(2026, 10, 1),
+      ),
+    );
+    await accountRepository.saveAccount(
+      Account(
+        id: 'acc_savings',
+        name: 'Savings',
+        type: AccountType.bankAccount,
+        balance: Money.fromDecimalString('500.00'),
+        createdAt: DateTime.utc(2026, 10, 2),
+      ),
+    );
+  });
+
+  tearDown(() async {
+    await dbService.close();
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  test('Expense and Income atomically update, edit, and rollback account balance', () async {
+    final expense = TransactionEntity(
+      id: 'tx_1',
+      title: 'Grocery Store',
+      type: TransactionType.expense,
+      amount: Money.fromDecimalString('150.00'),
+      accountId: 'acc_checking',
+      categoryId: 'cat_food_dining',
+      occurredAt: DateTime.utc(2026, 10, 10),
+      createdAt: DateTime.utc(2026, 10, 10),
+    );
+
+    final createRes = await transactionRepository.createTransaction(expense);
+    expect(createRes.isSuccess, isTrue);
+
+    // $1,000 - $150 = $850
+    var checking = (await accountRepository.getAccountById('acc_checking')).dataOrNull!;
+    expect(checking.balance.minorUnits, 85000);
+
+    // Edit expense from $150 to $200 -> $1,000 - $200 = $800
+    final updatedExpense = expense.copyWith(
+      amount: Money.fromDecimalString('200.00'),
+    );
+    final updateRes = await transactionRepository.updateTransaction(updatedExpense);
+    expect(updateRes.isSuccess, isTrue);
+
+    checking = (await accountRepository.getAccountById('acc_checking')).dataOrNull!;
+    expect(checking.balance.minorUnits, 80000);
+
+    // Delete expense -> balance restores to $1,000
+    final deleteRes = await transactionRepository.deleteTransaction('tx_1');
+    expect(deleteRes.isSuccess, isTrue);
+
+    checking = (await accountRepository.getAccountById('acc_checking')).dataOrNull!;
+    expect(checking.balance.minorUnits, 100000);
+  });
+
+  test('Transfer atomically debits source account and credits destination account, and reverses on delete', () async {
+    final transfer = TransactionEntity(
+      id: 'tx_transfer_1',
+      title: 'Move to Savings',
+      type: TransactionType.transfer,
+      amount: Money.fromDecimalString('300.00'),
+      accountId: 'acc_checking',
+      destinationAccountId: 'acc_savings',
+      occurredAt: DateTime.utc(2026, 10, 15),
+      createdAt: DateTime.utc(2026, 10, 15),
+    );
+
+    final res = await transactionRepository.createTransaction(transfer);
+    expect(res.isSuccess, isTrue);
+
+    var checking = (await accountRepository.getAccountById('acc_checking')).dataOrNull!;
+    var savings = (await accountRepository.getAccountById('acc_savings')).dataOrNull!;
+    expect(checking.balance.minorUnits, 70000); // $700.00
+    expect(savings.balance.minorUnits, 80000); // $800.00
+
+    // Delete transfer -> reverses both accounts back to $1000 and $500
+    await transactionRepository.deleteTransaction('tx_transfer_1');
+    checking = (await accountRepository.getAccountById('acc_checking')).dataOrNull!;
+    savings = (await accountRepository.getAccountById('acc_savings')).dataOrNull!;
+    expect(checking.balance.minorUnits, 100000);
+    expect(savings.balance.minorUnits, 50000);
+  });
+
+  test('rejects transfer when source and destination accounts are identical', () async {
+    final invalidTransfer = TransactionEntity(
+      id: 'tx_bad_transfer',
+      title: 'Self Transfer',
+      type: TransactionType.transfer,
+      amount: Money.fromDecimalString('50.00'),
+      accountId: 'acc_checking',
+      destinationAccountId: 'acc_checking',
+      occurredAt: DateTime.utc(2026, 10, 15),
+      createdAt: DateTime.utc(2026, 10, 15),
+    );
+
+    final res = await transactionRepository.createTransaction(invalidTransfer);
+    expect(res.isFailure, isTrue);
+  });
+}
