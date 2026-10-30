@@ -1,0 +1,171 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
+import 'package:ispend/features/transactions/presentation/bloc/transaction_state.dart';
+import 'package:uuid/uuid.dart';
+
+@injectable
+class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
+  TransactionBloc(this._repository) : super(const TransactionState()) {
+    on<TransactionStarted>(_onStarted);
+    on<TransactionSelected>(_onSelected);
+    on<TransactionFilterChanged>(_onFilterChanged);
+    on<TransactionSearchQueryChanged>(_onSearchQueryChanged);
+    on<TransactionTypeFilterChanged>(_onTypeFilterChanged);
+    on<TransactionAccountFilterChanged>(_onAccountFilterChanged);
+    on<TransactionCategoryFilterChanged>(_onCategoryFilterChanged);
+    on<TransactionCreated>(_onCreated);
+    on<TransactionUpdated>(_onUpdated);
+    on<TransactionDeleted>(_onDeleted);
+  }
+
+  final TransactionRepository _repository;
+  static const Uuid _uuid = Uuid();
+
+  Future<void> _onStarted(
+    TransactionStarted event,
+    Emitter<TransactionState> emit,
+  ) async {
+    emit(state.copyWith(status: TransactionStatus.loading, errorMessage: null));
+
+    await emit.forEach<List<TransactionEntity>>(
+      _repository.watchTransactions(),
+      onData: (transactions) => state.copyWith(
+        status: TransactionStatus.loaded,
+        allTransactions: transactions,
+        errorMessage: null,
+      ),
+      onError: (error, _) => state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: error.toString(),
+      ),
+    );
+  }
+
+  void _onSelected(
+    TransactionSelected event,
+    Emitter<TransactionState> emit,
+  ) {
+    emit(state.copyWith(selectedTransactionId: event.transactionId));
+  }
+
+  void _onFilterChanged(
+    TransactionFilterChanged event,
+    Emitter<TransactionState> emit,
+  ) {
+    emit(state.copyWith(filter: event.filter));
+  }
+
+  void _onSearchQueryChanged(
+    TransactionSearchQueryChanged event,
+    Emitter<TransactionState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        filter: state.filter.copyWith(searchQuery: event.query),
+      ),
+    );
+  }
+
+  void _onTypeFilterChanged(
+    TransactionTypeFilterChanged event,
+    Emitter<TransactionState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        filter: state.filter.copyWith(type: event.type),
+      ),
+    );
+  }
+
+  void _onAccountFilterChanged(
+    TransactionAccountFilterChanged event,
+    Emitter<TransactionState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        filter: state.filter.copyWith(accountId: event.accountId),
+      ),
+    );
+  }
+
+  void _onCategoryFilterChanged(
+    TransactionCategoryFilterChanged event,
+    Emitter<TransactionState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        filter: state.filter.copyWith(categoryId: event.categoryId),
+      ),
+    );
+  }
+
+  Future<void> _onCreated(
+    TransactionCreated event,
+    Emitter<TransactionState> emit,
+  ) async {
+    final tx = TransactionEntity(
+      id: 'tx_${_uuid.v4()}',
+      title: event.title,
+      type: event.type,
+      amount: event.amount,
+      accountId: event.accountId,
+      destinationAccountId:
+          event.type.isTransfer ? event.destinationAccountId : null,
+      categoryId: event.type.isTransfer ? null : event.categoryId,
+      note: event.note,
+      occurredAt: event.occurredAt,
+      createdAt: DateTime.now().toUtc(),
+    );
+
+    final result = await _repository.createTransaction(tx);
+    result.fold(
+      onSuccess: (created) => emit(
+        state.copyWith(
+          selectedTransactionId: created.id,
+          errorMessage: null,
+        ),
+      ),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: TransactionStatus.failure,
+          errorMessage: failure.message,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onUpdated(
+    TransactionUpdated event,
+    Emitter<TransactionState> emit,
+  ) async {
+    final result = await _repository.updateTransaction(event.transaction);
+    result.fold(
+      onSuccess: (_) => emit(state.copyWith(errorMessage: null)),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: TransactionStatus.failure,
+          errorMessage: failure.message,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onDeleted(
+    TransactionDeleted event,
+    Emitter<TransactionState> emit,
+  ) async {
+    final result = await _repository.deleteTransaction(event.transactionId);
+    result.fold(
+      onSuccess: (_) => emit(state.copyWith(errorMessage: null)),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: TransactionStatus.failure,
+          errorMessage: failure.message,
+        ),
+      ),
+    );
+  }
+}
