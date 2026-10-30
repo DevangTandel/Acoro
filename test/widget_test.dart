@@ -152,7 +152,8 @@ void main() {
 
         expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
         expect(find.byKey(const Key('dashboard_net_worth_text')), findsOneWidget);
-        expect(find.text('Morning Espresso'), findsOneWidget);
+        expect(find.text('CURRENT BALANCE'), findsOneWidget);
+        expect(find.text('AI COACH'), findsOneWidget);
 
         // Navigate to Budgets tab
         await tester.tap(find.text('Budgets'));
@@ -186,8 +187,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('adaptive_nav_rail_medium')), findsOneWidget);
-        expect(find.text('Expense Breakdown by Category'), findsOneWidget);
-        expect(find.text('Budget Alerts'), findsOneWidget);
+        expect(find.text('Planning & Bills'), findsOneWidget);
+        expect(find.text('Budget Progress'), findsOneWidget);
+        expect(find.text('Goals & Wealth'), findsOneWidget);
       },
     );
 

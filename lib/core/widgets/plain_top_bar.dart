@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 
-/// Clean top header matching the reference design:
-/// Left rounded-square avatar (or back action), centered bold title,
-/// and right rounded-square notification bell with a coral badge dot + optional trailing actions.
+/// Clean top header matching the `Expense Manager` reference design & `DESIGN.md`:
+/// Circular profile avatar on the left (or back action), bold left-aligned title,
+/// and notification bell on the right.
 class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
   const PlainTopBar({
     required this.title,
@@ -19,47 +19,37 @@ class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onBackPressed;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => const Size.fromHeight(60);
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
 
     return AppBar(
-      toolbarHeight: 64,
+      toolbarHeight: 60,
       automaticallyImplyLeading: false,
-      titleSpacing: 16,
-      leadingWidth: 56,
+      titleSpacing: 12,
+      leadingWidth: 52,
       leading: Padding(
-        padding: const EdgeInsets.only(left: 16, top: 10, bottom: 10),
+        padding: const EdgeInsets.only(left: 16, top: 12, bottom: 12),
         child: showBackButton
             ? InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
                 onTap: onBackPressed ?? () => Navigator.of(context).maybePop(),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: financeColors.softSurface,
-                    borderRadius: BorderRadius.circular(12),
+                    color: financeColors.surfaceContainerLow,
+                    shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.chevron_left, size: 22),
                 ),
               )
-            : Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      financeColors.brandPurple.withValues(alpha: 0.85),
-                      financeColors.brandPurple,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+            : CircleAvatar(
+                backgroundColor: financeColors.onSurface,
                 child: const Icon(
-                  Icons.person,
+                  Icons.person_outline_rounded,
                   color: Colors.white,
-                  size: 22,
+                  size: 20,
                 ),
               ),
       ),
@@ -67,31 +57,14 @@ class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         ...?actions,
         Padding(
-          padding: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: financeColors.softSurface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const Icon(Icons.notifications_none_rounded, size: 22),
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: financeColors.brandCoral,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              ],
+          padding: const EdgeInsets.only(right: 16),
+          child: IconButton(
+            tooltip: 'Notifications',
+            onPressed: () {},
+            icon: Icon(
+              Icons.notifications_none_rounded,
+              color: financeColors.onSurface,
+              size: 22,
             ),
           ),
         ),
