@@ -98,7 +98,8 @@ class AdaptiveScaffoldShell extends StatelessWidget {
     if (sizeClass.isCompact) {
       return Scaffold(
         body: body,
-        floatingActionButton: floatingActionButton ??
+        floatingActionButton:
+            floatingActionButton ??
             FloatingActionButton(
               key: const Key('quick_add_fab'),
               heroTag: 'compact_quick_add',
@@ -107,6 +108,7 @@ class AdaptiveScaffoldShell extends StatelessWidget {
               onPressed: () => _handleQuickAddTransaction(context),
               child: const Icon(Icons.add, size: 26),
             ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -164,8 +166,9 @@ class AdaptiveScaffoldShell extends StatelessWidget {
               selectedIndex: currentIndex,
               onDestinationSelected: onDestinationSelected,
               selectedIconTheme: IconThemeData(color: financeColors.onSurface),
-              unselectedIconTheme:
-                  IconThemeData(color: financeColors.onSurfaceVariant),
+              unselectedIconTheme: IconThemeData(
+                color: financeColors.onSurfaceVariant,
+              ),
               selectedLabelTextStyle: TextStyle(
                 color: financeColors.onSurface,
                 fontWeight: FontWeight.w700,

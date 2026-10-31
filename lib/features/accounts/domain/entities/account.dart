@@ -6,8 +6,12 @@ part 'account.g.dart';
 
 enum AccountType {
   cash('Cash'),
-  bankAccount('Bank Account'),
+  bankAccount('Bank account'),
+  savings('Savings'),
+  investment('Investment'),
+  wallet('Wallet'),
   creditCard('Credit Card'),
+  loan('Loan'),
   investmentOrWallet('Investment / Wallet');
 
   const AccountType(this.label);
@@ -15,6 +19,9 @@ enum AccountType {
   final String label;
 
   bool get isCreditCard => this == AccountType.creditCard;
+
+  bool get isLiabilityType =>
+      this == AccountType.creditCard || this == AccountType.loan;
 }
 
 @freezed
@@ -36,6 +43,10 @@ abstract class Account with _$Account {
 
   factory Account.fromJson(Map<String, dynamic> json) =>
       _$AccountFromJson(json);
+
+  /// True when the account belongs under the "Liabilities" section
+  /// (either a Credit Card / Loan type or an account carrying a negative balance).
+  bool get isLiability => type.isLiabilityType || balance.isNegative;
 
   /// For credit cards with a defined credit limit, returns the remaining
   /// available credit (`creditLimit + balance`, where balance becomes negative as money is spent).

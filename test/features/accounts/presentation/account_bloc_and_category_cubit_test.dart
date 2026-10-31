@@ -74,8 +74,11 @@ void main() {
         ),
       ],
       verify: (bloc) {
+        expect(bloc.state.assetAccounts.length, 1);
+        expect(bloc.state.liabilityAccounts.length, 1);
         expect(bloc.state.totalAssets.minorUnits, 350000); // $3,500.00
         expect(bloc.state.totalLiabilities.minorUnits, 50000); // $500.00
+        expect(bloc.state.signedTotalLiabilities.minorUnits, -50000); // -$500.00
         expect(bloc.state.totalNetWorth.minorUnits, 300000); // $3,000.00
       },
     );

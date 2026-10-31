@@ -162,9 +162,18 @@ void main() {
         expect(find.text('CASH FLOW ANALYSIS'), findsOneWidget);
         expect(find.text('PERFORMANCE MONITOR'), findsOneWidget);
 
-        // Pop back to Dashboard and navigate to Budgets tab
+        // Pop back to Dashboard and navigate to Accounts tab to verify Assets & Liabilities sections
         await tester.tap(find.byKey(const Key('top_bar_back_button')));
         await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Accounts'));
+        await tester.pumpAndSettle();
+        expect(find.text('TOTAL NET WORTH'), findsOneWidget);
+        expect(find.text('Assets'), findsOneWidget);
+        expect(find.text('Main Checking'), findsOneWidget);
+        expect(find.text('Liabilities'), findsOneWidget);
+        expect(find.text('Rewards Visa'), findsOneWidget);
+        expect(find.byKey(const Key('add_account_button')), findsOneWidget);
 
         await tester.tap(find.text('Budgets'));
         await tester.pumpAndSettle();

@@ -91,7 +91,11 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
   String _iconForType(AccountType type) => switch (type) {
         AccountType.cash => 'payments',
         AccountType.bankAccount => 'account_balance',
+        AccountType.savings => 'savings',
+        AccountType.investment => 'trending_up',
+        AccountType.wallet => 'account_balance_wallet',
         AccountType.creditCard => 'credit_card',
+        AccountType.loan => 'directions_car',
         AccountType.investmentOrWallet => 'trending_up',
       };
 

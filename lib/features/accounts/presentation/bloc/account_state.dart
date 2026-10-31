@@ -27,6 +27,14 @@ abstract class AccountState with _$AccountState {
     return accounts.first;
   }
 
+  /// Accounts grouped under the "Assets" section.
+  List<Account> get assetAccounts =>
+      accounts.where((a) => !a.isLiability).toList();
+
+  /// Accounts grouped under the "Liabilities" section.
+  List<Account> get liabilityAccounts =>
+      accounts.where((a) => a.isLiability).toList();
+
   Money get totalNetWorth {
     var sum = Money.zero();
     for (final account in accounts) {
@@ -39,8 +47,8 @@ abstract class AccountState with _$AccountState {
 
   Money get totalAssets {
     var sum = Money.zero();
-    for (final account in accounts) {
-      if (account.balance.isPositive && account.balance.currencyCode == 'USD') {
+    for (final account in assetAccounts) {
+      if (account.balance.currencyCode == 'USD') {
         sum = sum + account.balance;
       }
     }
@@ -49,11 +57,14 @@ abstract class AccountState with _$AccountState {
 
   Money get totalLiabilities {
     var sum = Money.zero();
-    for (final account in accounts) {
-      if (account.balance.isNegative && account.balance.currencyCode == 'USD') {
+    for (final account in liabilityAccounts) {
+      if (account.balance.currencyCode == 'USD') {
         sum = sum + account.balance.abs();
       }
     }
     return sum;
   }
+
+  /// Signed total for the "Liabilities" section header (e.g. `-$10,500.00`).
+  Money get signedTotalLiabilities => -totalLiabilities;
 }

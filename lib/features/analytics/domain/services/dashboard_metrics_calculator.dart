@@ -107,20 +107,30 @@ abstract final class DashboardMetricsCalculator {
       switch (account.type) {
         case AccountType.cash:
         case AccountType.bankAccount:
+        case AccountType.savings:
+        case AccountType.wallet:
           liquidBalance = liquidBalance + account.balance;
+        case AccountType.investment:
         case AccountType.investmentOrWallet:
           if (account.balance.isPositive) {
             investmentTotal = investmentTotal + account.balance;
           }
         case AccountType.creditCard:
+        case AccountType.loan:
           if (account.balance.isNegative) {
             plannedBills.add(
               PlannedBillItem(
-                title: '${account.name} Due',
+                title: account.type == AccountType.loan
+                    ? account.name
+                    : '${account.name} Due',
                 amount: account.balance.abs(),
-                dueLabel: 'Due in 3 days',
-                iconKey: 'credit_card',
-                isUrgent: true,
+                dueLabel: account.type == AccountType.loan
+                    ? 'Due in 12 days'
+                    : 'Due in 3 days',
+                iconKey: account.type == AccountType.loan
+                    ? 'directions_car'
+                    : 'credit_card',
+                isUrgent: account.type == AccountType.creditCard,
               ),
             );
           }

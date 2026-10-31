@@ -37,6 +37,10 @@ Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
 const _$AccountTypeEnumMap = {
   AccountType.cash: 'cash',
   AccountType.bankAccount: 'bankAccount',
+  AccountType.savings: 'savings',
+  AccountType.investment: 'investment',
+  AccountType.wallet: 'wallet',
   AccountType.creditCard: 'creditCard',
+  AccountType.loan: 'loan',
   AccountType.investmentOrWallet: 'investmentOrWallet',
 };
