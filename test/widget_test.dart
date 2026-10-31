@@ -155,7 +155,17 @@ void main() {
         expect(find.text('CURRENT BALANCE'), findsOneWidget);
         expect(find.text('AI COACH'), findsOneWidget);
 
-        // Navigate to Budgets tab
+        // Tap the Top Bar Trend Button to open Trends & Analytics screen
+        await tester.tap(find.byKey(const Key('top_bar_trend_button')));
+        await tester.pumpAndSettle();
+        expect(find.text('Trends & Analytics'), findsOneWidget);
+        expect(find.text('CASH FLOW ANALYSIS'), findsOneWidget);
+        expect(find.text('PERFORMANCE MONITOR'), findsOneWidget);
+
+        // Pop back to Dashboard and navigate to Budgets tab
+        await tester.tap(find.byKey(const Key('top_bar_back_button')));
+        await tester.pumpAndSettle();
+
         await tester.tap(find.text('Budgets'));
         await tester.pumpAndSettle();
         expect(find.text('Monthly Budgets'), findsOneWidget);

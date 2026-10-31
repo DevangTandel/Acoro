@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
 import 'package:ispend/features/accounts/presentation/pages/accounts_page.dart';
 import 'package:ispend/features/analytics/presentation/pages/dashboard_page.dart';
+import 'package:ispend/features/analytics/presentation/pages/trends_analytics_page.dart';
 import 'package:ispend/features/budgets/presentation/pages/budgets_page.dart';
 import 'package:ispend/features/transactions/presentation/pages/transactions_page.dart';
 
@@ -10,12 +11,17 @@ abstract final class AppRoutes {
   static const String transactions = '/transactions';
   static const String accounts = '/accounts';
   static const String budgets = '/budgets';
+  static const String trends = '/trends';
 }
 
 GoRouter createAppRouter({String initialLocation = AppRoutes.dashboard}) {
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
+      GoRoute(
+        path: AppRoutes.trends,
+        builder: (context, state) => const TrendsAnalyticsPage(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AdaptiveScaffoldShell(
