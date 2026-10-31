@@ -152,9 +152,20 @@ void main() {
 
         expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
         expect(find.byKey(const Key('dashboard_net_worth_text')), findsOneWidget);
-        expect(find.text('Morning Espresso'), findsOneWidget);
+        expect(find.text('CURRENT BALANCE'), findsOneWidget);
+        expect(find.text('AI COACH'), findsOneWidget);
 
-        // Navigate to Budgets tab
+        // Tap the Top Bar Trend Button to open Trends & Analytics screen
+        await tester.tap(find.byKey(const Key('top_bar_trend_button')));
+        await tester.pumpAndSettle();
+        expect(find.text('Trends & Analytics'), findsOneWidget);
+        expect(find.text('CASH FLOW ANALYSIS'), findsOneWidget);
+        expect(find.text('PERFORMANCE MONITOR'), findsOneWidget);
+
+        // Pop back to Dashboard and navigate to Budgets tab
+        await tester.tap(find.byKey(const Key('top_bar_back_button')));
+        await tester.pumpAndSettle();
+
         await tester.tap(find.text('Budgets'));
         await tester.pumpAndSettle();
         expect(find.text('Monthly Budgets'), findsOneWidget);
@@ -186,8 +197,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('adaptive_nav_rail_medium')), findsOneWidget);
-        expect(find.text('Expense Breakdown by Category'), findsOneWidget);
-        expect(find.text('Budget Alerts'), findsOneWidget);
+        expect(find.text('Planning & Bills'), findsOneWidget);
+        expect(find.text('Budget Progress'), findsOneWidget);
+        expect(find.text('Goals & Wealth'), findsOneWidget);
       },
     );
 

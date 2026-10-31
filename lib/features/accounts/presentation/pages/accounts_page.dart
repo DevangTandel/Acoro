@@ -4,6 +4,8 @@ import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/responsive/adaptive_window_info.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
+import 'package:ispend/core/widgets/hero_bank_balance_card.dart';
+import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
@@ -44,8 +46,8 @@ class AccountsPage extends StatelessWidget {
     final windowInfo = AdaptiveWindowInfo.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Accounts & Categories'),
+      appBar: PlainTopBar(
+        title: 'Accounts',
         actions: [
           if (!windowInfo.showTwoPanes)
             IconButton(
@@ -54,19 +56,16 @@ class AccountsPage extends StatelessWidget {
               tooltip: 'Manage Categories',
               onPressed: () => _openCategoriesSheet(context),
             ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              key: const Key('add_account_button'),
-              onPressed: () => _openAccountForm(context),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Account'),
-            ),
+          IconButton(
+            key: const Key('add_account_button'),
+            tooltip: 'Add Account',
+            onPressed: () => _openAccountForm(context),
+            icon: const Icon(Icons.add_circle_outline_rounded),
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: BlocBuilder<AccountBloc, AccountState>(
           builder: (context, state) {
             return AdaptiveSplitView(
@@ -118,44 +117,10 @@ class _AccountsMasterPane extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          color: colorScheme.primaryContainer.withValues(alpha: 0.45),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Total Net Worth', style: textTheme.labelLarge),
-                const SizedBox(height: 4),
-                Text(
-                  state.totalNetWorth.format(),
-                  key: const Key('net_worth_amount_text'),
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MetricTile(
-                        label: 'Assets',
-                        value: state.totalAssets.format(),
-                        color: financeColors.income,
-                      ),
-                    ),
-                    Expanded(
-                      child: _MetricTile(
-                        label: 'Liabilities',
-                        value: state.totalLiabilities.format(),
-                        color: financeColors.expense,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+        HeroBankBalanceCard(
+          formattedBalance: state.totalNetWorth.format(),
+          balanceKey: const Key('net_worth_amount_text'),
+          label: 'Total Net Worth',
         ),
         const SizedBox(height: 16),
         Expanded(
@@ -180,7 +145,9 @@ class _AccountsMasterPane extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             'Add your Cash wallet, Bank Account, or Credit Card to start tracking.',
-                            style: textTheme.bodyMedium,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: financeColors.mutedText,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 16),
@@ -196,7 +163,7 @@ class _AccountsMasterPane extends StatelessWidget {
                 )
               : ListView.separated(
                   itemCount: state.accounts.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final account = state.accounts[index];
                     final isSelected =
@@ -205,10 +172,10 @@ class _AccountsMasterPane extends StatelessWidget {
 
                     return Card(
                       color: isSelected
-                          ? colorScheme.secondaryContainer.withValues(alpha: 0.4)
-                          : null,
+                          ? colorScheme.primary.withValues(alpha: 0.08)
+                          : financeColors.softSurface,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(20),
                         onTap: () => onSelectAccount(account),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
@@ -217,19 +184,22 @@ class _AccountsMasterPane extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  CircleAvatar(
-                                    radius: 18,
-                                    backgroundColor: Color(account.colorValue)
-                                        .withValues(alpha: 0.15),
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                     child: Icon(
                                       FinanceIconRegistry.fromKey(
                                         account.iconKey,
                                       ),
-                                      size: 18,
-                                      color: Color(account.colorValue),
+                                      size: 20,
+                                      color: financeColors.brandPurple,
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -237,12 +207,16 @@ class _AccountsMasterPane extends StatelessWidget {
                                       children: [
                                         Text(
                                           account.name,
-                                          style: textTheme.titleMedium,
+                                          style: textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         Text(
                                           account.type.label,
-                                          style: textTheme.bodySmall,
+                                          style: textTheme.bodySmall?.copyWith(
+                                            color: financeColors.mutedText,
+                                          ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ],
@@ -253,11 +227,11 @@ class _AccountsMasterPane extends StatelessWidget {
                                     child: Text(
                                       account.balance.format(),
                                       overflow: TextOverflow.ellipsis,
-                                      style: textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.bold,
+                                      style: textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w800,
                                         color: account.balance.isNegative
-                                            ? financeColors.expense
-                                            : null,
+                                            ? financeColors.brandCoral
+                                            : financeColors.income,
                                       ),
                                     ),
                                   ),
@@ -266,17 +240,24 @@ class _AccountsMasterPane extends StatelessWidget {
                               if (utilization != null &&
                                   account.availableCredit != null) ...[
                                 const SizedBox(height: 12),
-                                LinearProgressIndicator(
-                                  value: utilization.clamp(0.0, 1.0),
-                                  color: utilization > 0.8
-                                      ? financeColors.expense
-                                      : financeColors.warning,
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: LinearProgressIndicator(
+                                    value: utilization.clamp(0.0, 1.0),
+                                    minHeight: 8,
+                                    backgroundColor: Colors.white,
+                                    color: utilization > 0.8
+                                        ? financeColors.brandCoral
+                                        : financeColors.brandPurple,
+                                  ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 6),
                                 Text(
                                   'Available Credit: ${account.availableCredit!.format()} '
                                   '(${(utilization * 100).toStringAsFixed(0)}% used)',
-                                  style: textTheme.bodySmall,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: financeColors.mutedText,
+                                  ),
                                 ),
                               ],
                             ],
@@ -322,7 +303,9 @@ class _AccountsDetailAndCategoriesPane extends StatelessWidget {
                       children: [
                         Text(
                           selectedAccount!.name,
-                          style: textTheme.titleLarge,
+                          style: textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -355,36 +338,6 @@ class _AccountsDetailAndCategoriesPane extends StatelessWidget {
               padding: EdgeInsets.all(16),
               child: CategoriesManagementPanel(),
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: textTheme.bodySmall),
-        Text(
-          value,
-          style: textTheme.titleMedium?.copyWith(
-            color: color,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ],

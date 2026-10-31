@@ -60,6 +60,7 @@ class _ISpendAppState extends State<ISpendApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.light,
       routerConfig: _router,
     );
   }
