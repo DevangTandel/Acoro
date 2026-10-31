@@ -159,33 +159,41 @@ abstract final class TrendsAnalyticsCalculator {
     };
 
     // 2. Performance Monitor: This Month vs Last + Budget Utilization
-    var currentMonthExpense = Money.zero();
-    var currentMonthIncome = Money.zero();
-    var prevMonthExpense = Money.zero();
+    var currentMonthExpenseMinor = 0;
+    var currentMonthIncomeMinor = 0;
+    var prevMonthExpenseMinor = 0;
 
     final prevMonthDate = DateTime.utc(now.year, now.month - 1, 1);
-    final currentMonthByCategory = <String, Money>{};
+    final currentMonthMinorByCategory = <String, int>{};
 
     for (final tx in transactions) {
-      if (tx.amount.currencyCode != 'USD') continue;
       final txUtc = tx.occurredAt.toUtc();
 
       if (txUtc.year == now.year && txUtc.month == now.month) {
         if (tx.type.isExpense) {
-          currentMonthExpense = currentMonthExpense + tx.amount;
+          currentMonthExpenseMinor += tx.amount.minorUnits;
           if (tx.categoryId != null) {
-            final prev = currentMonthByCategory[tx.categoryId!] ?? Money.zero();
-            currentMonthByCategory[tx.categoryId!] = prev + tx.amount;
+            currentMonthMinorByCategory[tx.categoryId!] =
+                (currentMonthMinorByCategory[tx.categoryId!] ?? 0) +
+                    tx.amount.minorUnits;
           }
         } else if (tx.type.isIncome) {
-          currentMonthIncome = currentMonthIncome + tx.amount;
+          currentMonthIncomeMinor += tx.amount.minorUnits;
         }
       } else if (txUtc.year == prevMonthDate.year &&
           txUtc.month == prevMonthDate.month &&
           tx.type.isExpense) {
-        prevMonthExpense = prevMonthExpense + tx.amount;
+        prevMonthExpenseMinor += tx.amount.minorUnits;
       }
     }
+
+    final currentMonthExpense = Money(minorUnits: currentMonthExpenseMinor);
+    final currentMonthIncome = Money(minorUnits: currentMonthIncomeMinor);
+    final prevMonthExpense = Money(minorUnits: prevMonthExpenseMinor);
+    final currentMonthByCategory = {
+      for (final e in currentMonthMinorByCategory.entries)
+        e.key: Money(minorUnits: e.value),
+    };
 
     var momDeltaPercent = 12.4;
     if (prevMonthExpense.minorUnits > 0) {
@@ -337,7 +345,6 @@ abstract final class TrendsAnalyticsCalculator {
     final expenses = List<int>.filled(7, 0);
 
     for (final tx in transactions) {
-      if (tx.amount.currencyCode != 'USD') continue;
       final txDay = DateTime.utc(
         tx.occurredAt.toUtc().year,
         tx.occurredAt.toUtc().month,
@@ -373,7 +380,6 @@ abstract final class TrendsAnalyticsCalculator {
       var inc = 0;
       var exp = 0;
       for (final tx in transactions) {
-        if (tx.amount.currencyCode != 'USD') continue;
         final txUtc = tx.occurredAt.toUtc();
         if (txUtc.year == mDate.year && txUtc.month == mDate.month) {
           if (tx.type.isIncome) inc += tx.amount.minorUnits;
@@ -401,7 +407,6 @@ abstract final class TrendsAnalyticsCalculator {
       var inc = 0;
       var exp = 0;
       for (final tx in transactions) {
-        if (tx.amount.currencyCode != 'USD') continue;
         if (tx.occurredAt.toUtc().year == targetYear) {
           if (tx.type.isIncome) inc += tx.amount.minorUnits;
           if (tx.type.isExpense) exp += tx.amount.minorUnits;

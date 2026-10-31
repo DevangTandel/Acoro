@@ -55,7 +55,7 @@ extension AccountEventPatterns on AccountEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AccountStarted value)?  started,TResult Function( AccountSelected value)?  selected,TResult Function( AccountCreated value)?  created,TResult Function( AccountUpdated value)?  updated,TResult Function( AccountArchived value)?  archived,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AccountStarted value)?  started,TResult Function( AccountSelected value)?  selected,TResult Function( AccountCreated value)?  created,TResult Function( AccountUpdated value)?  updated,TResult Function( AccountArchived value)?  archived,TResult Function( AccountDeleted value)?  deleted,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case AccountStarted() when started != null:
@@ -63,7 +63,8 @@ return started(_that);case AccountSelected() when selected != null:
 return selected(_that);case AccountCreated() when created != null:
 return created(_that);case AccountUpdated() when updated != null:
 return updated(_that);case AccountArchived() when archived != null:
-return archived(_that);case _:
+return archived(_that);case AccountDeleted() when deleted != null:
+return deleted(_that);case _:
   return orElse();
 
 }
@@ -81,7 +82,7 @@ return archived(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AccountStarted value)  started,required TResult Function( AccountSelected value)  selected,required TResult Function( AccountCreated value)  created,required TResult Function( AccountUpdated value)  updated,required TResult Function( AccountArchived value)  archived,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AccountStarted value)  started,required TResult Function( AccountSelected value)  selected,required TResult Function( AccountCreated value)  created,required TResult Function( AccountUpdated value)  updated,required TResult Function( AccountArchived value)  archived,required TResult Function( AccountDeleted value)  deleted,}){
 final _that = this;
 switch (_that) {
 case AccountStarted():
@@ -89,7 +90,8 @@ return started(_that);case AccountSelected():
 return selected(_that);case AccountCreated():
 return created(_that);case AccountUpdated():
 return updated(_that);case AccountArchived():
-return archived(_that);}
+return archived(_that);case AccountDeleted():
+return deleted(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -103,7 +105,7 @@ return archived(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AccountStarted value)?  started,TResult? Function( AccountSelected value)?  selected,TResult? Function( AccountCreated value)?  created,TResult? Function( AccountUpdated value)?  updated,TResult? Function( AccountArchived value)?  archived,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AccountStarted value)?  started,TResult? Function( AccountSelected value)?  selected,TResult? Function( AccountCreated value)?  created,TResult? Function( AccountUpdated value)?  updated,TResult? Function( AccountArchived value)?  archived,TResult? Function( AccountDeleted value)?  deleted,}){
 final _that = this;
 switch (_that) {
 case AccountStarted() when started != null:
@@ -111,7 +113,8 @@ return started(_that);case AccountSelected() when selected != null:
 return selected(_that);case AccountCreated() when created != null:
 return created(_that);case AccountUpdated() when updated != null:
 return updated(_that);case AccountArchived() when archived != null:
-return archived(_that);case _:
+return archived(_that);case AccountDeleted() when deleted != null:
+return deleted(_that);case _:
   return null;
 
 }
@@ -128,14 +131,15 @@ return archived(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String? accountId)?  selected,TResult Function( String name,  AccountType type,  Money initialBalance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth)?  created,TResult Function( Account account)?  updated,TResult Function( String accountId)?  archived,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String? accountId)?  selected,TResult Function( String name,  AccountType type,  Money initialBalance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth)?  created,TResult Function( Account account)?  updated,TResult Function( String accountId)?  archived,TResult Function( String accountId)?  deleted,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case AccountStarted() when started != null:
 return started();case AccountSelected() when selected != null:
 return selected(_that.accountId);case AccountCreated() when created != null:
 return created(_that.name,_that.type,_that.initialBalance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth);case AccountUpdated() when updated != null:
 return updated(_that.account);case AccountArchived() when archived != null:
-return archived(_that.accountId);case _:
+return archived(_that.accountId);case AccountDeleted() when deleted != null:
+return deleted(_that.accountId);case _:
   return orElse();
 
 }
@@ -153,14 +157,15 @@ return archived(_that.accountId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String? accountId)  selected,required TResult Function( String name,  AccountType type,  Money initialBalance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth)  created,required TResult Function( Account account)  updated,required TResult Function( String accountId)  archived,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String? accountId)  selected,required TResult Function( String name,  AccountType type,  Money initialBalance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth)  created,required TResult Function( Account account)  updated,required TResult Function( String accountId)  archived,required TResult Function( String accountId)  deleted,}) {final _that = this;
 switch (_that) {
 case AccountStarted():
 return started();case AccountSelected():
 return selected(_that.accountId);case AccountCreated():
 return created(_that.name,_that.type,_that.initialBalance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth);case AccountUpdated():
 return updated(_that.account);case AccountArchived():
-return archived(_that.accountId);}
+return archived(_that.accountId);case AccountDeleted():
+return deleted(_that.accountId);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -174,14 +179,15 @@ return archived(_that.accountId);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String? accountId)?  selected,TResult? Function( String name,  AccountType type,  Money initialBalance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth)?  created,TResult? Function( Account account)?  updated,TResult? Function( String accountId)?  archived,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String? accountId)?  selected,TResult? Function( String name,  AccountType type,  Money initialBalance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth)?  created,TResult? Function( Account account)?  updated,TResult? Function( String accountId)?  archived,TResult? Function( String accountId)?  deleted,}) {final _that = this;
 switch (_that) {
 case AccountStarted() when started != null:
 return started();case AccountSelected() when selected != null:
 return selected(_that.accountId);case AccountCreated() when created != null:
 return created(_that.name,_that.type,_that.initialBalance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth);case AccountUpdated() when updated != null:
 return updated(_that.account);case AccountArchived() when archived != null:
-return archived(_that.accountId);case _:
+return archived(_that.accountId);case AccountDeleted() when deleted != null:
+return deleted(_that.accountId);case _:
   return null;
 
 }
@@ -519,6 +525,72 @@ class _$AccountArchivedCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? accountId = null,}) {
   return _then(AccountArchived(
+null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class AccountDeleted implements AccountEvent {
+  const AccountDeleted(this.accountId);
+  
+
+ final  String accountId;
+
+/// Create a copy of AccountEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AccountDeletedCopyWith<AccountDeleted> get copyWith => _$AccountDeletedCopyWithImpl<AccountDeleted>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AccountDeleted&&(identical(other.accountId, accountId) || other.accountId == accountId));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,accountId);
+
+@override
+String toString() {
+  return 'AccountEvent.deleted(accountId: $accountId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AccountDeletedCopyWith<$Res> implements $AccountEventCopyWith<$Res> {
+  factory $AccountDeletedCopyWith(AccountDeleted value, $Res Function(AccountDeleted) _then) = _$AccountDeletedCopyWithImpl;
+@useResult
+$Res call({
+ String accountId
+});
+
+
+
+
+}
+/// @nodoc
+class _$AccountDeletedCopyWithImpl<$Res>
+    implements $AccountDeletedCopyWith<$Res> {
+  _$AccountDeletedCopyWithImpl(this._self, this._then);
+
+  final AccountDeleted _self;
+  final $Res Function(AccountDeleted) _then;
+
+/// Create a copy of AccountEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? accountId = null,}) {
+  return _then(AccountDeleted(
 null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String,
   ));

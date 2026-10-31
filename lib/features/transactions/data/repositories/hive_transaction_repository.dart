@@ -229,17 +229,22 @@ class HiveTransactionRepository implements TransactionRepository {
     }
 
     final signedAmount = isReversal ? -tx.amount : tx.amount;
+    final alignedSourceDelta = Money(
+      minorUnits: signedAmount.minorUnits,
+      currencyCode: sourceAccount.balance.currencyCode,
+      decimalDigits: sourceAccount.balance.decimalDigits,
+    );
 
     switch (tx.type) {
       case TransactionType.expense:
         stagedAccounts[sourceAccount.id] = sourceAccount.copyWith(
-          balance: sourceAccount.balance - signedAmount,
+          balance: sourceAccount.balance - alignedSourceDelta,
         );
         return null;
 
       case TransactionType.income:
         stagedAccounts[sourceAccount.id] = sourceAccount.copyWith(
-          balance: sourceAccount.balance + signedAmount,
+          balance: sourceAccount.balance + alignedSourceDelta,
         );
         return null;
 
@@ -259,7 +264,7 @@ class HiveTransactionRepository implements TransactionRepository {
         }
 
         stagedAccounts[sourceAccount.id] = sourceAccount.copyWith(
-          balance: sourceAccount.balance - signedAmount,
+          balance: sourceAccount.balance - alignedSourceDelta,
         );
         stagedAccounts[destAccount.id] = destAccount.copyWith(
           balance: destAccount.balance +

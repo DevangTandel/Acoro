@@ -37,6 +37,7 @@ abstract class Account with _$Account {
     @Default(0xFF0F766E) int colorValue,
     @Default('account_balance_wallet') String iconKey,
     @Default(true) bool includeInNetWorth,
+    @Default(true) bool largeTransactionAlerts,
     @Default(false) bool isArchived,
     required DateTime createdAt,
   }) = _Account;

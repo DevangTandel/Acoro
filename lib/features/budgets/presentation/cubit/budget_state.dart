@@ -21,16 +21,14 @@ abstract class BudgetState with _$BudgetState {
 
   /// Computes per-category [BudgetProgress] against the provided transactions.
   List<BudgetProgress> computeProgress(List<TransactionEntity> allTransactions) {
-    final monthlyExpensesByCategory = <String, Money>{};
+    final monthlyExpensesMinorByCategory = <String, int>{};
 
     for (final tx in allTransactions) {
       if (!tx.type.isExpense || tx.categoryId == null) continue;
       if (tx.occurredAt.year == year && tx.occurredAt.month == month) {
-        final current =
-            monthlyExpensesByCategory[tx.categoryId!] ?? Money.zero();
-        if (tx.amount.currencyCode == current.currencyCode) {
-          monthlyExpensesByCategory[tx.categoryId!] = current + tx.amount;
-        }
+        monthlyExpensesMinorByCategory[tx.categoryId!] =
+            (monthlyExpensesMinorByCategory[tx.categoryId!] ?? 0) +
+                tx.amount.minorUnits;
       }
     }
 
@@ -38,32 +36,32 @@ abstract class BudgetState with _$BudgetState {
       for (final budget in budgets)
         BudgetProgress(
           budget: budget,
-          spentAmount: monthlyExpensesByCategory[budget.categoryId] ??
-              Money.zero(
-                currencyCode: budget.limitAmount.currencyCode,
-                decimalDigits: budget.limitAmount.decimalDigits,
-              ),
+          spentAmount: Money(
+            minorUnits: monthlyExpensesMinorByCategory[budget.categoryId] ?? 0,
+            currencyCode: budget.limitAmount.currencyCode,
+            decimalDigits: budget.limitAmount.decimalDigits,
+          ),
         ),
     ];
   }
 
   Money get totalMonthlyBudgetLimit {
-    var sum = Money.zero();
+    final currency =
+        budgets.isNotEmpty ? budgets.first.limitAmount.currencyCode : 'USD';
+    var minorSum = 0;
     for (final b in budgets) {
-      if (b.limitAmount.currencyCode == 'USD') {
-        sum = sum + b.limitAmount;
-      }
+      minorSum += b.limitAmount.minorUnits;
     }
-    return sum;
+    return Money(minorUnits: minorSum, currencyCode: currency);
   }
 
   Money computeTotalBudgetedSpent(List<TransactionEntity> allTransactions) {
-    var sum = Money.zero();
+    final currency =
+        budgets.isNotEmpty ? budgets.first.limitAmount.currencyCode : 'USD';
+    var minorSum = 0;
     for (final progress in computeProgress(allTransactions)) {
-      if (progress.spentAmount.currencyCode == 'USD') {
-        sum = sum + progress.spentAmount;
-      }
+      minorSum += progress.spentAmount.minorUnits;
     }
-    return sum;
+    return Money(minorUnits: minorSum, currencyCode: currency);
   }
 }

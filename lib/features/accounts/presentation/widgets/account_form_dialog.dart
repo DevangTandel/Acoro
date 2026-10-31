@@ -1,11 +1,129 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ispend/core/domain/money.dart';
+import 'package:ispend/core/responsive/adaptive_window_info.dart';
+import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
+import 'package:ispend/features/accounts/presentation/widgets/edit_account_screen.dart';
 
-class AccountFormDialog extends StatefulWidget {
+/// Supported currency options for the `Currency` dropdown in [AccountFormDialog].
+class CurrencyOption {
+  const CurrencyOption({
+    required this.code,
+    required this.displayLabel,
+  });
+
+  final String code;
+  final String displayLabel;
+
+  static const List<CurrencyOption> supported = [
+    CurrencyOption(code: 'USD', displayLabel: r'USD ($)'),
+    CurrencyOption(code: 'EUR', displayLabel: 'EUR (€)'),
+    CurrencyOption(code: 'GBP', displayLabel: 'GBP (£)'),
+    CurrencyOption(code: 'INR', displayLabel: 'INR (₹)'),
+    CurrencyOption(code: 'CAD', displayLabel: r'CAD ($)'),
+    CurrencyOption(code: 'AUD', displayLabel: r'AUD ($)'),
+  ];
+}
+
+/// Adaptive launcher:
+/// - When [existingAccount] != null: opens [EditAccountScreen] (full-screen on Mobile, modal dialog on Tablet/Foldable).
+/// - When [existingAccount] == null: opens [AccountFormScreen] / [AccountFormDialog] (`Add New Account`).
+Future<void> showAccountForm(
+  BuildContext context, {
+  Account? existingAccount,
+}) {
+  final accountBloc = context.read<AccountBloc>();
+  final windowInfo = AdaptiveWindowInfo.of(context);
+
+  if (existingAccount != null) {
+    if (windowInfo.windowSizeClass.isCompact) {
+      return Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => BlocProvider.value(
+            value: accountBloc,
+            child: EditAccountScreen(account: existingAccount),
+          ),
+        ),
+      );
+    }
+
+    return showDialog<void>(
+      context: context,
+      builder: (_) => BlocProvider.value(
+        value: accountBloc,
+        child: EditAccountScreen(
+          account: existingAccount,
+          isDialog: true,
+        ),
+      ),
+    );
+  }
+
+  if (windowInfo.windowSizeClass.isCompact) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: accountBloc,
+          child: const AccountFormScreen(),
+        ),
+      ),
+    );
+  }
+
+  return showDialog<void>(
+    context: context,
+    builder: (_) => BlocProvider.value(
+      value: accountBloc,
+      child: const AccountFormDialog(),
+    ),
+  );
+}
+
+/// Full-screen wrapper used on Mobile with the `← FinanceFlow` back header.
+class AccountFormScreen extends StatelessWidget {
+  const AccountFormScreen({
+    this.existingAccount,
+    super.key,
+  });
+
+  final Account? existingAccount;
+
+  @override
+  Widget build(BuildContext context) {
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          key: const Key('account_form_back_button'),
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: const Text('FinanceFlow'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: financeColors.outlineVariant),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: AccountFormCardContent(existingAccount: existingAccount),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Modal dialog wrapper used on Foldables & Tablets (and direct widget tests).
+class AccountFormDialog extends StatelessWidget {
   const AccountFormDialog({
     this.existingAccount,
     super.key,
@@ -14,16 +132,56 @@ class AccountFormDialog extends StatefulWidget {
   final Account? existingAccount;
 
   @override
-  State<AccountFormDialog> createState() => _AccountFormDialogState();
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
+          child: AccountFormCardContent(existingAccount: existingAccount),
+        ),
+      ),
+    );
+  }
 }
 
-class _AccountFormDialogState extends State<AccountFormDialog> {
+/// Core reusable `Add New Account` / `Edit Account` card matching the reference image:
+/// - Circular soft-blue bank icon badge (`#DCE9FF`)
+/// - Bold title `Add New Account` + subtitle `Connect your finances for a complete overview.`
+/// - 4 stacked fields (`Account Name`, `Account Type`, `Currency`, right-aligned `Initial Balance`)
+/// - Conditional `Credit Limit` field when `Credit Card` is selected
+/// - Full-width `#000000` `Create Account` button
+class AccountFormCardContent extends StatefulWidget {
+  const AccountFormCardContent({
+    this.existingAccount,
+    super.key,
+  });
+
+  final Account? existingAccount;
+
+  @override
+  State<AccountFormCardContent> createState() => _AccountFormCardContentState();
+}
+
+class _AccountFormCardContentState extends State<AccountFormCardContent> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _balanceController;
   late final TextEditingController _creditLimitController;
-  late AccountType _selectedType;
-  late bool _includeInNetWorth;
+
+  AccountType? _selectedType;
+  late String _selectedCurrency;
+
+  static const List<AccountType> _selectableTypes = [
+    AccountType.bankAccount,
+    AccountType.savings,
+    AccountType.investment,
+    AccountType.wallet,
+    AccountType.cash,
+    AccountType.creditCard,
+    AccountType.loan,
+  ];
 
   @override
   void initState() {
@@ -33,15 +191,15 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
     _balanceController = TextEditingController(
       text: existing != null
           ? existing.balance.majorAmount.toStringAsFixed(2)
-          : '0.00',
+          : '',
     );
     _creditLimitController = TextEditingController(
       text: existing?.creditLimit != null
           ? existing!.creditLimit!.majorAmount.toStringAsFixed(2)
           : '',
     );
-    _selectedType = existing?.type ?? AccountType.bankAccount;
-    _includeInNetWorth = existing?.includeInNetWorth ?? true;
+    _selectedType = existing?.type;
+    _selectedCurrency = existing?.balance.currencyCode ?? 'USD';
   }
 
   @override
@@ -55,32 +213,43 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final balance = Money.fromDecimalString(_balanceController.text);
+    final effectiveType = _selectedType ?? AccountType.bankAccount;
+    final rawBalanceText = _balanceController.text.trim().isEmpty
+        ? '0.00'
+        : _balanceController.text.trim();
+
+    final balance = Money.fromDecimalString(
+      rawBalanceText,
+      currencyCode: _selectedCurrency,
+    );
+
     Money? creditLimit;
-    if (_selectedType.isCreditCard &&
+    if (effectiveType.isCreditCard &&
         _creditLimitController.text.trim().isNotEmpty) {
-      creditLimit = Money.fromDecimalString(_creditLimitController.text);
+      creditLimit = Money.fromDecimalString(
+        _creditLimitController.text.trim(),
+        currencyCode: _selectedCurrency,
+      );
     }
 
     final bloc = context.read<AccountBloc>();
     if (widget.existingAccount != null) {
       final updated = widget.existingAccount!.copyWith(
         name: _nameController.text.trim(),
-        type: _selectedType,
+        type: effectiveType,
         balance: balance,
-        creditLimit: _selectedType.isCreditCard ? creditLimit : null,
-        includeInNetWorth: _includeInNetWorth,
+        creditLimit: effectiveType.isCreditCard ? creditLimit : null,
+        iconKey: _iconForType(effectiveType),
       );
       bloc.add(AccountEvent.updated(updated));
     } else {
       bloc.add(
         AccountEvent.created(
           name: _nameController.text.trim(),
-          type: _selectedType,
+          type: effectiveType,
           initialBalance: balance,
           creditLimit: creditLimit,
-          iconKey: _iconForType(_selectedType),
-          includeInNetWorth: _includeInNetWorth,
+          iconKey: _iconForType(effectiveType),
         ),
       );
     }
@@ -99,135 +268,292 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
         AccountType.investmentOrWallet => 'trending_up',
       };
 
+  InputDecoration _inputDecoration({
+    required FinanceColors financeColors,
+    String? hintText,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: TextStyle(
+        color: financeColors.onSurfaceVariant.withValues(alpha: 0.65),
+        fontSize: 14,
+      ),
+      filled: true,
+      fillColor: financeColors.surfaceContainerLowest,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: financeColors.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: financeColors.onSurface, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: financeColors.expense),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: financeColors.expense, width: 1.5),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.existingAccount != null;
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
 
-    return AlertDialog(
-      title: Text(isEditing ? 'Edit Account' : 'New Account'),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  key: const Key('account_name_field'),
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Account Name',
-                    hintText: 'e.g. Chase Checking, Main Wallet',
-                    border: OutlineInputBorder(),
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Circular soft-blue bank icon badge
+            Center(
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: financeColors.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.account_balance_rounded,
+                  size: 26,
+                  color: financeColors.onSurface,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              isEditing ? 'Edit Account' : 'Add New Account',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: financeColors.onSurface,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Connect your finances for a complete\noverview.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: financeColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // 1. Account Name
+            _FieldLabel(label: 'Account Name', color: financeColors.onSurface),
+            const SizedBox(height: 6),
+            TextFormField(
+              key: const Key('account_name_field'),
+              controller: _nameController,
+              decoration: _inputDecoration(
+                financeColors: financeColors,
+                hintText: 'e.g. Main Checking',
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please enter an account name';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 18),
+
+            // 2. Account Type
+            _FieldLabel(label: 'Account Type', color: financeColors.onSurface),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<AccountType>(
+              key: const Key('account_type_dropdown'),
+              initialValue: _selectedType,
+              hint: Text(
+                'Select Account Type',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: financeColors.onSurface,
+                ),
+              ),
+              decoration: _inputDecoration(financeColors: financeColors),
+              items: [
+                for (final type in _selectableTypes)
+                  DropdownMenuItem(
+                    value: type,
+                    child: Text(type.label),
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter an account name';
+              ],
+              validator: (value) {
+                if (value == null) {
+                  return 'Please select an account type';
+                }
+                return null;
+              },
+              onChanged: (value) {
+                setState(() => _selectedType = value);
+              },
+            ),
+            const SizedBox(height: 18),
+
+            // 3. Currency
+            _FieldLabel(label: 'Currency', color: financeColors.onSurface),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<String>(
+              key: const Key('account_currency_dropdown'),
+              initialValue: _selectedCurrency,
+              decoration: _inputDecoration(financeColors: financeColors),
+              items: [
+                for (final opt in CurrencyOption.supported)
+                  DropdownMenuItem(
+                    value: opt.code,
+                    child: Text(opt.displayLabel),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _selectedCurrency = value);
+                }
+              },
+            ),
+            const SizedBox(height: 18),
+
+            // 4. Initial Balance (right-aligned tabular/monospace)
+            _FieldLabel(
+              label: isEditing ? 'Current Balance' : 'Initial Balance',
+              color: financeColors.onSurface,
+            ),
+            const SizedBox(height: 6),
+            TextFormField(
+              key: const Key('account_balance_field'),
+              controller: _balanceController,
+              textAlign: TextAlign.end,
+              style: AppTheme.dataMonoStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: financeColors.onSurface,
+              ),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: _inputDecoration(
+                financeColors: financeColors,
+                hintText: '0.00',
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return null; // Defaults to 0.00
+                }
+                try {
+                  Money.fromDecimalString(
+                    value,
+                    currencyCode: _selectedCurrency,
+                  );
+                  return null;
+                } catch (_) {
+                  return 'Invalid decimal amount (e.g. 125.50)';
+                }
+              },
+            ),
+
+            // Conditional Credit Limit for Credit Cards
+            if (_selectedType != null && _selectedType!.isCreditCard) ...[
+              const SizedBox(height: 18),
+              _FieldLabel(
+                label: 'Credit Limit (optional)',
+                color: financeColors.onSurface,
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: const Key('account_credit_limit_field'),
+                controller: _creditLimitController,
+                textAlign: TextAlign.end,
+                style: AppTheme.dataMonoStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: financeColors.onSurface,
+                ),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: _inputDecoration(
+                  financeColors: financeColors,
+                  hintText: '0.00',
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) return null;
+                  try {
+                    final parsed = Money.fromDecimalString(
+                      value,
+                      currencyCode: _selectedCurrency,
+                    );
+                    if (parsed.isNegative) {
+                      return 'Credit limit cannot be negative';
                     }
                     return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<AccountType>(
-                  key: const Key('account_type_dropdown'),
-                  initialValue: _selectedType,
-                  decoration: const InputDecoration(
-                    labelText: 'Account Type',
-                    border: OutlineInputBorder(),
+                  } catch (_) {
+                    return 'Invalid decimal amount';
+                  }
+                },
+              ),
+            ],
+
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                key: const Key('save_account_button'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: financeColors.primaryNavy,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  items: [
-                    for (final type in AccountType.values)
-                      DropdownMenuItem(
-                        value: type,
-                        child: Text(type.label),
-                      ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _selectedType = value);
-                    }
-                  },
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  key: const Key('account_balance_field'),
-                  controller: _balanceController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
+                onPressed: _submit,
+                child: Text(
+                  isEditing ? 'Save Changes' : 'Create Account',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
-                  decoration: InputDecoration(
-                    labelText: _selectedType.isCreditCard
-                        ? 'Current Balance (negative for owed)'
-                        : 'Current Balance',
-                    prefixText: r'$ ',
-                    border: const OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Enter a valid amount';
-                    }
-                    try {
-                      Money.fromDecimalString(value);
-                      return null;
-                    } catch (_) {
-                      return 'Invalid decimal amount (e.g. 125.50)';
-                    }
-                  },
                 ),
-                if (_selectedType.isCreditCard) ...[
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const Key('account_credit_limit_field'),
-                    controller: _creditLimitController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Credit Limit (optional)',
-                      prefixText: r'$ ',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) return null;
-                      try {
-                        final parsed = Money.fromDecimalString(value);
-                        if (parsed.isNegative) {
-                          return 'Credit limit cannot be negative';
-                        }
-                        return null;
-                      } catch (_) {
-                        return 'Invalid decimal amount';
-                      }
-                    },
-                  ),
-                ],
-                const SizedBox(height: 12),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Include in Net Worth'),
-                  value: _includeInNetWorth,
-                  onChanged: (value) {
-                    setState(() => _includeInNetWorth = value);
-                  },
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          key: const Key('save_account_button'),
-          onPressed: _submit,
-          child: Text(isEditing ? 'Save Changes' : 'Create Account'),
-        ),
-      ],
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel({
+    required this.label,
+    required this.color,
+  });
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: color,
+      ),
     );
   }
 }

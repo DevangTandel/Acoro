@@ -27,6 +27,10 @@ abstract class AccountState with _$AccountState {
     return accounts.first;
   }
 
+  /// Primary currency code derived from the first account (defaults to 'USD').
+  String get primaryCurrencyCode =>
+      accounts.isNotEmpty ? accounts.first.balance.currencyCode : 'USD';
+
   /// Accounts grouped under the "Assets" section.
   List<Account> get assetAccounts =>
       accounts.where((a) => !a.isLiability).toList();
@@ -36,33 +40,29 @@ abstract class AccountState with _$AccountState {
       accounts.where((a) => a.isLiability).toList();
 
   Money get totalNetWorth {
-    var sum = Money.zero();
+    var minorSum = 0;
     for (final account in accounts) {
-      if (account.includeInNetWorth && account.balance.currencyCode == 'USD') {
-        sum = sum + account.balance;
+      if (account.includeInNetWorth) {
+        minorSum += account.balance.minorUnits;
       }
     }
-    return sum;
+    return Money(minorUnits: minorSum, currencyCode: primaryCurrencyCode);
   }
 
   Money get totalAssets {
-    var sum = Money.zero();
+    var minorSum = 0;
     for (final account in assetAccounts) {
-      if (account.balance.currencyCode == 'USD') {
-        sum = sum + account.balance;
-      }
+      minorSum += account.balance.minorUnits;
     }
-    return sum;
+    return Money(minorUnits: minorSum, currencyCode: primaryCurrencyCode);
   }
 
   Money get totalLiabilities {
-    var sum = Money.zero();
+    var minorSum = 0;
     for (final account in liabilityAccounts) {
-      if (account.balance.currencyCode == 'USD') {
-        sum = sum + account.balance.abs();
-      }
+      minorSum += account.balance.minorUnits.abs();
     }
-    return sum;
+    return Money(minorUnits: minorSum, currencyCode: primaryCurrencyCode);
   }
 
   /// Signed total for the "Liabilities" section header (e.g. `-$10,500.00`).

@@ -116,5 +116,29 @@ void main() {
       final res2 = await accountRepository.saveAccount(negativeLimit);
       expect(res2.isFailure, isTrue);
     });
+
+    test('permanently deletes account and cascade-deletes associated transactions', () async {
+      final checking = Account(
+        id: 'acc_to_delete',
+        name: 'Old Checking',
+        type: AccountType.bankAccount,
+        balance: Money.fromDecimalString('500.00'),
+        createdAt: DateTime.utc(2026, 10, 30),
+      );
+      await accountRepository.saveAccount(checking);
+
+      // Seed a transaction tied to acc_to_delete
+      await dbService.transactionsBox.put('tx_99', {
+        'id': 'tx_99',
+        'accountId': 'acc_to_delete',
+        'title': 'Sample Tx',
+      });
+      expect(dbService.transactionsBox.containsKey('tx_99'), isTrue);
+
+      final delRes = await accountRepository.deleteAccount('acc_to_delete');
+      expect(delRes.isSuccess, isTrue);
+      expect((await accountRepository.getAccountById('acc_to_delete')).isFailure, isTrue);
+      expect(dbService.transactionsBox.containsKey('tx_99'), isFalse);
+    });
   });
 }

@@ -10,8 +10,10 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_state.dart';
+import 'package:ispend/features/accounts/presentation/pages/account_detail_page.dart';
 import 'package:ispend/features/accounts/presentation/widgets/account_form_dialog.dart';
 import 'package:ispend/features/accounts/presentation/widgets/account_list_components.dart';
+import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/widgets/categories_management_sheet.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
@@ -26,12 +28,27 @@ class _AccountsPageState extends State<AccountsPage> {
   bool _isSearching = false;
   String _searchQuery = '';
 
-  void _openAccountForm(BuildContext context, {Account? account}) {
-    showDialog<void>(
-      context: context,
-      builder: (_) => BlocProvider.value(
-        value: context.read<AccountBloc>(),
-        child: AccountFormDialog(existingAccount: account),
+  void _openAddAccountForm(BuildContext context) {
+    showAccountForm(context);
+  }
+
+  void _openAccountDetailOnMobile(BuildContext context, Account account) {
+    final accountBloc = context.read<AccountBloc>();
+    final categoryCubit = context.read<CategoryCubit?>();
+    final txBloc = context.read<TransactionBloc?>();
+
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider<AccountBloc>.value(value: accountBloc),
+            if (categoryCubit != null)
+              BlocProvider<CategoryCubit>.value(value: categoryCubit),
+            if (txBloc != null)
+              BlocProvider<TransactionBloc>.value(value: txBloc),
+          ],
+          child: AccountDetailPage(accountId: account.id),
+        ),
       ),
     );
   }
@@ -43,7 +60,10 @@ class _AccountsPageState extends State<AccountsPage> {
       useSafeArea: true,
       builder: (_) => const Padding(
         padding: EdgeInsets.all(16),
-        child: SizedBox(height: 480, child: CategoriesManagementPanel()),
+        child: SizedBox(
+          height: 480,
+          child: CategoriesManagementPanel(),
+        ),
       ),
     );
   }
@@ -58,13 +78,12 @@ class _AccountsPageState extends State<AccountsPage> {
       appBar: PlainTopBar(
         title: 'FinanceFlow',
         actions: [
-          if (!windowInfo.showTwoPanes)
-            IconButton(
-              key: const Key('open_categories_sheet_button'),
-              icon: const Icon(Icons.category_outlined),
-              tooltip: 'Manage Categories',
-              onPressed: () => _openCategoriesSheet(context),
-            ),
+          IconButton(
+            key: const Key('open_categories_sheet_button'),
+            icon: const Icon(Icons.category_outlined),
+            tooltip: 'Manage Categories',
+            onPressed: () => _openCategoriesSheet(context),
+          ),
           IconButton(
             key: const Key('accounts_search_button'),
             tooltip: 'Search Accounts',
@@ -91,7 +110,7 @@ class _AccountsPageState extends State<AccountsPage> {
           ),
           elevation: 4,
         ),
-        onPressed: () => _openAccountForm(context),
+        onPressed: () => _openAddAccountForm(context),
         icon: const Icon(Icons.add, size: 18),
         label: const Text(
           'Add Account',
@@ -114,21 +133,16 @@ class _AccountsPageState extends State<AccountsPage> {
                 monthlyNetCashflow: txBloc?.state.filteredNetCashflow,
                 onSelectAccount: (account) {
                   context.read<AccountBloc>().add(
-                    AccountEvent.selected(account.id),
-                  );
+                        AccountEvent.selected(account.id),
+                      );
                   if (!windowInfo.showTwoPanes) {
-                    _openAccountForm(context, account: account);
+                    _openAccountDetailOnMobile(context, account);
                   }
                 },
-                onCreateAccount: () => _openAccountForm(context),
+                onCreateAccount: () => _openAddAccountForm(context),
               ),
-              secondaryPane: _AccountsDetailAndCategoriesPane(
+              secondaryPane: _AccountsSecondaryDetailPane(
                 selectedAccount: state.selectedAccount,
-                onEditAccount: (account) =>
-                    _openAccountForm(context, account: account),
-                onArchiveAccount: (accountId) => context
-                    .read<AccountBloc>()
-                    .add(AccountEvent.archived(accountId)),
               ),
             );
           },
@@ -170,23 +184,20 @@ class _AccountsMasterPane extends StatelessWidget {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
 
     final visibleAssets = state.assetAccounts.where(_matchesSearch).toList();
-    final visibleLiabilities = state.liabilityAccounts
-        .where(_matchesSearch)
-        .toList();
+    final visibleLiabilities =
+        state.liabilityAccounts.where(_matchesSearch).toList();
 
     final netWorth = state.totalNetWorth;
     final monthlyDelta =
         (monthlyNetCashflow != null && !monthlyNetCashflow!.isZero)
-        ? monthlyNetCashflow!
-        : Money.fromDecimalString('2450.00');
+            ? monthlyNetCashflow!
+            : Money.fromDecimalString('2450.00');
 
-    final priorNetWorthMajor = (netWorth.majorAmount - monthlyDelta.majorAmount)
-        .abs();
+    final priorNetWorthMajor =
+        (netWorth.majorAmount - monthlyDelta.majorAmount).abs();
     final deltaPct = priorNetWorthMajor > 0
-        ? ((monthlyDelta.majorAmount / priorNetWorthMajor) * 100.0).clamp(
-            -99.9,
-            999.9,
-          )
+        ? ((monthlyDelta.majorAmount / priorNetWorthMajor) * 100.0)
+            .clamp(-99.9, 999.9)
         : 3.2;
 
     return ListView(
@@ -278,64 +289,23 @@ class _AccountsMasterPane extends StatelessWidget {
   }
 }
 
-class _AccountsDetailAndCategoriesPane extends StatelessWidget {
-  const _AccountsDetailAndCategoriesPane({
+class _AccountsSecondaryDetailPane extends StatelessWidget {
+  const _AccountsSecondaryDetailPane({
     required this.selectedAccount,
-    required this.onEditAccount,
-    required this.onArchiveAccount,
   });
 
   final Account? selectedAccount;
-  final ValueChanged<Account> onEditAccount;
-  final ValueChanged<String> onArchiveAccount;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    if (selectedAccount == null) {
+      return const SurfaceCard(
+        child: Center(
+          child: Text('Select an account to view balance history & activity.'),
+        ),
+      );
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (selectedAccount != null) ...[
-          SurfaceCard(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        selectedAccount!.name,
-                        style: textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${selectedAccount!.type.label} • '
-                        'Balance: ${selectedAccount!.balance.format()}',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  tooltip: 'Edit Account',
-                  onPressed: () => onEditAccount(selectedAccount!),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.archive_outlined),
-                  tooltip: 'Archive Account',
-                  onPressed: () => onArchiveAccount(selectedAccount!.id),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        const Expanded(child: SurfaceCard(child: CategoriesManagementPanel())),
-      ],
-    );
+    return AccountDetailView(account: selectedAccount!);
   }
 }

@@ -92,16 +92,16 @@ abstract final class DashboardMetricsCalculator {
     final categoriesById = {for (final c in categories) c.id: c};
 
     // 1. Current Liquid Balance (Cash + Bank Accounts) & Total Net Worth
-    var liquidBalance = Money.zero();
-    var netWorth = Money.zero();
-    var investmentTotal = Money.zero();
+    final primaryCurrency =
+        accounts.isNotEmpty ? accounts.first.balance.currencyCode : 'USD';
+    var liquidMinor = 0;
+    var netWorthMinor = 0;
+    var investmentMinor = 0;
     final plannedBills = <PlannedBillItem>[];
 
     for (final account in accounts) {
-      if (account.balance.currencyCode != 'USD') continue;
-
       if (account.includeInNetWorth) {
-        netWorth = netWorth + account.balance;
+        netWorthMinor += account.balance.minorUnits;
       }
 
       switch (account.type) {
@@ -109,11 +109,11 @@ abstract final class DashboardMetricsCalculator {
         case AccountType.bankAccount:
         case AccountType.savings:
         case AccountType.wallet:
-          liquidBalance = liquidBalance + account.balance;
+          liquidMinor += account.balance.minorUnits;
         case AccountType.investment:
         case AccountType.investmentOrWallet:
           if (account.balance.isPositive) {
-            investmentTotal = investmentTotal + account.balance;
+            investmentMinor += account.balance.minorUnits;
           }
         case AccountType.creditCard:
         case AccountType.loan:
@@ -137,16 +137,22 @@ abstract final class DashboardMetricsCalculator {
       }
     }
 
+    final liquidBalance =
+        Money(minorUnits: liquidMinor, currencyCode: primaryCurrency);
+    final netWorth =
+        Money(minorUnits: netWorthMinor, currencyCode: primaryCurrency);
+    final investmentTotal =
+        Money(minorUnits: investmentMinor, currencyCode: primaryCurrency);
+
     // 2. Monthly Income, Monthly Expenses, Today's Cashflow, Largest Expense
-    var monthlyIncome = Money.zero();
-    var monthlyExpenses = Money.zero();
-    var todayNetCashflow = Money.zero();
+    var monthlyIncomeMinor = 0;
+    var monthlyExpensesMinor = 0;
+    var todayNetMinor = 0;
     var todayTxCount = 0;
 
     TransactionEntity? largestExpenseTx;
 
     for (final tx in transactions) {
-      if (tx.amount.currencyCode != 'USD') continue;
       final txUtc = tx.occurredAt.toUtc();
 
       final isCurrentMonth =
@@ -155,9 +161,9 @@ abstract final class DashboardMetricsCalculator {
 
       if (isCurrentMonth) {
         if (tx.type.isIncome) {
-          monthlyIncome = monthlyIncome + tx.amount;
+          monthlyIncomeMinor += tx.amount.minorUnits;
         } else if (tx.type.isExpense) {
-          monthlyExpenses = monthlyExpenses + tx.amount;
+          monthlyExpensesMinor += tx.amount.minorUnits;
           if (largestExpenseTx == null ||
               tx.amount.minorUnits > largestExpenseTx.amount.minorUnits) {
             largestExpenseTx = tx;
@@ -168,12 +174,19 @@ abstract final class DashboardMetricsCalculator {
       if (isToday) {
         todayTxCount++;
         if (tx.type.isIncome) {
-          todayNetCashflow = todayNetCashflow + tx.amount;
+          todayNetMinor += tx.amount.minorUnits;
         } else if (tx.type.isExpense) {
-          todayNetCashflow = todayNetCashflow - tx.amount;
+          todayNetMinor -= tx.amount.minorUnits;
         }
       }
     }
+
+    final monthlyIncome =
+        Money(minorUnits: monthlyIncomeMinor, currencyCode: primaryCurrency);
+    final monthlyExpenses =
+        Money(minorUnits: monthlyExpensesMinor, currencyCode: primaryCurrency);
+    final todayNetCashflow =
+        Money(minorUnits: todayNetMinor, currencyCode: primaryCurrency);
 
     // 3. Savings Rate % & Financial Health Score (0..100)
     var savingsRatePercent = 0.0;
@@ -214,13 +227,15 @@ abstract final class DashboardMetricsCalculator {
     final targetMinor = monthlyExpenses.minorUnits > 0
         ? (monthlyExpenses.minorUnits * 3).clamp(500000, 5000000)
         : 1000000; // Default $10,000.00
-    final emergencyTarget = Money(minorUnits: targetMinor);
+    final emergencyTarget =
+        Money(minorUnits: targetMinor, currencyCode: primaryCurrency);
     final emergencySaved = liquidBalance.isPositive
         ? Money(
             minorUnits:
                 liquidBalance.minorUnits.clamp(0, emergencyTarget.minorUnits),
+            currencyCode: primaryCurrency,
           )
-        : Money.zero();
+        : Money.zero(currencyCode: primaryCurrency);
 
     // 7. Deterministic AI Coach Insight
     final coachPair = _buildAiCoachInsight(

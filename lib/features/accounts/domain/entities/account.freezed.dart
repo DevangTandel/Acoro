@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Account {
 
- String get id; String get name; AccountType get type; Money get balance; Money? get creditLimit; int get colorValue; String get iconKey; bool get includeInNetWorth; bool get isArchived; DateTime get createdAt;
+ String get id; String get name; AccountType get type; Money get balance; Money? get creditLimit; int get colorValue; String get iconKey; bool get includeInNetWorth; bool get largeTransactionAlerts; bool get isArchived; DateTime get createdAt;
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $AccountCopyWith<Account> get copyWith => _$AccountCopyWithImpl<Account>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.iconKey, iconKey) || other.iconKey == iconKey)&&(identical(other.includeInNetWorth, includeInNetWorth) || other.includeInNetWorth == includeInNetWorth)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.iconKey, iconKey) || other.iconKey == iconKey)&&(identical(other.includeInNetWorth, includeInNetWorth) || other.includeInNetWorth == includeInNetWorth)&&(identical(other.largeTransactionAlerts, largeTransactionAlerts) || other.largeTransactionAlerts == largeTransactionAlerts)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,type,balance,creditLimit,colorValue,iconKey,includeInNetWorth,isArchived,createdAt);
+int get hashCode => Object.hash(runtimeType,id,name,type,balance,creditLimit,colorValue,iconKey,includeInNetWorth,largeTransactionAlerts,isArchived,createdAt);
 
 @override
 String toString() {
-  return 'Account(id: $id, name: $name, type: $type, balance: $balance, creditLimit: $creditLimit, colorValue: $colorValue, iconKey: $iconKey, includeInNetWorth: $includeInNetWorth, isArchived: $isArchived, createdAt: $createdAt)';
+  return 'Account(id: $id, name: $name, type: $type, balance: $balance, creditLimit: $creditLimit, colorValue: $colorValue, iconKey: $iconKey, includeInNetWorth: $includeInNetWorth, largeTransactionAlerts: $largeTransactionAlerts, isArchived: $isArchived, createdAt: $createdAt)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $AccountCopyWith<$Res>  {
   factory $AccountCopyWith(Account value, $Res Function(Account) _then) = _$AccountCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, AccountType type, Money balance, Money? creditLimit, int colorValue, String iconKey, bool includeInNetWorth, bool isArchived, DateTime createdAt
+ String id, String name, AccountType type, Money balance, Money? creditLimit, int colorValue, String iconKey, bool includeInNetWorth, bool largeTransactionAlerts, bool isArchived, DateTime createdAt
 });
 
 
@@ -65,7 +65,7 @@ class _$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? balance = null,Object? creditLimit = freezed,Object? colorValue = null,Object? iconKey = null,Object? includeInNetWorth = null,Object? isArchived = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? balance = null,Object? creditLimit = freezed,Object? colorValue = null,Object? iconKey = null,Object? includeInNetWorth = null,Object? largeTransactionAlerts = null,Object? isArchived = null,Object? createdAt = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -75,6 +75,7 @@ as Money,creditLimit: freezed == creditLimit ? _self.creditLimit : creditLimit /
 as Money?,colorValue: null == colorValue ? _self.colorValue : colorValue // ignore: cast_nullable_to_non_nullable
 as int,iconKey: null == iconKey ? _self.iconKey : iconKey // ignore: cast_nullable_to_non_nullable
 as String,includeInNetWorth: null == includeInNetWorth ? _self.includeInNetWorth : includeInNetWorth // ignore: cast_nullable_to_non_nullable
+as bool,largeTransactionAlerts: null == largeTransactionAlerts ? _self.largeTransactionAlerts : largeTransactionAlerts // ignore: cast_nullable_to_non_nullable
 as bool,isArchived: null == isArchived ? _self.isArchived : isArchived // ignore: cast_nullable_to_non_nullable
 as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
@@ -183,10 +184,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  AccountType type,  Money balance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth,  bool isArchived,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  AccountType type,  Money balance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth,  bool largeTransactionAlerts,  bool isArchived,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth,_that.isArchived,_that.createdAt);case _:
+return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth,_that.largeTransactionAlerts,_that.isArchived,_that.createdAt);case _:
   return orElse();
 
 }
@@ -204,10 +205,10 @@ return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  AccountType type,  Money balance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth,  bool isArchived,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  AccountType type,  Money balance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth,  bool largeTransactionAlerts,  bool isArchived,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _Account():
-return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth,_that.isArchived,_that.createdAt);case _:
+return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth,_that.largeTransactionAlerts,_that.isArchived,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -224,10 +225,10 @@ return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  AccountType type,  Money balance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth,  bool isArchived,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  AccountType type,  Money balance,  Money? creditLimit,  int colorValue,  String iconKey,  bool includeInNetWorth,  bool largeTransactionAlerts,  bool isArchived,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth,_that.isArchived,_that.createdAt);case _:
+return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_that.colorValue,_that.iconKey,_that.includeInNetWorth,_that.largeTransactionAlerts,_that.isArchived,_that.createdAt);case _:
   return null;
 
 }
@@ -239,7 +240,7 @@ return $default(_that.id,_that.name,_that.type,_that.balance,_that.creditLimit,_
 @JsonSerializable()
 
 class _Account extends Account {
-  const _Account({required this.id, required this.name, required this.type, required this.balance, this.creditLimit, this.colorValue = 0xFF0F766E, this.iconKey = 'account_balance_wallet', this.includeInNetWorth = true, this.isArchived = false, required this.createdAt}): super._();
+  const _Account({required this.id, required this.name, required this.type, required this.balance, this.creditLimit, this.colorValue = 0xFF0F766E, this.iconKey = 'account_balance_wallet', this.includeInNetWorth = true, this.largeTransactionAlerts = true, this.isArchived = false, required this.createdAt}): super._();
   factory _Account.fromJson(Map<String, dynamic> json) => _$AccountFromJson(json);
 
 @override final  String id;
@@ -250,6 +251,7 @@ class _Account extends Account {
 @override@JsonKey() final  int colorValue;
 @override@JsonKey() final  String iconKey;
 @override@JsonKey() final  bool includeInNetWorth;
+@override@JsonKey() final  bool largeTransactionAlerts;
 @override@JsonKey() final  bool isArchived;
 @override final  DateTime createdAt;
 
@@ -266,16 +268,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.iconKey, iconKey) || other.iconKey == iconKey)&&(identical(other.includeInNetWorth, includeInNetWorth) || other.includeInNetWorth == includeInNetWorth)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.creditLimit, creditLimit) || other.creditLimit == creditLimit)&&(identical(other.colorValue, colorValue) || other.colorValue == colorValue)&&(identical(other.iconKey, iconKey) || other.iconKey == iconKey)&&(identical(other.includeInNetWorth, includeInNetWorth) || other.includeInNetWorth == includeInNetWorth)&&(identical(other.largeTransactionAlerts, largeTransactionAlerts) || other.largeTransactionAlerts == largeTransactionAlerts)&&(identical(other.isArchived, isArchived) || other.isArchived == isArchived)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,type,balance,creditLimit,colorValue,iconKey,includeInNetWorth,isArchived,createdAt);
+int get hashCode => Object.hash(runtimeType,id,name,type,balance,creditLimit,colorValue,iconKey,includeInNetWorth,largeTransactionAlerts,isArchived,createdAt);
 
 @override
 String toString() {
-  return 'Account(id: $id, name: $name, type: $type, balance: $balance, creditLimit: $creditLimit, colorValue: $colorValue, iconKey: $iconKey, includeInNetWorth: $includeInNetWorth, isArchived: $isArchived, createdAt: $createdAt)';
+  return 'Account(id: $id, name: $name, type: $type, balance: $balance, creditLimit: $creditLimit, colorValue: $colorValue, iconKey: $iconKey, includeInNetWorth: $includeInNetWorth, largeTransactionAlerts: $largeTransactionAlerts, isArchived: $isArchived, createdAt: $createdAt)';
 }
 
 
@@ -286,7 +288,7 @@ abstract mixin class _$AccountCopyWith<$Res> implements $AccountCopyWith<$Res> {
   factory _$AccountCopyWith(_Account value, $Res Function(_Account) _then) = __$AccountCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, AccountType type, Money balance, Money? creditLimit, int colorValue, String iconKey, bool includeInNetWorth, bool isArchived, DateTime createdAt
+ String id, String name, AccountType type, Money balance, Money? creditLimit, int colorValue, String iconKey, bool includeInNetWorth, bool largeTransactionAlerts, bool isArchived, DateTime createdAt
 });
 
 
@@ -303,7 +305,7 @@ class __$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? balance = null,Object? creditLimit = freezed,Object? colorValue = null,Object? iconKey = null,Object? includeInNetWorth = null,Object? isArchived = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? balance = null,Object? creditLimit = freezed,Object? colorValue = null,Object? iconKey = null,Object? includeInNetWorth = null,Object? largeTransactionAlerts = null,Object? isArchived = null,Object? createdAt = null,}) {
   return _then(_Account(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -313,6 +315,7 @@ as Money,creditLimit: freezed == creditLimit ? _self.creditLimit : creditLimit /
 as Money?,colorValue: null == colorValue ? _self.colorValue : colorValue // ignore: cast_nullable_to_non_nullable
 as int,iconKey: null == iconKey ? _self.iconKey : iconKey // ignore: cast_nullable_to_non_nullable
 as String,includeInNetWorth: null == includeInNetWorth ? _self.includeInNetWorth : includeInNetWorth // ignore: cast_nullable_to_non_nullable
+as bool,largeTransactionAlerts: null == largeTransactionAlerts ? _self.largeTransactionAlerts : largeTransactionAlerts // ignore: cast_nullable_to_non_nullable
 as bool,isArchived: null == isArchived ? _self.isArchived : isArchived // ignore: cast_nullable_to_non_nullable
 as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,

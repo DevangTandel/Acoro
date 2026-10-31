@@ -130,6 +130,43 @@ class HiveAccountRepository implements AccountRepository {
     );
   }
 
+  @override
+  Future<Result<void>> deleteAccount(String accountId) async {
+    try {
+      if (!_dbService.accountsBox.containsKey(accountId)) {
+        return const Result.failure(
+          AppFailure.notFound(message: 'Account not found'),
+        );
+      }
+
+      // Cascade delete all transactions associated with this account
+      final txBox = _dbService.transactionsBox;
+      final txKeysToDelete = <dynamic>[];
+      for (final entry in txBox.toMap().entries) {
+        final raw = entry.value;
+        final srcId = raw['accountId']?.toString();
+        final destId = raw['destinationAccountId']?.toString();
+        if (srcId == accountId || destId == accountId) {
+          txKeysToDelete.add(entry.key);
+        }
+      }
+
+      if (txKeysToDelete.isNotEmpty) {
+        await txBox.deleteAll(txKeysToDelete);
+      }
+
+      await _dbService.accountsBox.delete(accountId);
+      return const Result.success(null);
+    } catch (e) {
+      return Result.failure(
+        AppFailure.database(
+          message: 'Failed to delete account',
+          error: e,
+        ),
+      );
+    }
+  }
+
   List<Account> _readAccounts({required bool includeArchived}) {
     final list = _dbService.accountsBox.values
         .map((raw) => Account.fromJson(_deepCastMap(raw)))

@@ -175,6 +175,15 @@ void main() {
         expect(find.text('Rewards Visa'), findsOneWidget);
         expect(find.byKey(const Key('add_account_button')), findsOneWidget);
 
+        // Tap Main Checking on Phone to push full-screen AccountDetailPage
+        await tester.tap(find.text('Main Checking'));
+        await tester.pumpAndSettle();
+        expect(find.text('Deposit Funds'), findsOneWidget);
+        expect(find.text('This Month'), findsOneWidget);
+        expect(find.text('Recent Activity'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('account_detail_back_button')));
+        await tester.pumpAndSettle();
+
         await tester.tap(find.text('Budgets'));
         await tester.pumpAndSettle();
         expect(find.text('Monthly Budgets'), findsOneWidget);

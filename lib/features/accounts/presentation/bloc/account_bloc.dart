@@ -14,6 +14,7 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     on<AccountCreated>(_onCreated);
     on<AccountUpdated>(_onUpdated);
     on<AccountArchived>(_onArchived);
+    on<AccountDeleted>(_onDeleted);
   }
 
   final AccountRepository _repository;
@@ -106,6 +107,31 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     final result = await _repository.archiveAccount(event.accountId);
     result.fold(
       onSuccess: (_) => emit(state.copyWith(errorMessage: null)),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: AccountStatus.failure,
+          errorMessage: failure.message,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onDeleted(
+    AccountDeleted event,
+    Emitter<AccountState> emit,
+  ) async {
+    final result = await _repository.deleteAccount(event.accountId);
+    result.fold(
+      onSuccess: (_) {
+        final clearSelection = state.selectedAccountId == event.accountId;
+        emit(
+          state.copyWith(
+            selectedAccountId:
+                clearSelection ? null : state.selectedAccountId,
+            errorMessage: null,
+          ),
+        );
+      },
       onFailure: (failure) => emit(
         state.copyWith(
           status: AccountStatus.failure,

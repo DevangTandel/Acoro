@@ -12,12 +12,16 @@ class TransactionFormDialog extends StatefulWidget {
     required this.accounts,
     required this.categories,
     this.existingTransaction,
+    this.initialType,
+    this.initialAccountId,
     super.key,
   });
 
   final List<Account> accounts;
   final List<Category> categories;
   final TransactionEntity? existingTransaction;
+  final TransactionType? initialType;
+  final String? initialAccountId;
 
   @override
   State<TransactionFormDialog> createState() => _TransactionFormDialogState();
@@ -47,11 +51,16 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
     );
     _noteController = TextEditingController(text: existing?.note ?? '');
 
-    _selectedType = existing?.type ?? TransactionType.expense;
+    _selectedType =
+        existing?.type ?? widget.initialType ?? TransactionType.expense;
     _selectedAccountId = existing?.accountId ??
+        widget.initialAccountId ??
         (widget.accounts.isNotEmpty ? widget.accounts.first.id : null);
-    _selectedDestinationAccountId = existing?.destinationAccountId ??
-        (widget.accounts.length > 1 ? widget.accounts[1].id : null);
+    final fallbackDest = widget.accounts
+        .where((a) => a.id != _selectedAccountId)
+        .firstOrNull;
+    _selectedDestinationAccountId =
+        existing?.destinationAccountId ?? fallbackDest?.id;
 
     final matchingCats = _categoriesForType(_selectedType);
     _selectedCategoryId = existing?.categoryId ??
@@ -91,7 +100,15 @@ class _TransactionFormDialogState extends State<TransactionFormDialog> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_selectedAccountId == null) return;
 
-    final amount = Money.fromDecimalString(_amountController.text);
+    final selectedAccount = widget.accounts
+        .where((a) => a.id == _selectedAccountId)
+        .firstOrNull;
+    final accountCurrency = selectedAccount?.balance.currencyCode ?? 'USD';
+
+    final amount = Money.fromDecimalString(
+      _amountController.text,
+      currencyCode: accountCurrency,
+    );
     final bloc = context.read<TransactionBloc>();
     final note =
         _noteController.text.trim().isEmpty ? null : _noteController.text.trim();

@@ -34,24 +34,28 @@ abstract class TransactionState with _$TransactionState {
     return visible.first;
   }
 
+  String get primaryCurrencyCode => allTransactions.isNotEmpty
+      ? allTransactions.first.amount.currencyCode
+      : 'USD';
+
   Money get filteredTotalIncome {
-    var sum = Money.zero();
+    var minorSum = 0;
     for (final tx in filteredTransactions) {
-      if (tx.type.isIncome && tx.amount.currencyCode == 'USD') {
-        sum = sum + tx.amount;
+      if (tx.type.isIncome) {
+        minorSum += tx.amount.minorUnits;
       }
     }
-    return sum;
+    return Money(minorUnits: minorSum, currencyCode: primaryCurrencyCode);
   }
 
   Money get filteredTotalExpense {
-    var sum = Money.zero();
+    var minorSum = 0;
     for (final tx in filteredTransactions) {
-      if (tx.type.isExpense && tx.amount.currencyCode == 'USD') {
-        sum = sum + tx.amount;
+      if (tx.type.isExpense) {
+        minorSum += tx.amount.minorUnits;
       }
     }
-    return sum;
+    return Money(minorUnits: minorSum, currencyCode: primaryCurrencyCode);
   }
 
   Money get filteredNetCashflow => filteredTotalIncome - filteredTotalExpense;

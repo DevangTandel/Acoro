@@ -17,6 +17,7 @@ _Account _$AccountFromJson(Map<String, dynamic> json) => _Account(
   colorValue: (json['colorValue'] as num?)?.toInt() ?? 0xFF0F766E,
   iconKey: json['iconKey'] as String? ?? 'account_balance_wallet',
   includeInNetWorth: json['includeInNetWorth'] as bool? ?? true,
+  largeTransactionAlerts: json['largeTransactionAlerts'] as bool? ?? true,
   isArchived: json['isArchived'] as bool? ?? false,
   createdAt: DateTime.parse(json['createdAt'] as String),
 );
@@ -30,6 +31,7 @@ Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
   'colorValue': instance.colorValue,
   'iconKey': instance.iconKey,
   'includeInNetWorth': instance.includeInNetWorth,
+  'largeTransactionAlerts': instance.largeTransactionAlerts,
   'isArchived': instance.isArchived,
   'createdAt': instance.createdAt.toIso8601String(),
 };

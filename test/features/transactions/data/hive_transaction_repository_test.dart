@@ -128,4 +128,34 @@ void main() {
     final res = await transactionRepository.createTransaction(invalidTransfer);
     expect(res.isFailure, isTrue);
   });
+
+  test('supports non-USD account currency (EUR) without throwing currency mismatch error', () async {
+    await accountRepository.saveAccount(
+      Account(
+        id: 'acc_eur',
+        name: 'Euro Account',
+        type: AccountType.bankAccount,
+        balance: Money.fromDecimalString('1000.00', currencyCode: 'EUR'),
+        createdAt: DateTime.utc(2026, 10, 1),
+      ),
+    );
+
+    final expense = TransactionEntity(
+      id: 'tx_eur_1',
+      title: 'Paris Cafe',
+      type: TransactionType.expense,
+      amount: Money.fromDecimalString('25.00', currencyCode: 'EUR'),
+      accountId: 'acc_eur',
+      categoryId: 'cat_food_dining',
+      occurredAt: DateTime.utc(2026, 10, 16),
+      createdAt: DateTime.utc(2026, 10, 16),
+    );
+
+    final res = await transactionRepository.createTransaction(expense);
+    expect(res.isSuccess, isTrue);
+
+    final updatedEur = (await accountRepository.getAccountById('acc_eur')).dataOrNull!;
+    expect(updatedEur.balance.currencyCode, 'EUR');
+    expect(updatedEur.balance.minorUnits, 97500);
+  });
 }
