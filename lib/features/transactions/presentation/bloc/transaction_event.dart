@@ -35,6 +35,10 @@ sealed class TransactionEvent with _$TransactionEvent {
     String? destinationAccountId,
     String? categoryId,
     String? note,
+    @Default(<String>[]) List<String> tags,
+    String? receiptPath,
+    @Default(false) bool isRecurring,
+    RecurrenceFrequency? recurrenceFrequency,
     required DateTime occurredAt,
   }) = TransactionCreated;
 

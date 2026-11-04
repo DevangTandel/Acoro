@@ -16,6 +16,15 @@ _TransactionEntity _$TransactionEntityFromJson(Map<String, dynamic> json) =>
       destinationAccountId: json['destinationAccountId'] as String?,
       categoryId: json['categoryId'] as String?,
       note: json['note'] as String?,
+      tags:
+          (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+          const <String>[],
+      receiptPath: json['receiptPath'] as String?,
+      isRecurring: json['isRecurring'] as bool? ?? false,
+      recurrenceFrequency: $enumDecodeNullable(
+        _$RecurrenceFrequencyEnumMap,
+        json['recurrenceFrequency'],
+      ),
       occurredAt: DateTime.parse(json['occurredAt'] as String),
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
@@ -30,6 +39,11 @@ Map<String, dynamic> _$TransactionEntityToJson(_TransactionEntity instance) =>
       'destinationAccountId': instance.destinationAccountId,
       'categoryId': instance.categoryId,
       'note': instance.note,
+      'tags': instance.tags,
+      'receiptPath': instance.receiptPath,
+      'isRecurring': instance.isRecurring,
+      'recurrenceFrequency':
+          _$RecurrenceFrequencyEnumMap[instance.recurrenceFrequency],
       'occurredAt': instance.occurredAt.toIso8601String(),
       'createdAt': instance.createdAt.toIso8601String(),
     };
@@ -38,4 +52,10 @@ const _$TransactionTypeEnumMap = {
   TransactionType.expense: 'expense',
   TransactionType.income: 'income',
   TransactionType.transfer: 'transfer',
+};
+
+const _$RecurrenceFrequencyEnumMap = {
+  RecurrenceFrequency.daily: 'daily',
+  RecurrenceFrequency.weekly: 'weekly',
+  RecurrenceFrequency.monthly: 'monthly',
 };

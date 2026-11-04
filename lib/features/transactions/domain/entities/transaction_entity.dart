@@ -18,6 +18,16 @@ enum TransactionType {
   bool get isTransfer => this == TransactionType.transfer;
 }
 
+enum RecurrenceFrequency {
+  daily('Daily'),
+  weekly('Weekly'),
+  monthly('Monthly');
+
+  const RecurrenceFrequency(this.label);
+
+  final String label;
+}
+
 @freezed
 abstract class TransactionEntity with _$TransactionEntity {
   const TransactionEntity._();
@@ -31,6 +41,10 @@ abstract class TransactionEntity with _$TransactionEntity {
     String? destinationAccountId,
     String? categoryId,
     String? note,
+    @Default(<String>[]) List<String> tags,
+    String? receiptPath,
+    @Default(false) bool isRecurring,
+    RecurrenceFrequency? recurrenceFrequency,
     required DateTime occurredAt,
     required DateTime createdAt,
   }) = _TransactionEntity;

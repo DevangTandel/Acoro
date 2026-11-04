@@ -77,15 +77,11 @@ class AdaptiveScaffoldShell extends StatelessWidget {
       return;
     }
 
-    showDialog<void>(
-      context: context,
-      builder: (_) => BlocProvider.value(
-        value: txBloc,
-        child: TransactionFormDialog(
-          accounts: accounts,
-          categories: categoryCubit.state.categories,
-        ),
-      ),
+    showTransactionForm(
+      context,
+      accounts: accounts,
+      categories: categoryCubit.state.categories,
+      allTransactions: txBloc.state.allTransactions,
     );
   }
 

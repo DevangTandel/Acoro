@@ -35,27 +35,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
     required List<Category> categories,
     TransactionEntity? existing,
   }) {
-    if (accounts.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please create an account first before adding transactions.',
-          ),
-        ),
-      );
-      return;
-    }
-
-    showDialog<void>(
-      context: context,
-      builder: (_) => BlocProvider.value(
-        value: context.read<TransactionBloc>(),
-        child: TransactionFormDialog(
-          accounts: accounts,
-          categories: categories,
-          existingTransaction: existing,
-        ),
-      ),
+    showTransactionForm(
+      context,
+      accounts: accounts,
+      categories: categories,
+      existingTransaction: existing,
+      allTransactions: context.read<TransactionBloc>().state.allTransactions,
     );
   }
 

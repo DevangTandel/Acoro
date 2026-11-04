@@ -71,10 +71,11 @@ class _ISpendAppState extends State<ISpendApp> {
       themeMode: ThemeMode.light,
       routerConfig: _router,
       builder: (context, child) {
+        final content = child ?? const SizedBox.shrink();
+        if (widget.skipBiometricGate) return content;
         return BiometricGate(
           authService: getIt<BiometricAuthService>(),
-          skipInTests: widget.skipBiometricGate,
-          child: child ?? const SizedBox.shrink(),
+          child: content,
         );
       },
     );

@@ -887,9 +887,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('account_detail_deposit_button')));
       await tester.pumpAndSettle();
-      expect(find.text('New Transaction'), findsOneWidget);
+      expect(find.text('Add Transaction'), findsOneWidget);
       await tester.enterText(
-        find.byKey(const Key('tx_title_field')),
+        find.byKey(const Key('tx_note_field')),
         'Cash Deposit',
       );
       await tester.enterText(
@@ -974,10 +974,10 @@ void main() {
         // Quick-add FAB on dashboard
         await tester.tap(find.byKey(const Key('quick_add_fab')));
         await tester.pumpAndSettle();
-        expect(find.text('New Transaction'), findsOneWidget);
+        expect(find.text('Add Transaction'), findsOneWidget);
 
         await tester.enterText(
-          find.byKey(const Key('tx_title_field')),
+          find.byKey(const Key('tx_note_field')),
           'Grocery Run',
         );
         await tester.enterText(
@@ -1014,7 +1014,7 @@ void main() {
         expect(find.text('Edit Transaction'), findsOneWidget);
 
         await tester.enterText(
-          find.byKey(const Key('tx_title_field')),
+          find.byKey(const Key('tx_note_field')),
           'Latte',
         );
         await tester.tap(find.byKey(const Key('save_tx_button')));
@@ -1035,17 +1035,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        Finder typeSegment(String label) => find.descendant(
-          of: find.byType(SegmentedButton<TransactionType>),
-          matching: find.text(label),
-        );
-
         await tester.tap(find.byKey(const Key('add_transaction_button')));
         await tester.pumpAndSettle();
-        await tester.tap(typeSegment('Income'));
+        await tester.tap(find.byKey(const Key('tx_type_income')));
         await tester.pumpAndSettle();
         await tester.enterText(
-          find.byKey(const Key('tx_title_field')),
+          find.byKey(const Key('tx_note_field')),
           'Bonus',
         );
         await tester.enterText(
@@ -1061,10 +1056,10 @@ void main() {
 
         await tester.tap(find.byKey(const Key('add_transaction_button')));
         await tester.pumpAndSettle();
-        await tester.tap(typeSegment('Transfer'));
+        await tester.tap(find.byKey(const Key('tx_type_transfer')));
         await tester.pumpAndSettle();
         await tester.enterText(
-          find.byKey(const Key('tx_title_field')),
+          find.byKey(const Key('tx_note_field')),
           'Move Cash',
         );
         await tester.enterText(

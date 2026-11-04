@@ -61,7 +61,7 @@ class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
               )
             : InkWell(
-                key: const Key('top_bar_profile_avatar_button'),
+                key: const Key('top_bar_setting_button'),
                 borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
                 onTap: () {
                   final router = GoRouter.maybeOf(context);

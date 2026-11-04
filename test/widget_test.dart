@@ -31,7 +31,8 @@ class _MockAccountRepository extends Mock implements AccountRepository {}
 
 class _MockCategoryRepository extends Mock implements CategoryRepository {}
 
-class _MockTransactionRepository extends Mock implements TransactionRepository {}
+class _MockTransactionRepository extends Mock
+    implements TransactionRepository {}
 
 class _MockBudgetRepository extends Mock implements BudgetRepository {}
 
@@ -84,12 +85,15 @@ void main() {
     mockBudgetRepo = _MockBudgetRepository();
     mockSettingsRepo = _MockSettingsRepository();
 
-    when(() => mockSettingsRepo.seedDefaultsIfNeeded())
-        .thenAnswer((_) async => const Result.success(null));
-    when(() => mockSettingsRepo.watchProfile())
-        .thenAnswer((_) => Stream.value(UserProfile.defaults));
-    when(() => mockSettingsRepo.watchSettings())
-        .thenAnswer((_) => Stream.value(AppSettings.defaults));
+    when(
+      () => mockSettingsRepo.seedDefaultsIfNeeded(),
+    ).thenAnswer((_) async => const Result.success(null));
+    when(
+      () => mockSettingsRepo.watchProfile(),
+    ).thenAnswer((_) => Stream.value(UserProfile.defaults));
+    when(
+      () => mockSettingsRepo.watchSettings(),
+    ).thenAnswer((_) => Stream.value(AppSettings.defaults));
     when(() => mockSettingsRepo.saveProfile(any())).thenAnswer(
       (i) async => Result.success(i.positionalArguments.first as UserProfile),
     );
@@ -97,15 +101,15 @@ void main() {
       (i) async => Result.success(i.positionalArguments.first as AppSettings),
     );
 
-    when(() => mockAccountRepo.watchAccounts()).thenAnswer(
-      (_) => Stream.value(sampleAccounts),
-    );
-    when(() => mockCategoryRepo.seedDefaultCategoriesIfNeeded()).thenAnswer(
-      (_) async => const Result.success(null),
-    );
-    when(() => mockCategoryRepo.watchCategories()).thenAnswer(
-      (_) => Stream.value(sampleCategories),
-    );
+    when(
+      () => mockAccountRepo.watchAccounts(),
+    ).thenAnswer((_) => Stream.value(sampleAccounts));
+    when(
+      () => mockCategoryRepo.seedDefaultCategoriesIfNeeded(),
+    ).thenAnswer((_) async => const Result.success(null));
+    when(
+      () => mockCategoryRepo.watchCategories(),
+    ).thenAnswer((_) => Stream.value(sampleCategories));
     when(() => mockTransactionRepo.watchTransactions()).thenAnswer(
       (_) => Stream.value([
         TransactionEntity(
@@ -148,8 +152,9 @@ void main() {
           create: (_) => CategoryCubit(mockCategoryRepo)..initialize(),
         ),
         BlocProvider<TransactionBloc>(
-          create: (_) => TransactionBloc(mockTransactionRepo)
-            ..add(const TransactionEvent.started()),
+          create: (_) =>
+              TransactionBloc(mockTransactionRepo)
+                ..add(const TransactionEvent.started()),
         ),
         BlocProvider<BudgetCubit>(
           create: (_) =>
@@ -166,119 +171,128 @@ void main() {
     );
   }
 
-  group('Adaptive & Foldable Multi-Viewport Suite (Dashboard, Accounts, Transactions, Budgets)', () {
-    testWidgets(
-      'Compact (Phone 390x844): renders Dashboard, navigates to Accounts, Transactions, and Budgets cleanly',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
+  group(
+    'Adaptive & Foldable Multi-Viewport Suite (Dashboard, Accounts, Transactions, Budgets)',
+    () {
+      testWidgets(
+        'Compact (Phone 390x844): renders Dashboard, navigates to Accounts, Transactions, and Budgets cleanly',
+        (tester) async {
+          tester.view.physicalSize = const Size(390, 844);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
 
-        await tester.pumpWidget(buildTestableApp());
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(buildTestableApp());
+          await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
-        expect(find.byKey(const Key('dashboard_net_worth_text')), findsOneWidget);
-        expect(find.text('CURRENT BALANCE'), findsOneWidget);
+          expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
+          expect(
+            find.byKey(const Key('dashboard_net_worth_text')),
+            findsOneWidget,
+          );
+          expect(find.text('CURRENT BALANCE'), findsOneWidget);
 
-        // Tap avatar → Settings
-        await tester.tap(find.byKey(const Key('top_bar_profile_avatar_button')));
-        await tester.pumpAndSettle();
-        expect(find.text('Settings'), findsOneWidget);
-        expect(find.text('Alexander Vance'), findsOneWidget);
-        await tester.tap(find.byKey(const Key('top_bar_back_button')));
-        await tester.pumpAndSettle();
+          // Tap avatar → Settings
+          await tester.tap(find.byKey(const Key('top_bar_setting_button')));
+          await tester.pumpAndSettle();
+          expect(find.text('Settings'), findsOneWidget);
+          expect(find.text('Alexander Vance'), findsOneWidget);
+          await tester.tap(find.byKey(const Key('top_bar_back_button')));
+          await tester.pumpAndSettle();
 
-        // Tap the Top Bar Trend Button to open Trends & Analytics screen
-        await tester.tap(find.byKey(const Key('top_bar_trend_button')));
-        await tester.pumpAndSettle();
-        expect(find.text('Trends & Analytics'), findsOneWidget);
-        expect(find.text('CASH FLOW ANALYSIS'), findsOneWidget);
-        expect(find.text('PERFORMANCE MONITOR'), findsOneWidget);
+          // Tap the Top Bar Trend Button to open Trends & Analytics screen
+          await tester.tap(find.byKey(const Key('top_bar_trend_button')));
+          await tester.pumpAndSettle();
+          expect(find.text('Trends & Analytics'), findsOneWidget);
+          expect(find.text('CASH FLOW ANALYSIS'), findsOneWidget);
+          expect(find.text('PERFORMANCE MONITOR'), findsOneWidget);
 
-        // Pop back to Dashboard and navigate to Accounts tab to verify Assets & Liabilities sections
-        await tester.tap(find.byKey(const Key('top_bar_back_button')));
-        await tester.pumpAndSettle();
+          // Pop back to Dashboard and navigate to Accounts tab to verify Assets & Liabilities sections
+          await tester.tap(find.byKey(const Key('top_bar_back_button')));
+          await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Accounts'));
-        await tester.pumpAndSettle();
-        expect(find.text('TOTAL NET WORTH'), findsOneWidget);
-        expect(find.text('Assets'), findsOneWidget);
-        expect(find.text('Main Checking'), findsOneWidget);
-        expect(find.text('Liabilities'), findsOneWidget);
-        expect(find.text('Rewards Visa'), findsOneWidget);
-        expect(find.byKey(const Key('add_account_button')), findsOneWidget);
+          await tester.tap(find.text('Accounts'));
+          await tester.pumpAndSettle();
+          expect(find.text('TOTAL NET WORTH'), findsOneWidget);
+          expect(find.text('Assets'), findsOneWidget);
+          expect(find.text('Main Checking'), findsOneWidget);
+          expect(find.text('Liabilities'), findsOneWidget);
+          expect(find.text('Rewards Visa'), findsOneWidget);
+          expect(find.byKey(const Key('add_account_button')), findsOneWidget);
 
-        // Tap Main Checking on Phone to push full-screen AccountDetailPage
-        await tester.tap(find.text('Main Checking'));
-        await tester.pumpAndSettle();
-        expect(find.text('Deposit Funds'), findsOneWidget);
-        expect(find.text('This Month'), findsOneWidget);
-        expect(find.text('Recent Activity'), findsOneWidget);
-        await tester.tap(find.byKey(const Key('account_detail_back_button')));
-        await tester.pumpAndSettle();
+          // Tap Main Checking on Phone to push full-screen AccountDetailPage
+          await tester.tap(find.text('Main Checking'));
+          await tester.pumpAndSettle();
+          expect(find.text('Deposit Funds'), findsOneWidget);
+          expect(find.text('This Month'), findsOneWidget);
+          expect(find.text('Recent Activity'), findsOneWidget);
+          await tester.tap(find.byKey(const Key('account_detail_back_button')));
+          await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Budgets'));
-        await tester.pumpAndSettle();
-        expect(find.text('Monthly Budgets'), findsOneWidget);
-        expect(find.text('Warning (80%+)'), findsOneWidget);
-      },
-    );
+          await tester.tap(find.text('Budgets'));
+          await tester.pumpAndSettle();
+          expect(find.text('Monthly Budgets'), findsOneWidget);
+          expect(find.text('Warning (80%+)'), findsOneWidget);
+        },
+      );
 
-    testWidgets(
-      'Foldable (673x841 with vertical hinge): renders medium NavigationRail and 2-pane Dashboard & Accounts',
-      (tester) async {
-        tester.view.physicalSize = const Size(673, 841);
-        tester.view.devicePixelRatio = 1.0;
-        tester.view.displayFeatures = const [
-          DisplayFeature(
-            bounds: Rect.fromLTWH(330, 0, 13, 841),
-            type: DisplayFeatureType.hinge,
-            state: DisplayFeatureState.postureFlat,
-          ),
-        ];
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-          tester.view.resetDisplayFeatures();
-        });
+      testWidgets(
+        'Foldable (673x841 with vertical hinge): renders medium NavigationRail and 2-pane Dashboard & Accounts',
+        (tester) async {
+          tester.view.physicalSize = const Size(673, 841);
+          tester.view.devicePixelRatio = 1.0;
+          tester.view.displayFeatures = const [
+            DisplayFeature(
+              bounds: Rect.fromLTWH(330, 0, 13, 841),
+              type: DisplayFeatureType.hinge,
+              state: DisplayFeatureState.postureFlat,
+            ),
+          ];
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+            tester.view.resetDisplayFeatures();
+          });
 
-        await tester.pumpWidget(
-          buildTestableApp(initialLocation: AppRoutes.dashboard),
-        );
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            buildTestableApp(initialLocation: AppRoutes.dashboard),
+          );
+          await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('adaptive_nav_rail_medium')), findsOneWidget);
-        expect(find.text('Planning & Bills'), findsOneWidget);
-        expect(find.text('Budget Progress'), findsOneWidget);
-        expect(find.text('Goals & Wealth'), findsOneWidget);
-      },
-    );
+          expect(
+            find.byKey(const Key('adaptive_nav_rail_medium')),
+            findsOneWidget,
+          );
+          expect(find.text('Planning & Bills'), findsOneWidget);
+          expect(find.text('Budget Progress'), findsOneWidget);
+          expect(find.text('Goals & Wealth'), findsOneWidget);
+        },
+      );
 
-    testWidgets(
-      'Expanded (Tablet 1024x768): renders extended NavigationRail and dual-pane Budgets + BarChart',
-      (tester) async {
-        tester.view.physicalSize = const Size(1024, 768);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
+      testWidgets(
+        'Expanded (Tablet 1024x768): renders extended NavigationRail and dual-pane Budgets + BarChart',
+        (tester) async {
+          tester.view.physicalSize = const Size(1024, 768);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
 
-        await tester.pumpWidget(
-          buildTestableApp(initialLocation: AppRoutes.budgets),
-        );
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            buildTestableApp(initialLocation: AppRoutes.budgets),
+          );
+          await tester.pumpAndSettle();
 
-        expect(
-          find.byKey(const Key('adaptive_nav_rail_extended')),
-          findsOneWidget,
-        );
-        expect(find.text('Budget Allocation vs. Spending'), findsOneWidget);
-      },
-    );
-  });
+          expect(
+            find.byKey(const Key('adaptive_nav_rail_extended')),
+            findsOneWidget,
+          );
+          expect(find.text('Budget Allocation vs. Spending'), findsOneWidget);
+        },
+      );
+    },
+  );
 }

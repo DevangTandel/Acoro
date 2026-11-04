@@ -143,7 +143,7 @@ return deleted(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String? transactionId)?  selected,TResult Function( TransactionFilter filter)?  filterChanged,TResult Function( String query)?  searchQueryChanged,TResult Function( TransactionType? type)?  typeFilterChanged,TResult Function( String? accountId)?  accountFilterChanged,TResult Function( String? categoryId)?  categoryFilterChanged,TResult Function( String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  DateTime occurredAt)?  created,TResult Function( TransactionEntity transaction)?  updated,TResult Function( String transactionId)?  deleted,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String? transactionId)?  selected,TResult Function( TransactionFilter filter)?  filterChanged,TResult Function( String query)?  searchQueryChanged,TResult Function( TransactionType? type)?  typeFilterChanged,TResult Function( String? accountId)?  accountFilterChanged,TResult Function( String? categoryId)?  categoryFilterChanged,TResult Function( String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  List<String> tags,  String? receiptPath,  bool isRecurring,  RecurrenceFrequency? recurrenceFrequency,  DateTime occurredAt)?  created,TResult Function( TransactionEntity transaction)?  updated,TResult Function( String transactionId)?  deleted,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case TransactionStarted() when started != null:
 return started();case TransactionSelected() when selected != null:
@@ -153,7 +153,7 @@ return searchQueryChanged(_that.query);case TransactionTypeFilterChanged() when 
 return typeFilterChanged(_that.type);case TransactionAccountFilterChanged() when accountFilterChanged != null:
 return accountFilterChanged(_that.accountId);case TransactionCategoryFilterChanged() when categoryFilterChanged != null:
 return categoryFilterChanged(_that.categoryId);case TransactionCreated() when created != null:
-return created(_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.occurredAt);case TransactionUpdated() when updated != null:
+return created(_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.tags,_that.receiptPath,_that.isRecurring,_that.recurrenceFrequency,_that.occurredAt);case TransactionUpdated() when updated != null:
 return updated(_that.transaction);case TransactionDeleted() when deleted != null:
 return deleted(_that.transactionId);case _:
   return orElse();
@@ -173,7 +173,7 @@ return deleted(_that.transactionId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String? transactionId)  selected,required TResult Function( TransactionFilter filter)  filterChanged,required TResult Function( String query)  searchQueryChanged,required TResult Function( TransactionType? type)  typeFilterChanged,required TResult Function( String? accountId)  accountFilterChanged,required TResult Function( String? categoryId)  categoryFilterChanged,required TResult Function( String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  DateTime occurredAt)  created,required TResult Function( TransactionEntity transaction)  updated,required TResult Function( String transactionId)  deleted,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String? transactionId)  selected,required TResult Function( TransactionFilter filter)  filterChanged,required TResult Function( String query)  searchQueryChanged,required TResult Function( TransactionType? type)  typeFilterChanged,required TResult Function( String? accountId)  accountFilterChanged,required TResult Function( String? categoryId)  categoryFilterChanged,required TResult Function( String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  List<String> tags,  String? receiptPath,  bool isRecurring,  RecurrenceFrequency? recurrenceFrequency,  DateTime occurredAt)  created,required TResult Function( TransactionEntity transaction)  updated,required TResult Function( String transactionId)  deleted,}) {final _that = this;
 switch (_that) {
 case TransactionStarted():
 return started();case TransactionSelected():
@@ -183,7 +183,7 @@ return searchQueryChanged(_that.query);case TransactionTypeFilterChanged():
 return typeFilterChanged(_that.type);case TransactionAccountFilterChanged():
 return accountFilterChanged(_that.accountId);case TransactionCategoryFilterChanged():
 return categoryFilterChanged(_that.categoryId);case TransactionCreated():
-return created(_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.occurredAt);case TransactionUpdated():
+return created(_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.tags,_that.receiptPath,_that.isRecurring,_that.recurrenceFrequency,_that.occurredAt);case TransactionUpdated():
 return updated(_that.transaction);case TransactionDeleted():
 return deleted(_that.transactionId);}
 }
@@ -199,7 +199,7 @@ return deleted(_that.transactionId);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String? transactionId)?  selected,TResult? Function( TransactionFilter filter)?  filterChanged,TResult? Function( String query)?  searchQueryChanged,TResult? Function( TransactionType? type)?  typeFilterChanged,TResult? Function( String? accountId)?  accountFilterChanged,TResult? Function( String? categoryId)?  categoryFilterChanged,TResult? Function( String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  DateTime occurredAt)?  created,TResult? Function( TransactionEntity transaction)?  updated,TResult? Function( String transactionId)?  deleted,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String? transactionId)?  selected,TResult? Function( TransactionFilter filter)?  filterChanged,TResult? Function( String query)?  searchQueryChanged,TResult? Function( TransactionType? type)?  typeFilterChanged,TResult? Function( String? accountId)?  accountFilterChanged,TResult? Function( String? categoryId)?  categoryFilterChanged,TResult? Function( String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  List<String> tags,  String? receiptPath,  bool isRecurring,  RecurrenceFrequency? recurrenceFrequency,  DateTime occurredAt)?  created,TResult? Function( TransactionEntity transaction)?  updated,TResult? Function( String transactionId)?  deleted,}) {final _that = this;
 switch (_that) {
 case TransactionStarted() when started != null:
 return started();case TransactionSelected() when selected != null:
@@ -209,7 +209,7 @@ return searchQueryChanged(_that.query);case TransactionTypeFilterChanged() when 
 return typeFilterChanged(_that.type);case TransactionAccountFilterChanged() when accountFilterChanged != null:
 return accountFilterChanged(_that.accountId);case TransactionCategoryFilterChanged() when categoryFilterChanged != null:
 return categoryFilterChanged(_that.categoryId);case TransactionCreated() when created != null:
-return created(_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.occurredAt);case TransactionUpdated() when updated != null:
+return created(_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.tags,_that.receiptPath,_that.isRecurring,_that.recurrenceFrequency,_that.occurredAt);case TransactionUpdated() when updated != null:
 return updated(_that.transaction);case TransactionDeleted() when deleted != null:
 return deleted(_that.transactionId);case _:
   return null;
@@ -660,7 +660,7 @@ as String?,
 
 
 class TransactionCreated implements TransactionEvent {
-  const TransactionCreated({required this.title, required this.type, required this.amount, required this.accountId, this.destinationAccountId, this.categoryId, this.note, required this.occurredAt});
+  const TransactionCreated({required this.title, required this.type, required this.amount, required this.accountId, this.destinationAccountId, this.categoryId, this.note, final  List<String> tags = const <String>[], this.receiptPath, this.isRecurring = false, this.recurrenceFrequency, required this.occurredAt}): _tags = tags;
   
 
  final  String title;
@@ -670,6 +670,16 @@ class TransactionCreated implements TransactionEvent {
  final  String? destinationAccountId;
  final  String? categoryId;
  final  String? note;
+ final  List<String> _tags;
+@JsonKey() List<String> get tags {
+  if (_tags is EqualUnmodifiableListView) return _tags;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_tags);
+}
+
+ final  String? receiptPath;
+@JsonKey() final  bool isRecurring;
+ final  RecurrenceFrequency? recurrenceFrequency;
  final  DateTime occurredAt;
 
 /// Create a copy of TransactionEvent
@@ -682,16 +692,16 @@ $TransactionCreatedCopyWith<TransactionCreated> get copyWith => _$TransactionCre
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransactionCreated&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.destinationAccountId, destinationAccountId) || other.destinationAccountId == destinationAccountId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransactionCreated&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.destinationAccountId, destinationAccountId) || other.destinationAccountId == destinationAccountId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.receiptPath, receiptPath) || other.receiptPath == receiptPath)&&(identical(other.isRecurring, isRecurring) || other.isRecurring == isRecurring)&&(identical(other.recurrenceFrequency, recurrenceFrequency) || other.recurrenceFrequency == recurrenceFrequency)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,title,type,amount,accountId,destinationAccountId,categoryId,note,occurredAt);
+int get hashCode => Object.hash(runtimeType,title,type,amount,accountId,destinationAccountId,categoryId,note,const DeepCollectionEquality().hash(_tags),receiptPath,isRecurring,recurrenceFrequency,occurredAt);
 
 @override
 String toString() {
-  return 'TransactionEvent.created(title: $title, type: $type, amount: $amount, accountId: $accountId, destinationAccountId: $destinationAccountId, categoryId: $categoryId, note: $note, occurredAt: $occurredAt)';
+  return 'TransactionEvent.created(title: $title, type: $type, amount: $amount, accountId: $accountId, destinationAccountId: $destinationAccountId, categoryId: $categoryId, note: $note, tags: $tags, receiptPath: $receiptPath, isRecurring: $isRecurring, recurrenceFrequency: $recurrenceFrequency, occurredAt: $occurredAt)';
 }
 
 
@@ -702,7 +712,7 @@ abstract mixin class $TransactionCreatedCopyWith<$Res> implements $TransactionEv
   factory $TransactionCreatedCopyWith(TransactionCreated value, $Res Function(TransactionCreated) _then) = _$TransactionCreatedCopyWithImpl;
 @useResult
 $Res call({
- String title, TransactionType type, Money amount, String accountId, String? destinationAccountId, String? categoryId, String? note, DateTime occurredAt
+ String title, TransactionType type, Money amount, String accountId, String? destinationAccountId, String? categoryId, String? note, List<String> tags, String? receiptPath, bool isRecurring, RecurrenceFrequency? recurrenceFrequency, DateTime occurredAt
 });
 
 
@@ -719,7 +729,7 @@ class _$TransactionCreatedCopyWithImpl<$Res>
 
 /// Create a copy of TransactionEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? title = null,Object? type = null,Object? amount = null,Object? accountId = null,Object? destinationAccountId = freezed,Object? categoryId = freezed,Object? note = freezed,Object? occurredAt = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? title = null,Object? type = null,Object? amount = null,Object? accountId = null,Object? destinationAccountId = freezed,Object? categoryId = freezed,Object? note = freezed,Object? tags = null,Object? receiptPath = freezed,Object? isRecurring = null,Object? recurrenceFrequency = freezed,Object? occurredAt = null,}) {
   return _then(TransactionCreated(
 title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -728,7 +738,11 @@ as Money,accountId: null == accountId ? _self.accountId : accountId // ignore: c
 as String,destinationAccountId: freezed == destinationAccountId ? _self.destinationAccountId : destinationAccountId // ignore: cast_nullable_to_non_nullable
 as String?,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String?,occurredAt: null == occurredAt ? _self.occurredAt : occurredAt // ignore: cast_nullable_to_non_nullable
+as String?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,receiptPath: freezed == receiptPath ? _self.receiptPath : receiptPath // ignore: cast_nullable_to_non_nullable
+as String?,isRecurring: null == isRecurring ? _self.isRecurring : isRecurring // ignore: cast_nullable_to_non_nullable
+as bool,recurrenceFrequency: freezed == recurrenceFrequency ? _self.recurrenceFrequency : recurrenceFrequency // ignore: cast_nullable_to_non_nullable
+as RecurrenceFrequency?,occurredAt: null == occurredAt ? _self.occurredAt : occurredAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
 }

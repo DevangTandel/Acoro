@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TransactionEntity {
 
- String get id; String get title; TransactionType get type; Money get amount; String get accountId; String? get destinationAccountId; String? get categoryId; String? get note; DateTime get occurredAt; DateTime get createdAt;
+ String get id; String get title; TransactionType get type; Money get amount; String get accountId; String? get destinationAccountId; String? get categoryId; String? get note; List<String> get tags; String? get receiptPath; bool get isRecurring; RecurrenceFrequency? get recurrenceFrequency; DateTime get occurredAt; DateTime get createdAt;
 /// Create a copy of TransactionEntity
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $TransactionEntityCopyWith<TransactionEntity> get copyWith => _$TransactionEntit
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransactionEntity&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.destinationAccountId, destinationAccountId) || other.destinationAccountId == destinationAccountId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransactionEntity&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.destinationAccountId, destinationAccountId) || other.destinationAccountId == destinationAccountId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.receiptPath, receiptPath) || other.receiptPath == receiptPath)&&(identical(other.isRecurring, isRecurring) || other.isRecurring == isRecurring)&&(identical(other.recurrenceFrequency, recurrenceFrequency) || other.recurrenceFrequency == recurrenceFrequency)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,type,amount,accountId,destinationAccountId,categoryId,note,occurredAt,createdAt);
+int get hashCode => Object.hash(runtimeType,id,title,type,amount,accountId,destinationAccountId,categoryId,note,const DeepCollectionEquality().hash(tags),receiptPath,isRecurring,recurrenceFrequency,occurredAt,createdAt);
 
 @override
 String toString() {
-  return 'TransactionEntity(id: $id, title: $title, type: $type, amount: $amount, accountId: $accountId, destinationAccountId: $destinationAccountId, categoryId: $categoryId, note: $note, occurredAt: $occurredAt, createdAt: $createdAt)';
+  return 'TransactionEntity(id: $id, title: $title, type: $type, amount: $amount, accountId: $accountId, destinationAccountId: $destinationAccountId, categoryId: $categoryId, note: $note, tags: $tags, receiptPath: $receiptPath, isRecurring: $isRecurring, recurrenceFrequency: $recurrenceFrequency, occurredAt: $occurredAt, createdAt: $createdAt)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $TransactionEntityCopyWith<$Res>  {
   factory $TransactionEntityCopyWith(TransactionEntity value, $Res Function(TransactionEntity) _then) = _$TransactionEntityCopyWithImpl;
 @useResult
 $Res call({
- String id, String title, TransactionType type, Money amount, String accountId, String? destinationAccountId, String? categoryId, String? note, DateTime occurredAt, DateTime createdAt
+ String id, String title, TransactionType type, Money amount, String accountId, String? destinationAccountId, String? categoryId, String? note, List<String> tags, String? receiptPath, bool isRecurring, RecurrenceFrequency? recurrenceFrequency, DateTime occurredAt, DateTime createdAt
 });
 
 
@@ -65,7 +65,7 @@ class _$TransactionEntityCopyWithImpl<$Res>
 
 /// Create a copy of TransactionEntity
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? type = null,Object? amount = null,Object? accountId = null,Object? destinationAccountId = freezed,Object? categoryId = freezed,Object? note = freezed,Object? occurredAt = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? type = null,Object? amount = null,Object? accountId = null,Object? destinationAccountId = freezed,Object? categoryId = freezed,Object? note = freezed,Object? tags = null,Object? receiptPath = freezed,Object? isRecurring = null,Object? recurrenceFrequency = freezed,Object? occurredAt = null,Object? createdAt = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -75,7 +75,11 @@ as Money,accountId: null == accountId ? _self.accountId : accountId // ignore: c
 as String,destinationAccountId: freezed == destinationAccountId ? _self.destinationAccountId : destinationAccountId // ignore: cast_nullable_to_non_nullable
 as String?,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String?,occurredAt: null == occurredAt ? _self.occurredAt : occurredAt // ignore: cast_nullable_to_non_nullable
+as String?,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,receiptPath: freezed == receiptPath ? _self.receiptPath : receiptPath // ignore: cast_nullable_to_non_nullable
+as String?,isRecurring: null == isRecurring ? _self.isRecurring : isRecurring // ignore: cast_nullable_to_non_nullable
+as bool,recurrenceFrequency: freezed == recurrenceFrequency ? _self.recurrenceFrequency : recurrenceFrequency // ignore: cast_nullable_to_non_nullable
+as RecurrenceFrequency?,occurredAt: null == occurredAt ? _self.occurredAt : occurredAt // ignore: cast_nullable_to_non_nullable
 as DateTime,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
@@ -171,10 +175,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  DateTime occurredAt,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  List<String> tags,  String? receiptPath,  bool isRecurring,  RecurrenceFrequency? recurrenceFrequency,  DateTime occurredAt,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TransactionEntity() when $default != null:
-return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.occurredAt,_that.createdAt);case _:
+return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.tags,_that.receiptPath,_that.isRecurring,_that.recurrenceFrequency,_that.occurredAt,_that.createdAt);case _:
   return orElse();
 
 }
@@ -192,10 +196,10 @@ return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  DateTime occurredAt,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  List<String> tags,  String? receiptPath,  bool isRecurring,  RecurrenceFrequency? recurrenceFrequency,  DateTime occurredAt,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _TransactionEntity():
-return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.occurredAt,_that.createdAt);case _:
+return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.tags,_that.receiptPath,_that.isRecurring,_that.recurrenceFrequency,_that.occurredAt,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +216,10 @@ return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  DateTime occurredAt,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  TransactionType type,  Money amount,  String accountId,  String? destinationAccountId,  String? categoryId,  String? note,  List<String> tags,  String? receiptPath,  bool isRecurring,  RecurrenceFrequency? recurrenceFrequency,  DateTime occurredAt,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _TransactionEntity() when $default != null:
-return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.occurredAt,_that.createdAt);case _:
+return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_that.destinationAccountId,_that.categoryId,_that.note,_that.tags,_that.receiptPath,_that.isRecurring,_that.recurrenceFrequency,_that.occurredAt,_that.createdAt);case _:
   return null;
 
 }
@@ -227,7 +231,7 @@ return $default(_that.id,_that.title,_that.type,_that.amount,_that.accountId,_th
 @JsonSerializable()
 
 class _TransactionEntity extends TransactionEntity {
-  const _TransactionEntity({required this.id, required this.title, required this.type, required this.amount, required this.accountId, this.destinationAccountId, this.categoryId, this.note, required this.occurredAt, required this.createdAt}): super._();
+  const _TransactionEntity({required this.id, required this.title, required this.type, required this.amount, required this.accountId, this.destinationAccountId, this.categoryId, this.note, final  List<String> tags = const <String>[], this.receiptPath, this.isRecurring = false, this.recurrenceFrequency, required this.occurredAt, required this.createdAt}): _tags = tags,super._();
   factory _TransactionEntity.fromJson(Map<String, dynamic> json) => _$TransactionEntityFromJson(json);
 
 @override final  String id;
@@ -238,6 +242,16 @@ class _TransactionEntity extends TransactionEntity {
 @override final  String? destinationAccountId;
 @override final  String? categoryId;
 @override final  String? note;
+ final  List<String> _tags;
+@override@JsonKey() List<String> get tags {
+  if (_tags is EqualUnmodifiableListView) return _tags;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_tags);
+}
+
+@override final  String? receiptPath;
+@override@JsonKey() final  bool isRecurring;
+@override final  RecurrenceFrequency? recurrenceFrequency;
 @override final  DateTime occurredAt;
 @override final  DateTime createdAt;
 
@@ -254,16 +268,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransactionEntity&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.destinationAccountId, destinationAccountId) || other.destinationAccountId == destinationAccountId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransactionEntity&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.destinationAccountId, destinationAccountId) || other.destinationAccountId == destinationAccountId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.receiptPath, receiptPath) || other.receiptPath == receiptPath)&&(identical(other.isRecurring, isRecurring) || other.isRecurring == isRecurring)&&(identical(other.recurrenceFrequency, recurrenceFrequency) || other.recurrenceFrequency == recurrenceFrequency)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,type,amount,accountId,destinationAccountId,categoryId,note,occurredAt,createdAt);
+int get hashCode => Object.hash(runtimeType,id,title,type,amount,accountId,destinationAccountId,categoryId,note,const DeepCollectionEquality().hash(_tags),receiptPath,isRecurring,recurrenceFrequency,occurredAt,createdAt);
 
 @override
 String toString() {
-  return 'TransactionEntity(id: $id, title: $title, type: $type, amount: $amount, accountId: $accountId, destinationAccountId: $destinationAccountId, categoryId: $categoryId, note: $note, occurredAt: $occurredAt, createdAt: $createdAt)';
+  return 'TransactionEntity(id: $id, title: $title, type: $type, amount: $amount, accountId: $accountId, destinationAccountId: $destinationAccountId, categoryId: $categoryId, note: $note, tags: $tags, receiptPath: $receiptPath, isRecurring: $isRecurring, recurrenceFrequency: $recurrenceFrequency, occurredAt: $occurredAt, createdAt: $createdAt)';
 }
 
 
@@ -274,7 +288,7 @@ abstract mixin class _$TransactionEntityCopyWith<$Res> implements $TransactionEn
   factory _$TransactionEntityCopyWith(_TransactionEntity value, $Res Function(_TransactionEntity) _then) = __$TransactionEntityCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String title, TransactionType type, Money amount, String accountId, String? destinationAccountId, String? categoryId, String? note, DateTime occurredAt, DateTime createdAt
+ String id, String title, TransactionType type, Money amount, String accountId, String? destinationAccountId, String? categoryId, String? note, List<String> tags, String? receiptPath, bool isRecurring, RecurrenceFrequency? recurrenceFrequency, DateTime occurredAt, DateTime createdAt
 });
 
 
@@ -291,7 +305,7 @@ class __$TransactionEntityCopyWithImpl<$Res>
 
 /// Create a copy of TransactionEntity
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? type = null,Object? amount = null,Object? accountId = null,Object? destinationAccountId = freezed,Object? categoryId = freezed,Object? note = freezed,Object? occurredAt = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? type = null,Object? amount = null,Object? accountId = null,Object? destinationAccountId = freezed,Object? categoryId = freezed,Object? note = freezed,Object? tags = null,Object? receiptPath = freezed,Object? isRecurring = null,Object? recurrenceFrequency = freezed,Object? occurredAt = null,Object? createdAt = null,}) {
   return _then(_TransactionEntity(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -301,7 +315,11 @@ as Money,accountId: null == accountId ? _self.accountId : accountId // ignore: c
 as String,destinationAccountId: freezed == destinationAccountId ? _self.destinationAccountId : destinationAccountId // ignore: cast_nullable_to_non_nullable
 as String?,categoryId: freezed == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
-as String?,occurredAt: null == occurredAt ? _self.occurredAt : occurredAt // ignore: cast_nullable_to_non_nullable
+as String?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,receiptPath: freezed == receiptPath ? _self.receiptPath : receiptPath // ignore: cast_nullable_to_non_nullable
+as String?,isRecurring: null == isRecurring ? _self.isRecurring : isRecurring // ignore: cast_nullable_to_non_nullable
+as bool,recurrenceFrequency: freezed == recurrenceFrequency ? _self.recurrenceFrequency : recurrenceFrequency // ignore: cast_nullable_to_non_nullable
+as RecurrenceFrequency?,occurredAt: null == occurredAt ? _self.occurredAt : occurredAt // ignore: cast_nullable_to_non_nullable
 as DateTime,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));

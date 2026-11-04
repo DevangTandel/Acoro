@@ -116,6 +116,11 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           event.type.isTransfer ? event.destinationAccountId : null,
       categoryId: event.type.isTransfer ? null : event.categoryId,
       note: event.note,
+      tags: event.tags,
+      receiptPath: event.receiptPath,
+      isRecurring: event.isRecurring,
+      recurrenceFrequency:
+          event.isRecurring ? event.recurrenceFrequency : null,
       occurredAt: event.occurredAt,
       createdAt: DateTime.now().toUtc(),
     );

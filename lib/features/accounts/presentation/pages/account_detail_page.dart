@@ -116,17 +116,13 @@ class _AccountDetailViewState extends State<AccountDetailView> {
     final txBloc = context.read<TransactionBloc?>();
     if (accountBloc == null || categoryCubit == null || txBloc == null) return;
 
-    showDialog<void>(
-      context: context,
-      builder: (_) => BlocProvider.value(
-        value: txBloc,
-        child: TransactionFormDialog(
-          accounts: accountBloc.state.accounts,
-          categories: categoryCubit.state.categories,
-          initialType: initialType,
-          initialAccountId: widget.account.id,
-        ),
-      ),
+    showTransactionForm(
+      context,
+      accounts: accountBloc.state.accounts,
+      categories: categoryCubit.state.categories,
+      initialType: initialType,
+      initialAccountId: widget.account.id,
+      allTransactions: txBloc.state.allTransactions,
     );
   }
 
