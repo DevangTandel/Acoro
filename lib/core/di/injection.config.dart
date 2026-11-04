@@ -31,6 +31,20 @@ import 'package:ispend/features/categories/domain/repositories/category_reposito
     as _i310;
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart'
     as _i394;
+import 'package:ispend/features/settings/data/repositories/hive_settings_repository.dart'
+    as _i240;
+import 'package:ispend/features/settings/domain/repositories/settings_repository.dart'
+    as _i366;
+import 'package:ispend/features/settings/domain/services/biometric_auth_service.dart'
+    as _i898;
+import 'package:ispend/features/settings/domain/services/clear_financial_data_service.dart'
+    as _i142;
+import 'package:ispend/features/settings/domain/services/data_export_service.dart'
+    as _i779;
+import 'package:ispend/features/settings/domain/services/local_backup_service.dart'
+    as _i1044;
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart'
+    as _i319;
 import 'package:ispend/features/transactions/data/repositories/hive_transaction_repository.dart'
     as _i584;
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart'
@@ -48,17 +62,42 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i905.HiveDatabaseService>(
       () => _i905.HiveDatabaseService(),
     );
+    gh.lazySingleton<_i898.BiometricAuthService>(
+      () => _i898.LocalBiometricAuthService(),
+    );
     gh.lazySingleton<_i503.BudgetRepository>(
       () => _i324.HiveBudgetRepository(gh<_i905.HiveDatabaseService>()),
     );
+    gh.lazySingleton<_i366.SettingsRepository>(
+      () => _i240.HiveSettingsRepository(gh<_i905.HiveDatabaseService>()),
+    );
+    gh.factory<_i319.SettingsCubit>(
+      () => _i319.SettingsCubit(gh<_i366.SettingsRepository>()),
+    );
     gh.lazySingleton<_i363.AccountRepository>(
       () => _i235.HiveAccountRepository(gh<_i905.HiveDatabaseService>()),
+    );
+    gh.lazySingleton<_i779.DataExportService>(
+      () => _i779.DefaultDataExportService(),
     );
     gh.lazySingleton<_i139.TransactionRepository>(
       () => _i584.HiveTransactionRepository(gh<_i905.HiveDatabaseService>()),
     );
     gh.lazySingleton<_i310.CategoryRepository>(
       () => _i213.HiveCategoryRepository(gh<_i905.HiveDatabaseService>()),
+    );
+    gh.lazySingleton<_i1044.LocalBackupService>(
+      () => _i1044.HiveLocalBackupService(
+        gh<_i905.HiveDatabaseService>(),
+        gh<_i366.SettingsRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i142.ClearFinancialDataService>(
+      () => _i142.HiveClearFinancialDataService(
+        gh<_i905.HiveDatabaseService>(),
+        gh<_i310.CategoryRepository>(),
+        gh<_i366.SettingsRepository>(),
+      ),
     );
     gh.factory<_i548.TransactionBloc>(
       () => _i548.TransactionBloc(gh<_i139.TransactionRepository>()),

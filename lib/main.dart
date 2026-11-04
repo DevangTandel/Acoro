@@ -9,6 +9,9 @@ import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:ispend/features/settings/domain/services/biometric_auth_service.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:ispend/features/settings/presentation/widgets/biometric_gate.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 
@@ -32,6 +35,9 @@ Future<void> main() async {
         BlocProvider<BudgetCubit>(
           create: (_) => getIt<BudgetCubit>()..initialize(),
         ),
+        BlocProvider<SettingsCubit>(
+          create: (_) => getIt<SettingsCubit>()..initialize(),
+        ),
       ],
       child: const ISpendApp(),
     ),
@@ -41,10 +47,12 @@ Future<void> main() async {
 class ISpendApp extends StatefulWidget {
   const ISpendApp({
     this.routerConfig,
+    this.skipBiometricGate = false,
     super.key,
   });
 
   final GoRouter? routerConfig;
+  final bool skipBiometricGate;
 
   @override
   State<ISpendApp> createState() => _ISpendAppState();
@@ -62,6 +70,13 @@ class _ISpendAppState extends State<ISpendApp> {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
       routerConfig: _router,
+      builder: (context, child) {
+        return BiometricGate(
+          authService: getIt<BiometricAuthService>(),
+          skipInTests: widget.skipBiometricGate,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }

@@ -5,6 +5,18 @@ import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_state.dart';
 
+Future<void> showCategoriesManagementSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => const Padding(
+      padding: EdgeInsets.all(16),
+      child: CategoriesManagementPanel(),
+    ),
+  );
+}
+
 class CategoriesManagementPanel extends StatefulWidget {
   const CategoriesManagementPanel({super.key});
 
@@ -28,9 +40,9 @@ class _CategoriesManagementPanelState extends State<CategoriesManagementPanel> {
     if (name.isEmpty) return;
 
     final success = await context.read<CategoryCubit>().createCategory(
-          name: name,
-          type: _newCategoryType,
-        );
+      name: name,
+      type: _newCategoryType,
+    );
     if (success && mounted) {
       _nameController.clear();
     }
@@ -136,8 +148,9 @@ class _CategoriesManagementPanelState extends State<CategoriesManagementPanel> {
                           contentPadding: EdgeInsets.zero,
                           leading: CircleAvatar(
                             radius: 16,
-                            backgroundColor:
-                                Color(category.colorValue).withValues(alpha: 0.15),
+                            backgroundColor: Color(
+                              category.colorValue,
+                            ).withValues(alpha: 0.15),
                             child: Icon(
                               FinanceIconRegistry.fromKey(category.iconKey),
                               size: 18,
@@ -155,9 +168,9 @@ class _CategoriesManagementPanelState extends State<CategoriesManagementPanel> {
                             icon: const Icon(Icons.archive_outlined, size: 18),
                             tooltip: 'Archive Category',
                             onPressed: () {
-                              context
-                                  .read<CategoryCubit>()
-                                  .archiveCategory(category.id);
+                              context.read<CategoryCubit>().archiveCategory(
+                                category.id,
+                              );
                             },
                           ),
                         );

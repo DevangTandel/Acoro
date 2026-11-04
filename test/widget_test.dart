@@ -16,6 +16,10 @@ import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/domain/repositories/category_repository.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:ispend/features/settings/domain/entities/app_settings.dart';
+import 'package:ispend/features/settings/domain/entities/user_profile.dart';
+import 'package:ispend/features/settings/domain/repositories/settings_repository.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
@@ -31,11 +35,14 @@ class _MockTransactionRepository extends Mock implements TransactionRepository {
 
 class _MockBudgetRepository extends Mock implements BudgetRepository {}
 
+class _MockSettingsRepository extends Mock implements SettingsRepository {}
+
 void main() {
   late _MockAccountRepository mockAccountRepo;
   late _MockCategoryRepository mockCategoryRepo;
   late _MockTransactionRepository mockTransactionRepo;
   late _MockBudgetRepository mockBudgetRepo;
+  late _MockSettingsRepository mockSettingsRepo;
 
   final sampleAccounts = [
     Account(
@@ -65,11 +72,30 @@ void main() {
     ),
   ];
 
+  setUpAll(() {
+    registerFallbackValue(UserProfile.defaults);
+    registerFallbackValue(AppSettings.defaults);
+  });
+
   setUp(() {
     mockAccountRepo = _MockAccountRepository();
     mockCategoryRepo = _MockCategoryRepository();
     mockTransactionRepo = _MockTransactionRepository();
     mockBudgetRepo = _MockBudgetRepository();
+    mockSettingsRepo = _MockSettingsRepository();
+
+    when(() => mockSettingsRepo.seedDefaultsIfNeeded())
+        .thenAnswer((_) async => const Result.success(null));
+    when(() => mockSettingsRepo.watchProfile())
+        .thenAnswer((_) => Stream.value(UserProfile.defaults));
+    when(() => mockSettingsRepo.watchSettings())
+        .thenAnswer((_) => Stream.value(AppSettings.defaults));
+    when(() => mockSettingsRepo.saveProfile(any())).thenAnswer(
+      (i) async => Result.success(i.positionalArguments.first as UserProfile),
+    );
+    when(() => mockSettingsRepo.saveSettings(any())).thenAnswer(
+      (i) async => Result.success(i.positionalArguments.first as AppSettings),
+    );
 
     when(() => mockAccountRepo.watchAccounts()).thenAnswer(
       (_) => Stream.value(sampleAccounts),
@@ -129,8 +155,12 @@ void main() {
           create: (_) =>
               BudgetCubit(mockBudgetRepo)..initialize(year: 2026, month: 10),
         ),
+        BlocProvider<SettingsCubit>(
+          create: (_) => SettingsCubit(mockSettingsRepo)..initialize(),
+        ),
       ],
       child: ISpendApp(
+        skipBiometricGate: true,
         routerConfig: createAppRouter(initialLocation: initialLocation),
       ),
     );
@@ -153,7 +183,14 @@ void main() {
         expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
         expect(find.byKey(const Key('dashboard_net_worth_text')), findsOneWidget);
         expect(find.text('CURRENT BALANCE'), findsOneWidget);
-        expect(find.text('AI COACH'), findsOneWidget);
+
+        // Tap avatar → Settings
+        await tester.tap(find.byKey(const Key('top_bar_profile_avatar_button')));
+        await tester.pumpAndSettle();
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Alexander Vance'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('top_bar_back_button')));
+        await tester.pumpAndSettle();
 
         // Tap the Top Bar Trend Button to open Trends & Analytics screen
         await tester.tap(find.byKey(const Key('top_bar_trend_button')));

@@ -77,11 +77,7 @@ class RecentTransactionsCard extends StatelessWidget {
 }
 
 class _RecentTransactionRow extends StatelessWidget {
-  const _RecentTransactionRow({
-    required this.tx,
-    this.category,
-    this.onTap,
-  });
+  const _RecentTransactionRow({required this.tx, this.category, this.onTap});
 
   final TransactionEntity tx;
   final Category? category;
@@ -96,14 +92,14 @@ class _RecentTransactionRow extends StatelessWidget {
     final amountColor = isIncome
         ? financeColors.income
         : isExpense
-            ? financeColors.expense
-            : financeColors.onSurface;
+        ? financeColors.expense
+        : financeColors.onSurface;
 
     final prefix = isIncome
         ? '+'
         : isExpense
-            ? '-'
-            : '⇄ ';
+        ? '-'
+        : '⇄ ';
 
     final categoryLabel = tx.type.isTransfer
         ? 'Transfer'
@@ -129,9 +125,7 @@ class _RecentTransactionRow extends StatelessWidget {
                       category?.iconKey ?? 'category',
                     ),
               size: 18,
-              color: isIncome
-                  ? financeColors.income
-                  : financeColors.onSurface,
+              color: isIncome ? financeColors.income : financeColors.onSurface,
             ),
           ),
           const SizedBox(width: 12),
@@ -160,16 +154,14 @@ class _RecentTransactionRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              '$prefix${tx.amount.format()}',
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.dataMonoStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: amountColor,
-              ),
+          const Spacer(),
+          Text(
+            '$prefix${tx.amount.format()}',
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.dataMonoStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: amountColor,
             ),
           ),
         ],

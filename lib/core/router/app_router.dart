@@ -4,6 +4,7 @@ import 'package:ispend/features/accounts/presentation/pages/accounts_page.dart';
 import 'package:ispend/features/analytics/presentation/pages/dashboard_page.dart';
 import 'package:ispend/features/analytics/presentation/pages/trends_analytics_page.dart';
 import 'package:ispend/features/budgets/presentation/pages/budgets_page.dart';
+import 'package:ispend/features/settings/presentation/pages/settings_page.dart';
 import 'package:ispend/features/transactions/presentation/pages/transactions_page.dart';
 
 abstract final class AppRoutes {
@@ -12,6 +13,7 @@ abstract final class AppRoutes {
   static const String accounts = '/accounts';
   static const String budgets = '/budgets';
   static const String trends = '/trends';
+  static const String settings = '/settings';
 }
 
 GoRouter createAppRouter({String initialLocation = AppRoutes.dashboard}) {
@@ -21,6 +23,10 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.dashboard}) {
       GoRoute(
         path: AppRoutes.trends,
         builder: (context, state) => const TrendsAnalyticsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

@@ -54,18 +54,7 @@ class _AccountsPageState extends State<AccountsPage> {
   }
 
   void _openCategoriesSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => const Padding(
-        padding: EdgeInsets.all(16),
-        child: SizedBox(
-          height: 480,
-          child: CategoriesManagementPanel(),
-        ),
-      ),
-    );
+    showCategoriesManagementSheet(context);
   }
 
   @override

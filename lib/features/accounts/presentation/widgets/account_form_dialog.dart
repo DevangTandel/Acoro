@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/responsive/adaptive_window_info.dart';
 import 'package:ispend/core/theme/app_theme.dart';
@@ -8,26 +9,6 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/accounts/presentation/widgets/edit_account_screen.dart';
-
-/// Supported currency options for the `Currency` dropdown in [AccountFormDialog].
-class CurrencyOption {
-  const CurrencyOption({
-    required this.code,
-    required this.displayLabel,
-  });
-
-  final String code;
-  final String displayLabel;
-
-  static const List<CurrencyOption> supported = [
-    CurrencyOption(code: 'USD', displayLabel: r'USD ($)'),
-    CurrencyOption(code: 'EUR', displayLabel: 'EUR (€)'),
-    CurrencyOption(code: 'GBP', displayLabel: 'GBP (£)'),
-    CurrencyOption(code: 'INR', displayLabel: 'INR (₹)'),
-    CurrencyOption(code: 'CAD', displayLabel: r'CAD ($)'),
-    CurrencyOption(code: 'AUD', displayLabel: r'AUD ($)'),
-  ];
-}
 
 /// Adaptive launcher:
 /// - When [existingAccount] != null: opens [EditAccountScreen] (full-screen on Mobile, modal dialog on Tablet/Foldable).

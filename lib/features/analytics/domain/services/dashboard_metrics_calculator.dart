@@ -87,13 +87,14 @@ abstract final class DashboardMetricsCalculator {
     required List<Category> categories,
     required List<BudgetProgress> budgetProgressList,
     DateTime? referenceDate,
+    String? primaryCurrencyCode,
   }) {
     final now = (referenceDate ?? DateTime.now()).toUtc();
     final categoriesById = {for (final c in categories) c.id: c};
 
     // 1. Current Liquid Balance (Cash + Bank Accounts) & Total Net Worth
-    final primaryCurrency =
-        accounts.isNotEmpty ? accounts.first.balance.currencyCode : 'USD';
+    final primaryCurrency = primaryCurrencyCode ??
+        (accounts.isNotEmpty ? accounts.first.balance.currencyCode : 'USD');
     var liquidMinor = 0;
     var netWorthMinor = 0;
     var investmentMinor = 0;
@@ -208,22 +209,7 @@ abstract final class DashboardMetricsCalculator {
       now: now,
     );
 
-    // 5. Fallback / recurring bill reminder so "Planning & Bills" is always informative
-    if (plannedBills.isEmpty && largestExpenseTx != null) {
-      final catName = categoriesById[largestExpenseTx.categoryId]?.name ??
-          largestExpenseTx.title;
-      plannedBills.add(
-        PlannedBillItem(
-          title: catName,
-          amount: largestExpenseTx.amount,
-          dueLabel: 'Due in 12 days',
-          iconKey: categoriesById[largestExpenseTx.categoryId]?.iconKey ??
-              'bolt',
-        ),
-      );
-    }
-
-    // 6. Emergency Fund Progress (derived from positive liquid balance against a $10,000 baseline or 3x monthly expenses)
+    // 5. Emergency Fund Progress (derived from positive liquid balance against a $10,000 baseline or 3x monthly expenses)
     final targetMinor = monthlyExpenses.minorUnits > 0
         ? (monthlyExpenses.minorUnits * 3).clamp(500000, 5000000)
         : 1000000; // Default $10,000.00

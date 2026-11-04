@@ -60,12 +60,20 @@ class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
                   child: const Icon(Icons.chevron_left, size: 22),
                 ),
               )
-            : CircleAvatar(
-                backgroundColor: financeColors.onSurface,
-                child: const Icon(
-                  Icons.person_outline_rounded,
-                  color: Colors.white,
-                  size: 20,
+            : InkWell(
+                key: const Key('top_bar_profile_avatar_button'),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                onTap: () {
+                  final router = GoRouter.maybeOf(context);
+                  router?.push(AppRoutes.settings);
+                },
+                child: CircleAvatar(
+                  backgroundColor: financeColors.onSurface,
+                  child: const Icon(
+                    Icons.settings,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ),
               ),
       ),

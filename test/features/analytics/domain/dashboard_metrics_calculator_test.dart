@@ -147,5 +147,19 @@ void main() {
         expect(metrics.aiCoachHighlight, contains(r'$400.00 extra'));
       },
     );
+
+    test('does not surface expenses as planned bills when no liability is due',
+        () {
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts.where((a) => a.type != AccountType.creditCard).toList(),
+        transactions: transactions,
+        categories: categories,
+        budgetProgressList: budgetProgress,
+        referenceDate: refDate,
+      );
+
+      expect(metrics.largestExpenseTitle, 'Rent');
+      expect(metrics.plannedBills, isEmpty);
+    });
   });
 }

@@ -15,6 +15,7 @@ import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
@@ -27,18 +28,19 @@ class DashboardPage extends StatelessWidget {
     final categoryState = context.watch<CategoryCubit>().state;
     final txState = context.watch<TransactionBloc>().state;
     final budgetState = context.watch<BudgetCubit>().state;
+    final settingsState = context.watch<SettingsCubit?>()?.state;
 
-    final budgetProgressList =
-        budgetState.computeProgress(txState.allTransactions);
-    final categoriesById = {
-      for (final c in categoryState.categories) c.id: c,
-    };
+    final budgetProgressList = budgetState.computeProgress(
+      txState.allTransactions,
+    );
+    final categoriesById = {for (final c in categoryState.categories) c.id: c};
 
     final metrics = DashboardMetricsCalculator.compute(
       accounts: accountState.accounts,
       transactions: txState.allTransactions,
       categories: categoryState.categories,
       budgetProgressList: budgetProgressList,
+      primaryCurrencyCode: settingsState?.settings.primaryCurrencyCode,
     );
 
     final windowInfo = AdaptiveWindowInfo.of(context);
@@ -97,12 +99,12 @@ class _DashboardSingleColumnView extends StatelessWidget {
           balanceKey: const Key('dashboard_net_worth_text'),
         ),
         const SizedBox(height: AppSpacing.md),
-        AiCoachInsightCard(
+        /*AiCoachInsightCard(
           headline: metrics.aiCoachHeadline,
           highlight: metrics.aiCoachHighlight,
           onViewInsightsTap: () => context.go(AppRoutes.budgets),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.md),*/
         TodayCashflowBanner.fromMetrics(metrics: metrics),
         const SizedBox(height: AppSpacing.lg),
         PlanningAndBillsSection(

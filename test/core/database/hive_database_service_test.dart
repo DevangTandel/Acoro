@@ -26,6 +26,7 @@ void main() {
     expect(dbService.categoriesBox.isOpen, isTrue);
     expect(dbService.transactionsBox.isOpen, isTrue);
     expect(dbService.budgetsBox.isOpen, isTrue);
+    expect(dbService.settingsBox.isOpen, isTrue);
 
     await dbService.accountsBox.put('acc_1', {'id': 'acc_1', 'name': 'Main Wallet'});
     expect(dbService.accountsBox.get('acc_1')?['name'], 'Main Wallet');

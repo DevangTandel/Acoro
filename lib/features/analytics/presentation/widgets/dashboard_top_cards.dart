@@ -98,114 +98,102 @@ class HeroBalanceOverviewCard extends StatelessWidget {
 
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Subtle watermark wallet icon in the top-right background
-          Positioned(
-            top: 0,
-            right: 40,
-            child: Icon(
-              Icons.account_balance_wallet_outlined,
-              size: 96,
-              color: financeColors.onSurface.withValues(alpha: 0.04),
-            ),
-          ),
-          Column(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'CURRENT BALANCE',
-                          style: AppTheme.labelMdStyle(
-                            color: financeColors.onSurfaceVariant,
-                          ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'CURRENT BALANCE',
+                      style: AppTheme.labelMdStyle(
+                        color: financeColors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        metrics.currentBalance.format(),
+                        key: balanceKey,
+                        style: AppTheme.dataMonoStyle(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          color: financeColors.onSurface,
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            metrics.currentBalance.format(),
-                            key: balanceKey,
-                            style: AppTheme.dataMonoStyle(
-                              fontSize: 34,
-                              fontWeight: FontWeight.w800,
-                              color: financeColors.onSurface,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  _HealthScoreArcBadge(
-                    score: metrics.financialHealthScore,
-                    color: financeColors.income,
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: MetricStatTile(
-                      label: 'INCOME',
-                      value: '$incomePrefix${metrics.monthlyIncome.format()}',
-                      icon: Icons.arrow_downward_rounded,
-                      iconColor: financeColors.income,
-                      iconBackgroundColor:
-                          financeColors.income.withValues(alpha: 0.14),
-                      valueColor: financeColors.income,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: MetricStatTile(
-                      label: 'EXPENSES',
-                      value:
-                          '$expensePrefix${metrics.monthlyExpenses.format()}',
-                      icon: Icons.arrow_upward_rounded,
-                      iconColor: financeColors.expense,
-                      iconBackgroundColor:
-                          financeColors.expense.withValues(alpha: 0.14),
-                      valueColor: financeColors.expense,
-                    ),
-                  ),
-                ],
+              const SizedBox(width: AppSpacing.sm),
+              _HealthScoreArcBadge(
+                score: metrics.financialHealthScore,
+                color: financeColors.income,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: MetricStatTile(
-                      label: 'SAVINGS RATE',
-                      value:
-                          '${metrics.savingsRatePercent.toStringAsFixed(1)}%',
-                      icon: Icons.pie_chart_outline_rounded,
-                      iconColor: financeColors.onSurface,
-                      iconBackgroundColor:
-                          financeColors.onSurface.withValues(alpha: 0.08),
-                    ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: MetricStatTile(
+                  label: 'INCOME',
+                  value: '$incomePrefix${metrics.monthlyIncome.format()}',
+                  icon: Icons.arrow_downward_rounded,
+                  iconColor: financeColors.income,
+                  iconBackgroundColor: financeColors.income.withValues(
+                    alpha: 0.14,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: MetricStatTile(
-                      label: 'NET WORTH',
-                      value: metrics.netWorth.format(),
-                      icon: Icons.account_balance_outlined,
-                      iconColor: const Color(0xFF1D4ED8),
-                      iconBackgroundColor:
-                          const Color(0xFF1D4ED8).withValues(alpha: 0.12),
-                    ),
+                  valueColor: financeColors.income,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: MetricStatTile(
+                  label: 'EXPENSES',
+                  value: '$expensePrefix${metrics.monthlyExpenses.format()}',
+                  icon: Icons.arrow_upward_rounded,
+                  iconColor: financeColors.expense,
+                  iconBackgroundColor: financeColors.expense.withValues(
+                    alpha: 0.14,
                   ),
-                ],
+                  valueColor: financeColors.expense,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: MetricStatTile(
+                  label: 'SAVINGS RATE',
+                  value: '${metrics.savingsRatePercent.toStringAsFixed(1)}%',
+                  icon: Icons.pie_chart_outline_rounded,
+                  iconColor: financeColors.onSurface,
+                  iconBackgroundColor: financeColors.onSurface.withValues(
+                    alpha: 0.08,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: MetricStatTile(
+                  label: 'NET WORTH',
+                  value: metrics.netWorth.format(),
+                  icon: Icons.account_balance_outlined,
+                  iconColor: const Color(0xFF1D4ED8),
+                  iconBackgroundColor: const Color(
+                    0xFF1D4ED8,
+                  ).withValues(alpha: 0.12),
+                ),
               ),
             ],
           ),
@@ -216,10 +204,7 @@ class HeroBalanceOverviewCard extends StatelessWidget {
 }
 
 class _HealthScoreArcBadge extends StatelessWidget {
-  const _HealthScoreArcBadge({
-    required this.score,
-    required this.color,
-  });
+  const _HealthScoreArcBadge({required this.score, required this.color});
 
   final int score;
   final Color color;
@@ -323,10 +308,7 @@ class AiCoachInsightCard extends StatelessWidget {
               onPressed: onViewInsightsTap,
               child: const Text(
                 'View Insights',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
           ),
