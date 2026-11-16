@@ -101,7 +101,7 @@ class _LockScreen extends StatelessWidget {
               Icon(Icons.lock_outline, size: 48, color: financeColors.onSurface),
               const SizedBox(height: 16),
               Text(
-                'iSpend is locked',
+                'ACORO is locked',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,

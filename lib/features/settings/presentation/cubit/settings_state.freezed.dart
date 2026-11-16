@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SettingsState {
 
- SettingsStatus get status; UserProfile get profile; AppSettings get settings; String? get errorMessage;
+ SettingsStatus get status; AppSettings get settings; String? get errorMessage;
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $SettingsStateCopyWith<SettingsState> get copyWith => _$SettingsStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsState&&(identical(other.status, status) || other.status == status)&&(identical(other.profile, profile) || other.profile == profile)&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SettingsState&&(identical(other.status, status) || other.status == status)&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,profile,settings,errorMessage);
+int get hashCode => Object.hash(runtimeType,status,settings,errorMessage);
 
 @override
 String toString() {
-  return 'SettingsState(status: $status, profile: $profile, settings: $settings, errorMessage: $errorMessage)';
+  return 'SettingsState(status: $status, settings: $settings, errorMessage: $errorMessage)';
 }
 
 
@@ -45,11 +45,11 @@ abstract mixin class $SettingsStateCopyWith<$Res>  {
   factory $SettingsStateCopyWith(SettingsState value, $Res Function(SettingsState) _then) = _$SettingsStateCopyWithImpl;
 @useResult
 $Res call({
- SettingsStatus status, UserProfile profile, AppSettings settings, String? errorMessage
+ SettingsStatus status, AppSettings settings, String? errorMessage
 });
 
 
-$UserProfileCopyWith<$Res> get profile;$AppSettingsCopyWith<$Res> get settings;
+$AppSettingsCopyWith<$Res> get settings;
 
 }
 /// @nodoc
@@ -62,25 +62,15 @@ class _$SettingsStateCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? profile = null,Object? settings = null,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? settings = null,Object? errorMessage = freezed,}) {
   return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as SettingsStatus,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as UserProfile,settings: null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
+as SettingsStatus,settings: null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
 as AppSettings,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
 /// Create a copy of SettingsState
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$UserProfileCopyWith<$Res> get profile {
-  
-  return $UserProfileCopyWith<$Res>(_self.profile, (value) {
-    return _then(_self.copyWith(profile: value));
-  });
-}/// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
@@ -171,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SettingsStatus status,  UserProfile profile,  AppSettings settings,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SettingsStatus status,  AppSettings settings,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SettingsState() when $default != null:
-return $default(_that.status,_that.profile,_that.settings,_that.errorMessage);case _:
+return $default(_that.status,_that.settings,_that.errorMessage);case _:
   return orElse();
 
 }
@@ -192,10 +182,10 @@ return $default(_that.status,_that.profile,_that.settings,_that.errorMessage);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SettingsStatus status,  UserProfile profile,  AppSettings settings,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SettingsStatus status,  AppSettings settings,  String? errorMessage)  $default,) {final _that = this;
 switch (_that) {
 case _SettingsState():
-return $default(_that.status,_that.profile,_that.settings,_that.errorMessage);case _:
+return $default(_that.status,_that.settings,_that.errorMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +202,10 @@ return $default(_that.status,_that.profile,_that.settings,_that.errorMessage);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SettingsStatus status,  UserProfile profile,  AppSettings settings,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SettingsStatus status,  AppSettings settings,  String? errorMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _SettingsState() when $default != null:
-return $default(_that.status,_that.profile,_that.settings,_that.errorMessage);case _:
+return $default(_that.status,_that.settings,_that.errorMessage);case _:
   return null;
 
 }
@@ -227,11 +217,10 @@ return $default(_that.status,_that.profile,_that.settings,_that.errorMessage);ca
 
 
 class _SettingsState extends SettingsState {
-  const _SettingsState({this.status = SettingsStatus.initial, this.profile = UserProfile.defaults, this.settings = AppSettings.defaults, this.errorMessage}): super._();
+  const _SettingsState({this.status = SettingsStatus.initial, this.settings = AppSettings.defaults, this.errorMessage}): super._();
   
 
 @override@JsonKey() final  SettingsStatus status;
-@override@JsonKey() final  UserProfile profile;
 @override@JsonKey() final  AppSettings settings;
 @override final  String? errorMessage;
 
@@ -245,16 +234,16 @@ _$SettingsStateCopyWith<_SettingsState> get copyWith => __$SettingsStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SettingsState&&(identical(other.status, status) || other.status == status)&&(identical(other.profile, profile) || other.profile == profile)&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SettingsState&&(identical(other.status, status) || other.status == status)&&(identical(other.settings, settings) || other.settings == settings)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,profile,settings,errorMessage);
+int get hashCode => Object.hash(runtimeType,status,settings,errorMessage);
 
 @override
 String toString() {
-  return 'SettingsState(status: $status, profile: $profile, settings: $settings, errorMessage: $errorMessage)';
+  return 'SettingsState(status: $status, settings: $settings, errorMessage: $errorMessage)';
 }
 
 
@@ -265,11 +254,11 @@ abstract mixin class _$SettingsStateCopyWith<$Res> implements $SettingsStateCopy
   factory _$SettingsStateCopyWith(_SettingsState value, $Res Function(_SettingsState) _then) = __$SettingsStateCopyWithImpl;
 @override @useResult
 $Res call({
- SettingsStatus status, UserProfile profile, AppSettings settings, String? errorMessage
+ SettingsStatus status, AppSettings settings, String? errorMessage
 });
 
 
-@override $UserProfileCopyWith<$Res> get profile;@override $AppSettingsCopyWith<$Res> get settings;
+@override $AppSettingsCopyWith<$Res> get settings;
 
 }
 /// @nodoc
@@ -282,26 +271,16 @@ class __$SettingsStateCopyWithImpl<$Res>
 
 /// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? profile = null,Object? settings = null,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? settings = null,Object? errorMessage = freezed,}) {
   return _then(_SettingsState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as SettingsStatus,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as UserProfile,settings: null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
+as SettingsStatus,settings: null == settings ? _self.settings : settings // ignore: cast_nullable_to_non_nullable
 as AppSettings,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
 
 /// Create a copy of SettingsState
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$UserProfileCopyWith<$Res> get profile {
-  
-  return $UserProfileCopyWith<$Res>(_self.profile, (value) {
-    return _then(_self.copyWith(profile: value));
-  });
-}/// Create a copy of SettingsState
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')

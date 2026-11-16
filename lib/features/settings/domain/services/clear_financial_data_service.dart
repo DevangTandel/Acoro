@@ -4,7 +4,6 @@ import 'package:ispend/core/error/app_failure.dart';
 import 'package:ispend/core/error/result.dart';
 import 'package:ispend/features/categories/domain/repositories/category_repository.dart';
 import 'package:ispend/features/settings/domain/entities/app_settings.dart';
-import 'package:ispend/features/settings/domain/entities/user_profile.dart';
 import 'package:ispend/features/settings/domain/repositories/settings_repository.dart';
 
 abstract interface class ClearFinancialDataService {
@@ -28,7 +27,6 @@ class HiveClearFinancialDataService implements ClearFinancialDataService {
     try {
       await _dbService.clearAll();
       await _categoryRepository.seedDefaultCategoriesIfNeeded();
-      await _settingsRepository.saveProfile(UserProfile.defaults);
       await _settingsRepository.saveSettings(AppSettings.defaults);
       return const Result.success(null);
     } catch (error) {

@@ -127,7 +127,7 @@ class DefaultDataExportService implements DataExportService {
           pageFormat: PdfPageFormat.a4,
           build: (context) => [
             pw.Text(
-              'iSpend Export',
+              'ACORO Export',
               style: pw.TextStyle(
                 fontSize: 20,
                 fontWeight: pw.FontWeight.bold,

@@ -15,13 +15,10 @@ import 'package:ispend/features/settings/domain/services/data_export_service.dar
 import 'package:ispend/features/settings/domain/services/local_backup_service.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_state.dart';
-import 'package:ispend/features/settings/presentation/widgets/edit_profile_sheet.dart';
 import 'package:ispend/features/settings/presentation/widgets/primary_currency_sheet.dart';
 import 'package:ispend/features/settings/presentation/widgets/settings_danger_zone.dart';
 import 'package:ispend/features/settings/presentation/widgets/settings_data_sync_section.dart';
 import 'package:ispend/features/settings/presentation/widgets/settings_preferences_section.dart';
-import 'package:ispend/features/settings/presentation/widgets/settings_profile_card.dart';
-import 'package:ispend/features/settings/presentation/widgets/settings_section_label.dart';
 import 'package:ispend/features/settings/presentation/widgets/settings_security_section.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -178,7 +175,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _onBiometricChanged(bool enabled) async {
     if (enabled) {
       final ok = await _biometric.authenticate(
-        reason: 'Enable biometric lock for iSpend',
+        reason: 'Enable biometric lock for ACORO',
       );
       if (!ok) {
         _snack('Biometric authentication failed');
@@ -253,13 +250,6 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SettingsSectionLabel('Account'),
-                SettingsProfileCard(
-                  profile: state.profile,
-                  onTap: () =>
-                      showEditProfileSheet(context, profile: state.profile),
-                ),
-                const SizedBox(height: AppSpacing.lg),
                 SettingsDataSyncSection(
                   settings: state.settings,
                   onSyncNow: _syncNow,

@@ -65,7 +65,7 @@ class _AccountsPageState extends State<AccountsPage> {
 
     return Scaffold(
       appBar: PlainTopBar(
-        title: 'FinanceFlow',
+        title: 'ACORO',
         actions: [
           IconButton(
             key: const Key('open_categories_sheet_button'),

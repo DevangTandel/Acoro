@@ -21,7 +21,6 @@ import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/domain/repositories/category_repository.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/domain/entities/app_settings.dart';
-import 'package:ispend/features/settings/domain/entities/user_profile.dart';
 import 'package:ispend/features/settings/domain/repositories/settings_repository.dart';
 import 'package:ispend/features/settings/domain/services/biometric_auth_service.dart';
 import 'package:ispend/features/settings/domain/services/clear_financial_data_service.dart';
@@ -306,30 +305,11 @@ class _FakeTransactionRepository implements TransactionRepository {
 }
 
 class _FakeSettingsRepository implements SettingsRepository {
-  UserProfile profile = UserProfile.defaults;
   AppSettings settings = AppSettings.defaults;
-  final _profileController = StreamController<UserProfile>.broadcast();
   final _settingsController = StreamController<AppSettings>.broadcast();
 
   void dispose() {
-    _profileController.close();
     _settingsController.close();
-  }
-
-  @override
-  Stream<UserProfile> watchProfile() async* {
-    yield profile;
-    yield* _profileController.stream;
-  }
-
-  @override
-  Future<Result<UserProfile>> getProfile() async => Result.success(profile);
-
-  @override
-  Future<Result<UserProfile>> saveProfile(UserProfile next) async {
-    profile = next;
-    _profileController.add(profile);
-    return Result.success(profile);
   }
 
   @override
@@ -355,7 +335,7 @@ class _FakeSettingsRepository implements SettingsRepository {
 
 class _FakeBiometricAuthService implements BiometricAuthService {
   @override
-  Future<bool> authenticate({String reason = 'Unlock iSpend'}) async => true;
+  Future<bool> authenticate({String reason = 'Unlock ACORO'}) async => true;
 
   @override
   Future<bool> isDeviceSupported() async => true;
@@ -404,7 +384,6 @@ class _FakeClearDataService implements ClearFinancialDataService {
     _store.emitTransactions();
     _store.emitBudgets();
     _store.emitCategories();
-    await _settingsRepo.saveProfile(UserProfile.defaults);
     await _settingsRepo.saveSettings(AppSettings.defaults);
     return const Result.success(null);
   }
@@ -740,7 +719,7 @@ void main() {
         // Liability bill from negative credit card — not the expense fallback
         expect(find.text('Planning & Bills'), findsOneWidget);
         expect(find.text('Visa Due'), findsOneWidget);
-        expect(find.text('Due in 3 days'), findsOneWidget);
+        expect(find.text('Payment due'), findsOneWidget);
         expect(find.text('1 Bill'), findsOneWidget);
 
         expect(find.text('Budget Progress'), findsOneWidget);
@@ -990,7 +969,7 @@ void main() {
         expect(store.transactions.any((t) => t.title == 'Grocery Run'), isTrue);
 
         // Transactions tab + search (IndexedStack keeps Dashboard mounted too)
-        await tester.tap(find.text('Expenses'));
+        await tester.tap(find.text('Transaction'));
         await tester.pumpAndSettle();
         expect(plainText('Grocery Run'), findsWidgets);
         expect(plainText('Espresso'), findsWidgets);
@@ -1013,10 +992,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Edit Transaction'), findsOneWidget);
 
-        await tester.enterText(
-          find.byKey(const Key('tx_note_field')),
-          'Latte',
-        );
+        await tester.enterText(find.byKey(const Key('tx_note_field')), 'Latte');
         await tester.tap(find.byKey(const Key('save_tx_button')));
         await tester.pumpAndSettle();
 
@@ -1039,10 +1015,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('tx_type_income')));
         await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const Key('tx_note_field')),
-          'Bonus',
-        );
+        await tester.enterText(find.byKey(const Key('tx_note_field')), 'Bonus');
         await tester.enterText(
           find.byKey(const Key('tx_amount_field')),
           '25.00',
@@ -1144,7 +1117,7 @@ void main() {
 
       expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
 
-      await tester.tap(find.text('Expenses'));
+      await tester.tap(find.text('Transaction'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('tx_search_field')), findsOneWidget);
 

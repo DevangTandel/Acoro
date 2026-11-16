@@ -21,6 +21,7 @@ abstract class Category with _$Category {
     required CategoryType type,
     required String iconKey,
     required int colorValue,
+    @Default(0) int sortOrder,
     @Default(false) bool isDefault,
     @Default(false) bool isArchived,
   }) = _Category;

@@ -64,7 +64,7 @@ class _ISpendAppState extends State<ISpendApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'iSpend',
+      title: 'ACORO',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

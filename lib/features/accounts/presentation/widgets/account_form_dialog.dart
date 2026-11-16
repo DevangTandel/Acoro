@@ -64,7 +64,7 @@ Future<void> showAccountForm(
   );
 }
 
-/// Full-screen wrapper used on Mobile with the `← FinanceFlow` back header.
+/// Full-screen wrapper used on Mobile with the `← ACORO` back header.
 class AccountFormScreen extends StatelessWidget {
   const AccountFormScreen({
     this.existingAccount,
@@ -84,7 +84,7 @@ class AccountFormScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: const Text('FinanceFlow'),
+        title: const Text('ACORO'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(height: 1, color: financeColors.outlineVariant),

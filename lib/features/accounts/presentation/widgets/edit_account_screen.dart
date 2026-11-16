@@ -9,7 +9,7 @@ import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 
 /// Full-screen `Edit Account` experience matching the reference screenshot:
-/// - Top bar: `✕` close button on left, `FinanceFlow` title, `Save` action on right.
+/// - Top bar: `✕` close button on left, `ACORO` title, `Save` action on right.
 /// - Header: `Edit Account` + `Update details or manage your account settings.`
 /// - Card 1: `Account Name` (with edit pencil icon), `Account Type` (with type icon),
 ///   and `Current Balance` (`Available Balance` prefix + right-aligned tabular amount).
@@ -549,7 +549,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
         icon: const Icon(Icons.close_rounded),
         onPressed: () => Navigator.of(context).maybePop(),
       ),
-      title: const Text('FinanceFlow'),
+      title: const Text('ACORO'),
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 8),

@@ -15,14 +15,14 @@ void main() {
         PlannedBillItem(
           title: 'Credit Card Due',
           amount: Money.fromDecimalString('1250.00'),
-          dueLabel: 'Due in 3 days',
+          dueLabel: 'Payment due',
           iconKey: 'credit_card',
           isUrgent: true,
         ),
         PlannedBillItem(
           title: 'Car EMI',
           amount: Money.fromDecimalString('450.00'),
-          dueLabel: 'Due in 12 days',
+          dueLabel: 'Payment due',
           iconKey: 'directions_car',
         ),
       ];
@@ -81,7 +81,7 @@ void main() {
         largestExpenseAmount: Money.fromDecimalString('2400.00'),
         spendingTrendBars: const [0.3, 0.5, 0.9, 0.4, 0.7, 0.5],
         investmentValue: Money.fromDecimalString('65240.50'),
-        investmentGrowthPercent: 4.2,
+        investmentGrowthPercent: 0.0,
         emergencyFundSaved: Money.fromDecimalString('8000.00'),
         emergencyFundTarget: Money.fromDecimalString('10000.00'),
       );
@@ -113,7 +113,7 @@ void main() {
       // Planning & Bills assertions
       expect(find.text('Planning & Bills'), findsOneWidget);
       expect(find.text('Credit Card Due'), findsOneWidget);
-      expect(find.text('Due in 3 days'), findsOneWidget);
+      expect(find.text('Payment due'), findsWidgets);
       expect(find.text('Car EMI'), findsOneWidget);
       expect(find.text('2 Bills'), findsOneWidget);
 
@@ -127,7 +127,7 @@ void main() {
       // Goals & Wealth assertions
       expect(find.text('Goals & Wealth'), findsOneWidget);
       expect(find.text(r'$65,240.50'), findsOneWidget);
-      expect(find.text('+4.2%'), findsOneWidget);
+      expect(find.text('+0.0%'), findsOneWidget);
       expect(find.text('80% Reached'), findsOneWidget);
     },
   );

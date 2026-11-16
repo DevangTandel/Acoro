@@ -15,7 +15,7 @@ import 'package:ispend/features/transactions/presentation/bloc/transaction_event
 import 'package:ispend/features/transactions/presentation/widgets/transaction_form_dialog.dart';
 
 /// Full-screen `AccountDetailPage` pushed on Compact (Mobile `< 600dp`) devices
-/// with the `← FinanceFlow 🔍 👤` top navigation bar.
+/// with the `← ACORO 🔍 👤` top navigation bar.
 class AccountDetailPage extends StatelessWidget {
   const AccountDetailPage({
     required this.accountId,
@@ -34,7 +34,7 @@ class AccountDetailPage extends StatelessWidget {
 
     if (account == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('FinanceFlow')),
+        appBar: AppBar(title: const Text('ACORO')),
         body: const Center(child: Text('Account no longer exists.')),
       );
     }
@@ -46,7 +46,7 @@ class AccountDetailPage extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: const Text('FinanceFlow'),
+        title: const Text('ACORO'),
         actions: [
           IconButton(
             tooltip: 'Search Transactions',

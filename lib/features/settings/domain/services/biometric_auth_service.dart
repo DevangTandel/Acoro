@@ -5,7 +5,7 @@ import 'package:local_auth/local_auth.dart';
 abstract interface class BiometricAuthService {
   Future<bool> isDeviceSupported();
 
-  Future<bool> authenticate({String reason = 'Unlock iSpend'});
+  Future<bool> authenticate({String reason = 'Unlock ACORO'});
 }
 
 @LazySingleton(as: BiometricAuthService)
@@ -25,7 +25,7 @@ class LocalBiometricAuthService implements BiometricAuthService {
   }
 
   @override
-  Future<bool> authenticate({String reason = 'Unlock iSpend'}) async {
+  Future<bool> authenticate({String reason = 'Unlock ACORO'}) async {
     try {
       final supported = await isDeviceSupported();
       if (!supported) return false;

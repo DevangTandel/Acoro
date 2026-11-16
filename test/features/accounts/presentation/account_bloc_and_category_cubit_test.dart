@@ -138,7 +138,7 @@ void main() {
       act: (cubit) async {
         await cubit.initialize();
         await Future<void>.delayed(Duration.zero);
-        cubit.setFilter(CategoryType.expense);
+        cubit.setFilter(CategoryType.income);
       },
       expect: () => [
         const CategoryState(status: CategoryStatus.loading),
@@ -149,12 +149,12 @@ void main() {
         const CategoryState(
           status: CategoryStatus.loaded,
           categories: sampleCategories,
-          filterType: CategoryType.expense,
+          filterType: CategoryType.income,
         ),
       ],
       verify: (cubit) {
         expect(cubit.state.visibleCategories.length, 1);
-        expect(cubit.state.visibleCategories.first.name, 'Groceries');
+        expect(cubit.state.visibleCategories.first.name, 'Paycheck');
       },
     );
   });

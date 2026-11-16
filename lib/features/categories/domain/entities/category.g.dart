@@ -12,6 +12,7 @@ _Category _$CategoryFromJson(Map<String, dynamic> json) => _Category(
   type: $enumDecode(_$CategoryTypeEnumMap, json['type']),
   iconKey: json['iconKey'] as String,
   colorValue: (json['colorValue'] as num).toInt(),
+  sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
   isDefault: json['isDefault'] as bool? ?? false,
   isArchived: json['isArchived'] as bool? ?? false,
 );
@@ -22,6 +23,7 @@ Map<String, dynamic> _$CategoryToJson(_Category instance) => <String, dynamic>{
   'type': _$CategoryTypeEnumMap[instance.type]!,
   'iconKey': instance.iconKey,
   'colorValue': instance.colorValue,
+  'sortOrder': instance.sortOrder,
   'isDefault': instance.isDefault,
   'isArchived': instance.isArchived,
 };

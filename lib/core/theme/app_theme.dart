@@ -41,6 +41,8 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
     required this.expenseContainer,
     required this.transfer,
     required this.warning,
+    required this.tagContainer,
+    required this.tagText,
   });
 
   final Color surface;
@@ -54,6 +56,8 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
   final Color primaryNavy;
   final Color aiAccent;
   final Color aiContainer;
+  final Color tagContainer;
+  final Color tagText;
 
   final Color income;
   final Color onIncomeContainer;
@@ -91,6 +95,8 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
     expenseContainer: Color(0xFFFFDAD6),
     transfer: Color(0xFF131B2E),
     warning: Color(0xFFD97706),
+    tagContainer: Color.fromARGB(255, 5, 56, 7),
+    tagText: Color.fromARGB(255, 251, 251, 251),
   );
 
   static const dark = FinanceColors(
@@ -113,6 +119,8 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
     expenseContainer: Color(0xFF891933),
     transfer: Color(0xFFBEC6E0),
     warning: Color(0xFFFBBF24),
+    tagContainer: Color.fromARGB(255, 51, 96, 180),
+    tagText: Color.fromARGB(255, 251, 251, 251),
   );
 
   @override
@@ -136,6 +144,8 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
     Color? expenseContainer,
     Color? transfer,
     Color? warning,
+    Color? tagContainer,
+    Color? tagText,
   }) {
     return FinanceColors(
       surface: surface ?? this.surface,
@@ -158,6 +168,8 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
       expenseContainer: expenseContainer ?? this.expenseContainer,
       transfer: transfer ?? this.transfer,
       warning: warning ?? this.warning,
+      tagContainer: tagContainer ?? this.tagContainer,
+      tagText: tagText ?? this.tagText,
     );
   }
 
@@ -166,32 +178,58 @@ class FinanceColors extends ThemeExtension<FinanceColors> {
     if (other is! FinanceColors) return this;
     return FinanceColors(
       surface: Color.lerp(surface, other.surface, t)!,
-      surfaceContainerLowest:
-          Color.lerp(surfaceContainerLowest, other.surfaceContainerLowest, t)!,
-      surfaceContainerLow:
-          Color.lerp(surfaceContainerLow, other.surfaceContainerLow, t)!,
-      surfaceContainer:
-          Color.lerp(surfaceContainer, other.surfaceContainer, t)!,
-      surfaceContainerHigh:
-          Color.lerp(surfaceContainerHigh, other.surfaceContainerHigh, t)!,
+      surfaceContainerLowest: Color.lerp(
+        surfaceContainerLowest,
+        other.surfaceContainerLowest,
+        t,
+      )!,
+      surfaceContainerLow: Color.lerp(
+        surfaceContainerLow,
+        other.surfaceContainerLow,
+        t,
+      )!,
+      surfaceContainer: Color.lerp(
+        surfaceContainer,
+        other.surfaceContainer,
+        t,
+      )!,
+      surfaceContainerHigh: Color.lerp(
+        surfaceContainerHigh,
+        other.surfaceContainerHigh,
+        t,
+      )!,
       onSurface: Color.lerp(onSurface, other.onSurface, t)!,
-      onSurfaceVariant:
-          Color.lerp(onSurfaceVariant, other.onSurfaceVariant, t)!,
+      onSurfaceVariant: Color.lerp(
+        onSurfaceVariant,
+        other.onSurfaceVariant,
+        t,
+      )!,
       outlineVariant: Color.lerp(outlineVariant, other.outlineVariant, t)!,
       primaryNavy: Color.lerp(primaryNavy, other.primaryNavy, t)!,
       aiAccent: Color.lerp(aiAccent, other.aiAccent, t)!,
       aiContainer: Color.lerp(aiContainer, other.aiContainer, t)!,
       income: Color.lerp(income, other.income, t)!,
-      onIncomeContainer:
-          Color.lerp(onIncomeContainer, other.onIncomeContainer, t)!,
+      onIncomeContainer: Color.lerp(
+        onIncomeContainer,
+        other.onIncomeContainer,
+        t,
+      )!,
       incomeContainer: Color.lerp(incomeContainer, other.incomeContainer, t)!,
       expense: Color.lerp(expense, other.expense, t)!,
-      onExpenseContainer:
-          Color.lerp(onExpenseContainer, other.onExpenseContainer, t)!,
-      expenseContainer:
-          Color.lerp(expenseContainer, other.expenseContainer, t)!,
+      onExpenseContainer: Color.lerp(
+        onExpenseContainer,
+        other.onExpenseContainer,
+        t,
+      )!,
+      expenseContainer: Color.lerp(
+        expenseContainer,
+        other.expenseContainer,
+        t,
+      )!,
       transfer: Color.lerp(transfer, other.transfer, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      tagContainer: Color.lerp(tagContainer, other.tagContainer, t)!,
+      tagText: Color.lerp(tagText, other.tagText, t)!,
     );
   }
 }

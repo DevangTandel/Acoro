@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CategoryState {
 
- CategoryStatus get status; List<Category> get categories; CategoryType? get filterType; String? get errorMessage;
+ CategoryStatus get status; List<Category> get categories; CategoryType get filterType; String get searchQuery; String? get errorMessage;
 /// Create a copy of CategoryState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $CategoryStateCopyWith<CategoryState> get copyWith => _$CategoryStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CategoryState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.categories, categories)&&(identical(other.filterType, filterType) || other.filterType == filterType)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CategoryState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.categories, categories)&&(identical(other.filterType, filterType) || other.filterType == filterType)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(categories),filterType,errorMessage);
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(categories),filterType,searchQuery,errorMessage);
 
 @override
 String toString() {
-  return 'CategoryState(status: $status, categories: $categories, filterType: $filterType, errorMessage: $errorMessage)';
+  return 'CategoryState(status: $status, categories: $categories, filterType: $filterType, searchQuery: $searchQuery, errorMessage: $errorMessage)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $CategoryStateCopyWith<$Res>  {
   factory $CategoryStateCopyWith(CategoryState value, $Res Function(CategoryState) _then) = _$CategoryStateCopyWithImpl;
 @useResult
 $Res call({
- CategoryStatus status, List<Category> categories, CategoryType? filterType, String? errorMessage
+ CategoryStatus status, List<Category> categories, CategoryType filterType, String searchQuery, String? errorMessage
 });
 
 
@@ -62,12 +62,13 @@ class _$CategoryStateCopyWithImpl<$Res>
 
 /// Create a copy of CategoryState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? categories = null,Object? filterType = freezed,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? categories = null,Object? filterType = null,Object? searchQuery = null,Object? errorMessage = freezed,}) {
   return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as CategoryStatus,categories: null == categories ? _self.categories : categories // ignore: cast_nullable_to_non_nullable
-as List<Category>,filterType: freezed == filterType ? _self.filterType : filterType // ignore: cast_nullable_to_non_nullable
-as CategoryType?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as List<Category>,filterType: null == filterType ? _self.filterType : filterType // ignore: cast_nullable_to_non_nullable
+as CategoryType,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
+as String,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -153,10 +154,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CategoryStatus status,  List<Category> categories,  CategoryType? filterType,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CategoryStatus status,  List<Category> categories,  CategoryType filterType,  String searchQuery,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CategoryState() when $default != null:
-return $default(_that.status,_that.categories,_that.filterType,_that.errorMessage);case _:
+return $default(_that.status,_that.categories,_that.filterType,_that.searchQuery,_that.errorMessage);case _:
   return orElse();
 
 }
@@ -174,10 +175,10 @@ return $default(_that.status,_that.categories,_that.filterType,_that.errorMessag
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CategoryStatus status,  List<Category> categories,  CategoryType? filterType,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CategoryStatus status,  List<Category> categories,  CategoryType filterType,  String searchQuery,  String? errorMessage)  $default,) {final _that = this;
 switch (_that) {
 case _CategoryState():
-return $default(_that.status,_that.categories,_that.filterType,_that.errorMessage);case _:
+return $default(_that.status,_that.categories,_that.filterType,_that.searchQuery,_that.errorMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -194,10 +195,10 @@ return $default(_that.status,_that.categories,_that.filterType,_that.errorMessag
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CategoryStatus status,  List<Category> categories,  CategoryType? filterType,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CategoryStatus status,  List<Category> categories,  CategoryType filterType,  String searchQuery,  String? errorMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _CategoryState() when $default != null:
-return $default(_that.status,_that.categories,_that.filterType,_that.errorMessage);case _:
+return $default(_that.status,_that.categories,_that.filterType,_that.searchQuery,_that.errorMessage);case _:
   return null;
 
 }
@@ -209,7 +210,7 @@ return $default(_that.status,_that.categories,_that.filterType,_that.errorMessag
 
 
 class _CategoryState extends CategoryState {
-  const _CategoryState({this.status = CategoryStatus.initial, final  List<Category> categories = const <Category>[], this.filterType, this.errorMessage}): _categories = categories,super._();
+  const _CategoryState({this.status = CategoryStatus.initial, final  List<Category> categories = const <Category>[], this.filterType = CategoryType.expense, this.searchQuery = '', this.errorMessage}): _categories = categories,super._();
   
 
 @override@JsonKey() final  CategoryStatus status;
@@ -220,7 +221,8 @@ class _CategoryState extends CategoryState {
   return EqualUnmodifiableListView(_categories);
 }
 
-@override final  CategoryType? filterType;
+@override@JsonKey() final  CategoryType filterType;
+@override@JsonKey() final  String searchQuery;
 @override final  String? errorMessage;
 
 /// Create a copy of CategoryState
@@ -233,16 +235,16 @@ _$CategoryStateCopyWith<_CategoryState> get copyWith => __$CategoryStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CategoryState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._categories, _categories)&&(identical(other.filterType, filterType) || other.filterType == filterType)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CategoryState&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other._categories, _categories)&&(identical(other.filterType, filterType) || other.filterType == filterType)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_categories),filterType,errorMessage);
+int get hashCode => Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_categories),filterType,searchQuery,errorMessage);
 
 @override
 String toString() {
-  return 'CategoryState(status: $status, categories: $categories, filterType: $filterType, errorMessage: $errorMessage)';
+  return 'CategoryState(status: $status, categories: $categories, filterType: $filterType, searchQuery: $searchQuery, errorMessage: $errorMessage)';
 }
 
 
@@ -253,7 +255,7 @@ abstract mixin class _$CategoryStateCopyWith<$Res> implements $CategoryStateCopy
   factory _$CategoryStateCopyWith(_CategoryState value, $Res Function(_CategoryState) _then) = __$CategoryStateCopyWithImpl;
 @override @useResult
 $Res call({
- CategoryStatus status, List<Category> categories, CategoryType? filterType, String? errorMessage
+ CategoryStatus status, List<Category> categories, CategoryType filterType, String searchQuery, String? errorMessage
 });
 
 
@@ -270,12 +272,13 @@ class __$CategoryStateCopyWithImpl<$Res>
 
 /// Create a copy of CategoryState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? categories = null,Object? filterType = freezed,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? categories = null,Object? filterType = null,Object? searchQuery = null,Object? errorMessage = freezed,}) {
   return _then(_CategoryState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as CategoryStatus,categories: null == categories ? _self._categories : categories // ignore: cast_nullable_to_non_nullable
-as List<Category>,filterType: freezed == filterType ? _self.filterType : filterType // ignore: cast_nullable_to_non_nullable
-as CategoryType?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
+as List<Category>,filterType: null == filterType ? _self.filterType : filterType // ignore: cast_nullable_to_non_nullable
+as CategoryType,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
+as String,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

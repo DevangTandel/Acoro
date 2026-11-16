@@ -138,9 +138,11 @@ void main() {
         expect(metrics.largestExpenseTitle, 'Rent');
         expect(metrics.largestExpenseAmount?.minorUnits, 240000);
 
-        // Investment value = $83,100.00
+        // Investment value = $83,100.00 (growth stays 0 until history exists)
         expect(metrics.investmentValue.minorUnits, 8310000);
+        expect(metrics.investmentGrowthPercent, 0.0);
         expect(metrics.emergencyFundRatio, 1.0);
+        expect(metrics.plannedBills.first.dueLabel, 'Payment due');
 
         // AI Coach insight highlights safe budget savings
         expect(metrics.aiCoachHeadline, contains('40% less on Dining'));
@@ -160,6 +162,24 @@ void main() {
 
       expect(metrics.largestExpenseTitle, 'Rent');
       expect(metrics.plannedBills, isEmpty);
+    });
+
+    test('empty activity uses zeros instead of placeholder defaults', () {
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts,
+        transactions: const [],
+        categories: categories,
+        budgetProgressList: budgetProgress,
+        referenceDate: refDate,
+      );
+
+      expect(metrics.financialHealthScore, 0);
+      expect(metrics.savingsRatePercent, 0);
+      expect(metrics.investmentGrowthPercent, 0.0);
+      expect(metrics.emergencyFundTarget.minorUnits, 0);
+      expect(metrics.emergencyFundSaved.minorUnits, 0);
+      expect(metrics.emergencyFundRatio, 0.0);
+      expect(metrics.spendingTrendBars, everyElement(0.0));
     });
   });
 }

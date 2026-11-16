@@ -51,23 +51,48 @@ class CategoryCubit extends Cubit<CategoryState> {
     );
   }
 
-  void setFilter(CategoryType? type) {
+  void setFilter(CategoryType type) {
     emit(state.copyWith(filterType: type));
   }
 
-  Future<bool> createCategory({
+  void setSearchQuery(String query) {
+    emit(state.copyWith(searchQuery: query));
+  }
+
+  Future<Category?> createCategory({
     required String name,
     required CategoryType type,
     String iconKey = 'category',
     int colorValue = 0xFF0F766E,
   }) async {
+    final sameType = state.categories.where((c) => c.type == type);
+    final nextOrder = sameType.isEmpty
+        ? 0
+        : sameType.map((c) => c.sortOrder).reduce((a, b) => a > b ? a : b) + 1;
     final category = Category(
       id: 'cat_${_uuid.v4()}',
       name: name,
       type: type,
       iconKey: iconKey,
       colorValue: colorValue,
+      sortOrder: nextOrder,
     );
+    final result = await _repository.saveCategory(category);
+    return result.fold(
+      onSuccess: (saved) => saved,
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: CategoryStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+        return null;
+      },
+    );
+  }
+
+  Future<bool> updateCategory(Category category) async {
     final result = await _repository.saveCategory(category);
     return result.fold(
       onSuccess: (_) => true,
@@ -97,6 +122,25 @@ class CategoryCubit extends Cubit<CategoryState> {
         return false;
       },
     );
+  }
+
+  /// [newIndex] is the post-removal destination index (as from [onReorderItem]).
+  Future<void> reorderVisibleCategories(int oldIndex, int newIndex) async {
+    final visible = List<Category>.from(state.visibleCategories);
+    if (oldIndex < 0 ||
+        oldIndex >= visible.length ||
+        newIndex < 0 ||
+        newIndex >= visible.length) {
+      return;
+    }
+    final moved = visible.removeAt(oldIndex);
+    visible.insert(newIndex, moved);
+
+    for (var i = 0; i < visible.length; i++) {
+      final cat = visible[i];
+      if (cat.sortOrder == i) continue;
+      await _repository.saveCategory(cat.copyWith(sortOrder: i));
+    }
   }
 
   @override

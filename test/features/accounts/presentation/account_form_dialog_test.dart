@@ -53,7 +53,7 @@ void main() {
       );
 
       // Header assertions matching image
-      expect(find.text('FinanceFlow'), findsOneWidget);
+      expect(find.text('ACORO'), findsOneWidget);
       expect(find.text('Add New Account'), findsOneWidget);
       expect(
         find.text('Connect your finances for a complete\noverview.'),

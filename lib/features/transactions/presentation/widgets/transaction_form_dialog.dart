@@ -11,6 +11,9 @@ import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
+import 'package:ispend/features/categories/domain/services/category_usage_stats.dart';
+import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:ispend/features/categories/presentation/widgets/category_name_dialog.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/services/transaction_ai_insight.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
@@ -105,13 +108,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _amountController = TextEditingController(
       text: existing != null
           ? existing.amount.majorAmount.toStringAsFixed(2)
-          : '0.00',
+          : '',
     );
     _noteController = TextEditingController(text: existing?.note ?? '');
 
     _selectedType =
         existing?.type ?? widget.initialType ?? TransactionType.expense;
-    _selectedAccountId = existing?.accountId ??
+    _selectedAccountId =
+        existing?.accountId ??
         widget.initialAccountId ??
         (widget.accounts.isNotEmpty ? widget.accounts.first.id : null);
     final fallbackDest = widget.accounts
@@ -121,7 +125,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         existing?.destinationAccountId ?? fallbackDest?.id;
 
     final matchingCats = _categoriesForType(_selectedType);
-    _selectedCategoryId = existing?.categoryId ??
+    _selectedCategoryId =
+        existing?.categoryId ??
         (matchingCats.isNotEmpty ? matchingCats.first.id : null);
     _occurredAt = existing?.occurredAt.toLocal() ?? DateTime.now();
     _tags = List<String>.from(existing?.tags ?? const []);
@@ -138,25 +143,39 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     super.dispose();
   }
 
-  List<Category> _categoriesForType(TransactionType type) {
+  List<Category> _categoriesSnapshot() {
+    final fromCubit = context.read<CategoryCubit?>()?.state.categories;
+    if (fromCubit != null && fromCubit.isNotEmpty) return fromCubit;
+    return widget.categories;
+  }
+
+  List<Category> _categoriesForType(
+    TransactionType type, [
+    List<Category>? source,
+  ]) {
     if (type.isTransfer) return const [];
-    return widget.categories
-        .where(
-          (c) => type.isExpense ? c.type.isExpense : c.type.isIncome,
-        )
+    return (source ?? widget.categories)
+        .where((c) => type.isExpense ? c.type.isExpense : c.type.isIncome)
         .toList();
+  }
+
+  CategoryType? get _categoryTypeForSelection {
+    if (_selectedType.isExpense) return CategoryType.expense;
+    if (_selectedType.isIncome) return CategoryType.income;
+    return null;
   }
 
   Account? get _selectedAccount =>
       widget.accounts.where((a) => a.id == _selectedAccountId).firstOrNull;
 
-  Category? get _selectedCategory =>
-      widget.categories.where((c) => c.id == _selectedCategoryId).firstOrNull;
+  Category? get _selectedCategory => _categoriesSnapshot()
+      .where((c) => c.id == _selectedCategoryId)
+      .firstOrNull;
 
   void _onTypeChanged(TransactionType type) {
     setState(() {
       _selectedType = type;
-      final cats = _categoriesForType(type);
+      final cats = _categoriesForType(type, _categoriesSnapshot());
       if (cats.isNotEmpty && !cats.any((c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = cats.first.id;
       }
@@ -220,34 +239,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   Future<void> _addTag() async {
-    final controller = TextEditingController();
     final tag = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Tag'),
-        content: TextField(
-          key: const Key('tx_tag_input_field'),
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'e.g. coffee, travel',
-            border: OutlineInputBorder(),
-          ),
-          onSubmitted: (value) => Navigator.of(ctx).pop(value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
+      builder: (ctx) => const _AddTagDialog(),
     );
-    controller.dispose();
     if (tag == null || tag.isEmpty) return;
     if (_tags.contains(tag)) return;
     setState(() => _tags = [..._tags, tag]);
@@ -283,7 +278,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ),
               title: Text(acc.name),
               subtitle: Text(acc.balance.format()),
-              trailing: (!destination && acc.id == _selectedAccountId) ||
+              trailing:
+                  (!destination && acc.id == _selectedAccountId) ||
                       (destination && acc.id == _selectedDestinationAccountId)
                   ? const Icon(Icons.check_rounded)
                   : null,
@@ -304,56 +300,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   Future<void> _pickCategory() async {
-    final cats = _categoriesForType(_selectedType);
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (ctx) {
-        final maxHeight = MediaQuery.sizeOf(ctx).height * 0.6;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Category',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: cats.length,
-                itemBuilder: (context, index) {
-                  final cat = cats[index];
-                  return ListTile(
-                    key: Key('tx_category_option_${cat.id}'),
-                    leading: CircleAvatar(
-                      backgroundColor:
-                          Color(cat.colorValue).withValues(alpha: 0.15),
-                      child: Icon(
-                        FinanceIconRegistry.fromKey(cat.iconKey),
-                        color: Color(cat.colorValue),
-                      ),
-                    ),
-                    title: Text(cat.name),
-                    trailing: cat.id == _selectedCategoryId
-                        ? const Icon(Icons.check_rounded)
-                        : null,
-                    onTap: () => Navigator.of(ctx).pop(cat.id),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-        );
-      },
+    final categoryType = _categoryTypeForSelection;
+    if (categoryType == null) return;
+    final selected = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (ctx) => _CategoryPickerScreen(
+          categoryType: categoryType,
+          selectedCategoryId: _selectedCategoryId,
+        ),
+      ),
     );
     if (selected == null) return;
     setState(() => _selectedCategoryId = selected);
@@ -363,9 +319,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_selectedAccountId == null) return;
     if (!_selectedType.isTransfer && _selectedCategoryId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select a category')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Select a category')));
       return;
     }
     if (_selectedType.isTransfer) {
@@ -380,8 +336,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       }
     }
 
-    final accountCurrency =
-        _selectedAccount?.balance.currencyCode ?? 'USD';
+    final accountCurrency = _selectedAccount?.balance.currencyCode ?? 'USD';
     final amount = Money.fromDecimalString(
       _amountController.text,
       currencyCode: accountCurrency,
@@ -399,8 +354,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         type: _selectedType,
         amount: amount,
         accountId: _selectedAccountId!,
-        destinationAccountId:
-            _selectedType.isTransfer ? _selectedDestinationAccountId : null,
+        destinationAccountId: _selectedType.isTransfer
+            ? _selectedDestinationAccountId
+            : null,
         categoryId: _selectedType.isTransfer ? null : _selectedCategoryId,
         note: note,
         tags: _tags,
@@ -417,8 +373,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           type: _selectedType,
           amount: amount,
           accountId: _selectedAccountId!,
-          destinationAccountId:
-              _selectedType.isTransfer ? _selectedDestinationAccountId : null,
+          destinationAccountId: _selectedType.isTransfer
+              ? _selectedDestinationAccountId
+              : null,
           categoryId: _selectedType.isTransfer ? null : _selectedCategoryId,
           note: note,
           tags: _tags,
@@ -457,13 +414,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     );
     if (confirmed != true || !mounted) return;
     context.read<TransactionBloc>().add(
-          TransactionEvent.deleted(widget.existingTransaction!.id),
-        );
+      TransactionEvent.deleted(widget.existingTransaction!.id),
+    );
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when categories change (e.g. created from the picker).
+    context.watch<CategoryCubit?>();
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final currencySymbol = NumberFormat.simpleCurrency(
       name: _selectedAccount?.balance.currencyCode ?? 'USD',
@@ -473,9 +432,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (_isEditing) {
       try {
         final liveAmount = Money.fromDecimalString(
-          _amountController.text.trim().isEmpty
-              ? '0'
-              : _amountController.text,
+          _amountController.text.trim().isEmpty ? '0' : _amountController.text,
           currencyCode: _selectedAccount?.balance.currencyCode ?? 'USD',
         );
         insight = TransactionAiInsight.forTransaction(
@@ -489,7 +446,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ? widget.allTransactions
               : context.read<TransactionBloc>().state.allTransactions,
           categoriesById: {
-            for (final c in widget.categories) c.id: c,
+            for (final c in _categoriesSnapshot()) c.id: c,
           },
         );
       } catch (_) {
@@ -598,6 +555,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               border: InputBorder.none,
                               isDense: true,
                               contentPadding: EdgeInsets.zero,
+                              hint: Text('0.0'),
                             ),
                             inputFormatters: [
                               FilteringTextInputFormatter.allow(
@@ -643,7 +601,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         label: 'To Account',
                         icon: Icons.swap_horiz_rounded,
                         iconColor: financeColors.transfer,
-                        title: widget.accounts
+                        title:
+                            widget.accounts
                                 .where(
                                   (a) => a.id == _selectedDestinationAccountId,
                                 )
@@ -694,9 +653,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     const SizedBox(height: AppSpacing.md),
                     _NotesField(controller: _noteController),
                     const SizedBox(height: AppSpacing.md),
-                    Wrap(
+                    Row(
                       spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         _ActionChipButton(
                           key: const Key('tx_add_receipt_button'),
@@ -715,10 +674,29 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           label: 'Add Tag',
                           onTap: _addTag,
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      runSpacing: AppSpacing.sm,
+                      spacing: AppSpacing.sm,
+                      children: [
                         for (final tag in _tags)
                           InputChip(
                             key: Key('tx_tag_chip_$tag'),
                             label: Text(tag),
+                            side: BorderSide(
+                              color: financeColors.outlineVariant,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radiusFull,
+                              ),
+                            ),
                             onDeleted: () {
                               setState(() {
                                 _tags = _tags.where((t) => t != tag).toList();
@@ -790,8 +768,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusLg),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusLg,
+                          ),
                         ),
                       ),
                       onPressed: _submit,
@@ -829,10 +808,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 }
 
 class _TypeSegment extends StatelessWidget {
-  const _TypeSegment({
-    required this.selected,
-    required this.onChanged,
-  });
+  const _TypeSegment({required this.selected, required this.onChanged});
 
   final TransactionType selected;
   final ValueChanged<TransactionType> onChanged;
@@ -860,8 +836,7 @@ class _TypeSegment extends StatelessWidget {
                     color: selected == type
                         ? financeColors.surfaceContainerLowest
                         : Colors.transparent,
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusFull),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
                   ),
                   alignment: Alignment.center,
                   child: Text(
@@ -1070,6 +1045,8 @@ class _ActionChipButton extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onClear;
 
+  static const double _chipHeight = 32;
+
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
@@ -1079,7 +1056,9 @@ class _ActionChipButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          height: _chipHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
             border: Border.all(color: financeColors.outlineVariant),
@@ -1095,6 +1074,7 @@ class _ActionChipButton extends StatelessWidget {
                   label,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: financeColors.onSurface,
                   ),
@@ -1141,8 +1121,9 @@ class _RecurringCard extends StatelessWidget {
           Row(
             children: [
               CircleAvatar(
-                backgroundColor:
-                    financeColors.surfaceContainer.withValues(alpha: 0.9),
+                backgroundColor: financeColors.surfaceContainer.withValues(
+                  alpha: 0.9,
+                ),
                 child: Icon(
                   Icons.autorenew_rounded,
                   color: financeColors.onSurface,
@@ -1191,6 +1172,346 @@ class _RecurringCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _CategoryPickerScreen extends StatefulWidget {
+  const _CategoryPickerScreen({
+    required this.categoryType,
+    required this.selectedCategoryId,
+  });
+
+  final CategoryType categoryType;
+  final String? selectedCategoryId;
+
+  @override
+  State<_CategoryPickerScreen> createState() => _CategoryPickerScreenState();
+}
+
+class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  String _query = '';
+  bool _creating = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addCategory() async {
+    final result = await showCategoryNameDialog(
+      context,
+      title: 'Add New Category',
+      confirmLabel: 'Add',
+    );
+    final name = result?.name?.trim() ?? '';
+    if (name.isEmpty || !mounted) return;
+
+    setState(() => _creating = true);
+    final cubit = context.read<CategoryCubit>();
+    final created = await cubit.createCategory(
+      name: name,
+      type: widget.categoryType,
+    );
+    if (!mounted) return;
+    setState(() => _creating = false);
+
+    if (created == null) {
+      final message = cubit.state.errorMessage ?? 'Could not create category';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+      return;
+    }
+    Navigator.of(context).pop(created.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final cubitCategories =
+        context.watch<CategoryCubit?>()?.state.categories ?? const <Category>[];
+    final categories = cubitCategories
+        .where((c) => c.type == widget.categoryType)
+        .toList();
+    final transactions =
+        context.watch<TransactionBloc?>()?.state.allTransactions ?? const [];
+    final filtered = categories.where((c) {
+      if (_query.isEmpty) return true;
+      return c.name.toLowerCase().contains(_query);
+    }).toList();
+    final stats = CategoryUsageStats.forType(
+      type: widget.categoryType,
+      categories: filtered,
+      transactions: transactions,
+    );
+    final insight = CategoryUsageStats.insight(
+      type: widget.categoryType,
+      categories: categories,
+      transactions: transactions,
+    );
+
+    return Scaffold(
+      backgroundColor: financeColors.surface,
+      appBar: AppBar(
+        backgroundColor: financeColors.surface,
+        leading: IconButton(
+          key: const Key('tx_category_picker_close_button'),
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        centerTitle: true,
+        title: const Text('Categories'),
+        actions: [
+          IconButton(
+            tooltip: 'Search',
+            onPressed: () => _searchFocus.requestFocus(),
+            icon: const Icon(Icons.search),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.xl,
+        ),
+        children: [
+          TextField(
+            key: const Key('tx_category_search_field'),
+            controller: _searchController,
+            focusNode: _searchFocus,
+            decoration: InputDecoration(
+              hintText: 'Search categories...',
+              hintStyle: TextStyle(color: financeColors.onSurfaceVariant),
+              prefixIcon: Icon(
+                Icons.search,
+                size: 20,
+                color: financeColors.onSurfaceVariant,
+              ),
+              filled: true,
+              fillColor: financeColors.surfaceContainerLowest,
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                borderSide: BorderSide(color: financeColors.outlineVariant),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                borderSide: BorderSide(color: financeColors.outlineVariant),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                borderSide: BorderSide(color: financeColors.primaryNavy),
+              ),
+            ),
+            onChanged: (value) =>
+                setState(() => _query = value.trim().toLowerCase()),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+              child: Center(
+                child: Text(
+                  'No categories found',
+                  style: TextStyle(color: financeColors.onSurfaceVariant),
+                ),
+              ),
+            )
+          else
+            for (final cat in filtered) ...[
+              _PickerCategoryCard(
+                category: cat,
+                subtitle: stats[cat.id]?.subtitle ?? '0 transactions • 0%',
+                selected: cat.id == widget.selectedCategoryId,
+                onTap: () => Navigator.of(context).pop(cat.id),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          const SizedBox(height: AppSpacing.md),
+          FilledButton.icon(
+            key: const Key('tx_category_add_button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: financeColors.primaryNavy,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+              ),
+            ),
+            onPressed: _creating ? null : _addCategory,
+            icon: _creating
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add),
+            label: Text(_creating ? 'Adding...' : 'Add New Category'),
+          ),
+          if (insight != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            SurfaceCard(
+              tier: SurfaceCardTier.aiLayer,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'AI INSIGHT',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: financeColors.aiAccent,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '"$insight"',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.45,
+                      fontStyle: FontStyle.italic,
+                      color: financeColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PickerCategoryCard extends StatelessWidget {
+  const _PickerCategoryCard({
+    required this.category,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Category category;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final color = Color(category.colorValue);
+
+    return SurfaceCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.drag_indicator,
+            color: financeColors.onSurfaceVariant.withValues(alpha: 0.45),
+          ),
+          const SizedBox(width: 4),
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: color.withValues(alpha: 0.15),
+            child: Icon(
+              FinanceIconRegistry.fromKey(category.iconKey),
+              color: color,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  category.name,
+                  key: Key('tx_category_option_${category.id}'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: financeColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: financeColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (selected)
+            Icon(Icons.check_rounded, color: financeColors.primaryNavy),
+        ],
+      ),
+    );
+  }
+}
+
+/// Owns its [TextEditingController] so dispose happens with the route,
+/// not while the dialog exit animation is still rebuilding the field.
+class _AddTagDialog extends StatefulWidget {
+  const _AddTagDialog();
+
+  @override
+  State<_AddTagDialog> createState() => _AddTagDialogState();
+}
+
+class _AddTagDialogState extends State<_AddTagDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add Tag'),
+      content: TextField(
+        key: const Key('tx_tag_input_field'),
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: 'e.g. coffee, travel',
+          border: OutlineInputBorder(),
+        ),
+        onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: const Text('Add'),
+        ),
+      ],
     );
   }
 }

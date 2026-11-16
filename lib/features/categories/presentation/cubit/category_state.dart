@@ -12,13 +12,18 @@ abstract class CategoryState with _$CategoryState {
   const factory CategoryState({
     @Default(CategoryStatus.initial) CategoryStatus status,
     @Default(<Category>[]) List<Category> categories,
-    CategoryType? filterType,
+    @Default(CategoryType.expense) CategoryType filterType,
+    @Default('') String searchQuery,
     String? errorMessage,
   }) = _CategoryState;
 
   List<Category> get visibleCategories {
-    if (filterType == null) return categories;
-    return categories.where((c) => c.type == filterType).toList();
+    final query = searchQuery.trim().toLowerCase();
+    return categories.where((c) {
+      if (c.type != filterType) return false;
+      if (query.isEmpty) return true;
+      return c.name.toLowerCase().contains(query);
+    }).toList();
   }
 
   List<Category> get expenseCategories =>

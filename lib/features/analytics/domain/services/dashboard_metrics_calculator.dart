@@ -125,9 +125,7 @@ abstract final class DashboardMetricsCalculator {
                     ? account.name
                     : '${account.name} Due',
                 amount: account.balance.abs(),
-                dueLabel: account.type == AccountType.loan
-                    ? 'Due in 12 days'
-                    : 'Due in 3 days',
+                dueLabel: 'Payment due',
                 iconKey: account.type == AccountType.loan
                     ? 'directions_car'
                     : 'credit_card',
@@ -197,25 +195,34 @@ abstract final class DashboardMetricsCalculator {
           ((netSaved / monthlyIncome.minorUnits) * 100).clamp(-100.0, 100.0);
     }
 
-    final exceededBudgetsCount =
-        budgetProgressList.where((b) => b.alertLevel.isExceeded).length;
-    final baseScore = 70 + (savingsRatePercent * 0.3).round();
-    final healthScore =
-        (baseScore - (exceededBudgetsCount * 8)).clamp(20, 99);
+    // Health score requires current-month activity; otherwise stay at 0
+    // (avoid the old misleading base of ~70 with empty / stale data).
+    final hasCurrentMonthActivity =
+        monthlyIncomeMinor > 0 || monthlyExpensesMinor > 0;
+    final int healthScore;
+    if (!hasCurrentMonthActivity) {
+      healthScore = 0;
+    } else {
+      final exceededBudgetsCount =
+          budgetProgressList.where((b) => b.alertLevel.isExceeded).length;
+      final baseScore = 50 + (savingsRatePercent * 0.5).round();
+      healthScore = (baseScore - (exceededBudgetsCount * 8)).clamp(0, 100);
+    }
 
-    // 4. 6-bar Mini Spending Trend (normalized 0.15 .. 1.0)
+    // 4. 6-bar Mini Spending Trend (normalized); empty when no expense data.
     final trendBars = _computeSixBarTrend(
       transactions: transactions,
       now: now,
     );
 
-    // 5. Emergency Fund Progress (derived from positive liquid balance against a $10,000 baseline or 3x monthly expenses)
+    // 5. Emergency Fund Progress — target is 3× monthly expenses only when
+    // expenses exist; otherwise target/saved stay at 0 (no $10k placeholder).
     final targetMinor = monthlyExpenses.minorUnits > 0
         ? (monthlyExpenses.minorUnits * 3).clamp(500000, 5000000)
-        : 1000000; // Default $10,000.00
+        : 0;
     final emergencyTarget =
         Money(minorUnits: targetMinor, currencyCode: primaryCurrency);
-    final emergencySaved = liquidBalance.isPositive
+    final emergencySaved = targetMinor > 0 && liquidBalance.isPositive
         ? Money(
             minorUnits:
                 liquidBalance.minorUnits.clamp(0, emergencyTarget.minorUnits),
@@ -253,7 +260,8 @@ abstract final class DashboardMetricsCalculator {
       largestExpenseAmount: largestExpenseTx?.amount,
       spendingTrendBars: trendBars,
       investmentValue: investmentTotal,
-      investmentGrowthPercent: investmentTotal.isPositive ? 4.2 : 0.0,
+      // Growth % needs historical investment snapshots; until then stay at 0.
+      investmentGrowthPercent: 0.0,
       emergencyFundSaved: emergencySaved,
       emergencyFundTarget: emergencyTarget,
     );
@@ -278,10 +286,10 @@ abstract final class DashboardMetricsCalculator {
       if (v > maxVal) maxVal = v;
     }
     if (maxVal <= 0) {
-      return const [0.35, 0.55, 0.90, 0.40, 0.70, 0.50];
+      return const [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
     }
     return [
-      for (final v in buckets) (v / maxVal).clamp(0.18, 1.0),
+      for (final v in buckets) (v / maxVal).clamp(0.0, 1.0),
     ];
   }
 
@@ -293,10 +301,11 @@ abstract final class DashboardMetricsCalculator {
     required Money monthlyExpenses,
   }) {
     for (final item in budgetProgressList) {
-      final catName = categoriesById[item.budget.categoryId]?.name ?? 'Dining';
+      final catName =
+          categoriesById[item.budget.categoryId]?.name ?? 'this category';
       if (item.alertLevel.isSafe && item.remainingAmount.isPositive) {
         final pctLess =
-            ((1.0 - item.utilizationRatio) * 100).round().clamp(5, 95);
+            ((1.0 - item.utilizationRatio) * 100).round().clamp(0, 100);
         return (
           'You\'ve spent $pctLess% less on $catName.',
           'On track to save ${item.remainingAmount.format()} extra.',

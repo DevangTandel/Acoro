@@ -20,14 +20,7 @@ class HiveCategoryRepository implements CategoryRepository {
       type: CategoryType.expense,
       iconKey: 'restaurant',
       colorValue: 0xFFEA580C,
-      isDefault: true,
-    ),
-    Category(
-      id: 'cat_housing_rent',
-      name: 'Housing & Rent',
-      type: CategoryType.expense,
-      iconKey: 'home',
-      colorValue: 0xFF2563EB,
+      sortOrder: 0,
       isDefault: true,
     ),
     Category(
@@ -36,14 +29,7 @@ class HiveCategoryRepository implements CategoryRepository {
       type: CategoryType.expense,
       iconKey: 'directions_car',
       colorValue: 0xFF0D9488,
-      isDefault: true,
-    ),
-    Category(
-      id: 'cat_utilities',
-      name: 'Utilities & Bills',
-      type: CategoryType.expense,
-      iconKey: 'bolt',
-      colorValue: 0xFFD97706,
+      sortOrder: 1,
       isDefault: true,
     ),
     Category(
@@ -52,6 +38,25 @@ class HiveCategoryRepository implements CategoryRepository {
       type: CategoryType.expense,
       iconKey: 'shopping_bag',
       colorValue: 0xFF9333EA,
+      sortOrder: 2,
+      isDefault: true,
+    ),
+    Category(
+      id: 'cat_housing_rent',
+      name: 'Housing & Rent',
+      type: CategoryType.expense,
+      iconKey: 'home',
+      colorValue: 0xFF2563EB,
+      sortOrder: 3,
+      isDefault: true,
+    ),
+    Category(
+      id: 'cat_utilities',
+      name: 'Utilities & Bills',
+      type: CategoryType.expense,
+      iconKey: 'bolt',
+      colorValue: 0xFFD97706,
+      sortOrder: 4,
       isDefault: true,
     ),
     Category(
@@ -60,6 +65,7 @@ class HiveCategoryRepository implements CategoryRepository {
       type: CategoryType.expense,
       iconKey: 'medical_services',
       colorValue: 0xFFDC2626,
+      sortOrder: 5,
       isDefault: true,
     ),
     Category(
@@ -68,6 +74,7 @@ class HiveCategoryRepository implements CategoryRepository {
       type: CategoryType.income,
       iconKey: 'payments',
       colorValue: 0xFF16A34A,
+      sortOrder: 0,
       isDefault: true,
     ),
     Category(
@@ -76,6 +83,7 @@ class HiveCategoryRepository implements CategoryRepository {
       type: CategoryType.income,
       iconKey: 'work',
       colorValue: 0xFF059669,
+      sortOrder: 1,
       isDefault: true,
     ),
     Category(
@@ -84,6 +92,7 @@ class HiveCategoryRepository implements CategoryRepository {
       type: CategoryType.income,
       iconKey: 'trending_up',
       colorValue: 0xFF0284C7,
+      sortOrder: 2,
       isDefault: true,
     ),
   ];
@@ -194,7 +203,11 @@ class HiveCategoryRepository implements CategoryRepository {
         .map((raw) => Category.fromJson(_deepCastMap(raw)))
         .where((c) => includeArchived || !c.isArchived)
         .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      ..sort((a, b) {
+        final byOrder = a.sortOrder.compareTo(b.sortOrder);
+        if (byOrder != 0) return byOrder;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
     return list;
   }
 

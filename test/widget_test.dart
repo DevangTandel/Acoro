@@ -17,7 +17,6 @@ import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/domain/repositories/category_repository.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/domain/entities/app_settings.dart';
-import 'package:ispend/features/settings/domain/entities/user_profile.dart';
 import 'package:ispend/features/settings/domain/repositories/settings_repository.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
@@ -74,7 +73,6 @@ void main() {
   ];
 
   setUpAll(() {
-    registerFallbackValue(UserProfile.defaults);
     registerFallbackValue(AppSettings.defaults);
   });
 
@@ -88,15 +86,11 @@ void main() {
     when(
       () => mockSettingsRepo.seedDefaultsIfNeeded(),
     ).thenAnswer((_) async => const Result.success(null));
-    when(
-      () => mockSettingsRepo.watchProfile(),
-    ).thenAnswer((_) => Stream.value(UserProfile.defaults));
+
     when(
       () => mockSettingsRepo.watchSettings(),
     ).thenAnswer((_) => Stream.value(AppSettings.defaults));
-    when(() => mockSettingsRepo.saveProfile(any())).thenAnswer(
-      (i) async => Result.success(i.positionalArguments.first as UserProfile),
-    );
+
     when(() => mockSettingsRepo.saveSettings(any())).thenAnswer(
       (i) async => Result.success(i.positionalArguments.first as AppSettings),
     );
