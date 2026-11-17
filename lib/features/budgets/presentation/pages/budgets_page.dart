@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/theme/app_theme.dart';
@@ -13,6 +14,7 @@ import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_state.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
 class BudgetsPage extends StatelessWidget {
@@ -116,6 +118,12 @@ class _BudgetsMasterPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context
+            .watch<SettingsCubit?>()
+            ?.state
+            .settings
+            .primaryCurrencyCode ??
+        CurrencyOption.fallbackCode;
     final selectedMonthDate = DateTime.utc(budgetState.year, budgetState.month, 24);
     final monthLabel = DateFormat('MMMM, yyyy').format(selectedMonthDate);
     final totalLimit = budgetState.totalMonthlyBudgetLimit;
@@ -170,7 +178,7 @@ class _BudgetsMasterPane extends StatelessWidget {
                         children: [
                           const TextSpan(text: 'You have Spend '),
                           TextSpan(
-                            text: totalSpent.format(),
+                            text: totalSpent.format(currencyCode: currencyCode),
                             style: TextStyle(color: financeColors.brandCoral),
                           ),
                           const TextSpan(text: '\nthis month.'),
@@ -350,7 +358,9 @@ class _BudgetsMasterPane extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      item.spentAmount.format(),
+                                      item.spentAmount.format(
+                                        currencyCode: currencyCode,
+                                      ),
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
@@ -371,7 +381,9 @@ class _BudgetsMasterPane extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      item.budget.limitAmount.format(),
+                                      item.budget.limitAmount.format(
+                                        currencyCode: currencyCode,
+                                      ),
                                       style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
@@ -561,10 +573,19 @@ class _BudgetFormDialogState extends State<_BudgetFormDialog> {
     super.dispose();
   }
 
+  String get _currencyCode {
+    return widget.existingBudget?.limitAmount.currencyCode ??
+        context.read<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
+        CurrencyOption.fallbackCode;
+  }
+
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final limit = Money.fromDecimalString(_limitController.text);
+    final limit = Money.fromDecimalString(
+      _limitController.text,
+      currencyCode: _currencyCode,
+    );
     final success = await context.read<BudgetCubit>().upsertBudget(
           categoryId: _selectedCategoryId,
           limitAmount: limit,
@@ -576,6 +597,9 @@ class _BudgetFormDialogState extends State<_BudgetFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final currencyCode = _currencyCode;
+    final currencySymbol = CurrencyOption.symbolFor(currencyCode);
+
     return AlertDialog(
       title: Text(
         widget.existingBudget != null
@@ -616,17 +640,20 @@ class _BudgetFormDialogState extends State<_BudgetFormDialog> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Monthly Spending Limit',
-                  prefixText: r'$ ',
-                  border: OutlineInputBorder(),
+                  prefixText: '$currencySymbol ',
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Enter a limit amount';
                   }
                   try {
-                    final parsed = Money.fromDecimalString(value);
+                    final parsed = Money.fromDecimalString(
+                      value,
+                      currencyCode: currencyCode,
+                    );
                     if (!parsed.isPositive) return 'Limit must be > 0';
                     return null;
                   } catch (_) {

@@ -29,12 +29,14 @@ abstract interface class DataExportService {
     required List<TransactionEntity> transactions,
     required List<Account> accounts,
     required List<Category> categories,
+    String? primaryCurrencyCode,
   });
 
   Future<Result<File>> exportPdfFile({
     required List<TransactionEntity> transactions,
     required List<Account> accounts,
     required List<Category> categories,
+    String? primaryCurrencyCode,
     Directory? overrideDirectory,
   });
 }
@@ -111,6 +113,7 @@ class DefaultDataExportService implements DataExportService {
     required List<TransactionEntity> transactions,
     required List<Account> accounts,
     required List<Category> categories,
+    String? primaryCurrencyCode,
   }) async {
     if (transactions.isEmpty) {
       return const Result.failure(
@@ -151,7 +154,7 @@ class DefaultDataExportService implements DataExportService {
                     dateFmt.format(tx.occurredAt.toLocal()),
                     tx.title,
                     tx.type.name,
-                    tx.amount.format(),
+                    tx.amount.format(currencyCode: primaryCurrencyCode),
                     accountsById[tx.accountId]?.name ?? '',
                     tx.categoryId == null
                         ? ''
@@ -175,12 +178,14 @@ class DefaultDataExportService implements DataExportService {
     required List<TransactionEntity> transactions,
     required List<Account> accounts,
     required List<Category> categories,
+    String? primaryCurrencyCode,
     Directory? overrideDirectory,
   }) async {
     final bytesResult = await buildPdfBytes(
       transactions: transactions,
       accounts: accounts,
       categories: categories,
+      primaryCurrencyCode: primaryCurrencyCode,
     );
     return bytesResult.fold(
       onSuccess: (bytes) async {

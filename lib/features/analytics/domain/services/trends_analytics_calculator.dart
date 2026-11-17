@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' hide Category;
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
@@ -147,15 +148,25 @@ abstract final class TrendsAnalyticsCalculator {
     required List<Category> categories,
     required List<BudgetProgress> budgetProgressList,
     DateTime? referenceDate,
+    String? primaryCurrencyCode,
   }) {
     final now = (referenceDate ?? DateTime.now()).toUtc();
     final categoriesById = {for (final c in categories) c.id: c};
+    final currency = primaryCurrencyCode ??
+        (transactions.isNotEmpty
+            ? transactions.first.amount.currencyCode
+            : CurrencyOption.fallbackCode);
+    Money money(int minorUnits) =>
+        Money(minorUnits: minorUnits, currencyCode: currency);
 
     // 1. Cash Flow Series (Weekly / Monthly / Yearly)
     final cashFlowSeries = switch (period) {
-      TrendTimePeriod.weekly => _buildWeeklySeries(transactions, now),
-      TrendTimePeriod.monthly => _buildMonthlySeries(transactions, now),
-      TrendTimePeriod.yearly => _buildYearlySeries(transactions, now),
+      TrendTimePeriod.weekly =>
+        _buildWeeklySeries(transactions, now, currency),
+      TrendTimePeriod.monthly =>
+        _buildMonthlySeries(transactions, now, currency),
+      TrendTimePeriod.yearly =>
+        _buildYearlySeries(transactions, now, currency),
     };
 
     // 2. Performance Monitor: This Month vs Last + Budget Utilization
@@ -187,12 +198,12 @@ abstract final class TrendsAnalyticsCalculator {
       }
     }
 
-    final currentMonthExpense = Money(minorUnits: currentMonthExpenseMinor);
-    final currentMonthIncome = Money(minorUnits: currentMonthIncomeMinor);
-    final prevMonthExpense = Money(minorUnits: prevMonthExpenseMinor);
+    final currentMonthExpense = money(currentMonthExpenseMinor);
+    final currentMonthIncome = money(currentMonthIncomeMinor);
+    final prevMonthExpense = money(prevMonthExpenseMinor);
     final currentMonthByCategory = {
       for (final e in currentMonthMinorByCategory.entries)
-        e.key: Money(minorUnits: e.value),
+        e.key: money(e.value),
     };
 
     var momDeltaPercent = 12.4;
@@ -251,7 +262,7 @@ abstract final class TrendsAnalyticsCalculator {
       );
     }
 
-    final topCategoriesTotal = Money(minorUnits: top3SumMinor);
+    final topCategoriesTotal = money(top3SumMinor);
     final compactLabel = formatCompactCurrency(topCategoriesTotal);
 
     // 4. AI Coach Variance Insight
@@ -316,27 +327,28 @@ abstract final class TrendsAnalyticsCalculator {
       topCategoriesTotal: topCategoriesTotal,
       topCategoriesCompactLabel: compactLabel,
       topCategories: topCategories,
-      projectedAnnualExtraSavings: Money(minorUnits: projectedAnnualMinor),
-      nextMonthTargetSavings: Money(minorUnits: nextMonthTargetMinor),
+      projectedAnnualExtraSavings: money(projectedAnnualMinor),
+      nextMonthTargetSavings: money(nextMonthTargetMinor),
       confidenceScorePercent: confidenceScore,
       trendIndicators: trendIndicators,
     );
   }
 
-  /// Formats a [Money] amount into compact notation such as `$4.2k` or `$850`.
+  /// Formats a [Money] amount into compact notation such as `₹4.2k` or `$850`.
   static String formatCompactCurrency(Money amount) {
     final major = amount.majorAmount.abs();
     final sign = amount.isNegative ? '-' : '';
+    final symbol = CurrencyOption.symbolFor(amount.currencyCode);
     if (major >= 1000) {
-      final inK = major / 1000.0;
-      return '$sign\$${inK.toStringAsFixed(1)}k';
+      return '$sign$symbol${(major / 1000.0).toStringAsFixed(1)}k';
     }
-    return '$sign\$${major.toStringAsFixed(0)}';
+    return '$sign$symbol${major.toStringAsFixed(0)}';
   }
 
   static List<CashFlowBucketPoint> _buildWeeklySeries(
     List<TransactionEntity> transactions,
     DateTime now,
+    String currencyCode,
   ) {
     final monday = DateTime.utc(now.year, now.month, now.day)
         .subtract(Duration(days: now.weekday - 1));
@@ -364,8 +376,8 @@ abstract final class TrendsAnalyticsCalculator {
       for (var i = 0; i < 7; i++)
         CashFlowBucketPoint(
           label: _weekDayLabels[i],
-          income: Money(minorUnits: incomes[i]),
-          expense: Money(minorUnits: expenses[i]),
+          income: Money(minorUnits: incomes[i], currencyCode: currencyCode),
+          expense: Money(minorUnits: expenses[i], currencyCode: currencyCode),
         ),
     ];
   }
@@ -373,6 +385,7 @@ abstract final class TrendsAnalyticsCalculator {
   static List<CashFlowBucketPoint> _buildMonthlySeries(
     List<TransactionEntity> transactions,
     DateTime now,
+    String currencyCode,
   ) {
     final points = <CashFlowBucketPoint>[];
     for (var offset = 5; offset >= 0; offset--) {
@@ -389,8 +402,8 @@ abstract final class TrendsAnalyticsCalculator {
       points.add(
         CashFlowBucketPoint(
           label: _monthShortLabels[mDate.month - 1],
-          income: Money(minorUnits: inc),
-          expense: Money(minorUnits: exp),
+          income: Money(minorUnits: inc, currencyCode: currencyCode),
+          expense: Money(minorUnits: exp, currencyCode: currencyCode),
         ),
       );
     }
@@ -400,6 +413,7 @@ abstract final class TrendsAnalyticsCalculator {
   static List<CashFlowBucketPoint> _buildYearlySeries(
     List<TransactionEntity> transactions,
     DateTime now,
+    String currencyCode,
   ) {
     final points = <CashFlowBucketPoint>[];
     for (var offset = 4; offset >= 0; offset--) {
@@ -415,8 +429,8 @@ abstract final class TrendsAnalyticsCalculator {
       points.add(
         CashFlowBucketPoint(
           label: '$targetYear',
-          income: Money(minorUnits: inc),
-          expense: Money(minorUnits: exp),
+          income: Money(minorUnits: inc, currencyCode: currencyCode),
+          expense: Money(minorUnits: exp, currencyCode: currencyCode),
         ),
       );
     }

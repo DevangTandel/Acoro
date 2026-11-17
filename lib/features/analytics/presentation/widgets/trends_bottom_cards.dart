@@ -6,6 +6,7 @@ import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/section_header.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/analytics/domain/services/trends_analytics_calculator.dart';
+import 'package:ispend/features/settings/presentation/settings_currency.dart';
 
 /// `TOP SPENDING CATEGORIES` card with left Donut `PieChart` (centered `Total $4.2k`)
 /// and right ranked category breakdown (`● Housing 45%`, `● Grocery 30%`, `● Travel 25%`).
@@ -172,6 +173,7 @@ class AiProjectedSavingPlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
 
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -221,7 +223,9 @@ class AiProjectedSavingPlanCard extends StatelessWidget {
                       'Based on your current trajectory, you are on track to save ',
                 ),
                 TextSpan(
-                  text: summary.projectedAnnualExtraSavings.format(),
+                  text: summary.projectedAnnualExtraSavings.format(
+                    currencyCode: currencyCode,
+                  ),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: financeColors.income,
@@ -259,7 +263,9 @@ class AiProjectedSavingPlanCard extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          summary.nextMonthTargetSavings.format(),
+                          summary.nextMonthTargetSavings.format(
+                            currencyCode: currencyCode,
+                          ),
                           style: AppTheme.dataMonoStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -372,6 +378,7 @@ class _TrendIndicatorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final tx = entry.transaction;
     final isIncome = tx.type.isIncome;
     final isExpense = tx.type.isExpense;
@@ -437,7 +444,7 @@ class _TrendIndicatorRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '$prefix${tx.amount.format()}',
+                '$prefix${tx.amount.format(currencyCode: currencyCode)}',
                 overflow: TextOverflow.ellipsis,
                 style: AppTheme.dataMonoStyle(
                   fontSize: 13,

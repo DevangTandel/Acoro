@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_filter.dart';
@@ -36,7 +37,7 @@ abstract class TransactionState with _$TransactionState {
 
   String get primaryCurrencyCode => allTransactions.isNotEmpty
       ? allTransactions.first.amount.currencyCode
-      : 'USD';
+      : CurrencyOption.fallbackCode;
 
   Money get filteredTotalIncome {
     var minorSum = 0;

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' hide Category;
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
@@ -94,7 +95,9 @@ abstract final class DashboardMetricsCalculator {
 
     // 1. Current Liquid Balance (Cash + Bank Accounts) & Total Net Worth
     final primaryCurrency = primaryCurrencyCode ??
-        (accounts.isNotEmpty ? accounts.first.balance.currencyCode : 'USD');
+        (accounts.isNotEmpty
+            ? accounts.first.balance.currencyCode
+            : CurrencyOption.fallbackCode);
     var liquidMinor = 0;
     var netWorthMinor = 0;
     var investmentMinor = 0;
@@ -237,6 +240,7 @@ abstract final class DashboardMetricsCalculator {
       savingsRatePercent: savingsRatePercent,
       monthlyIncome: monthlyIncome,
       monthlyExpenses: monthlyExpenses,
+      currencyCode: primaryCurrency,
     );
 
     final largestCatName = largestExpenseTx != null
@@ -299,6 +303,7 @@ abstract final class DashboardMetricsCalculator {
     required double savingsRatePercent,
     required Money monthlyIncome,
     required Money monthlyExpenses,
+    required String currencyCode,
   }) {
     for (final item in budgetProgressList) {
       final catName =
@@ -308,13 +313,13 @@ abstract final class DashboardMetricsCalculator {
             ((1.0 - item.utilizationRatio) * 100).round().clamp(0, 100);
         return (
           'You\'ve spent $pctLess% less on $catName.',
-          'On track to save ${item.remainingAmount.format()} extra.',
+          'On track to save ${item.remainingAmount.format(currencyCode: currencyCode)} extra.',
         );
       }
       if (item.alertLevel.isExceeded) {
         final overage = item.spentAmount - item.budget.limitAmount;
         return (
-          '$catName is over budget by ${overage.format()}.',
+          '$catName is over budget by ${overage.format(currencyCode: currencyCode)}.',
           'Consider pausing non-essential spend this week.',
         );
       }
@@ -324,7 +329,7 @@ abstract final class DashboardMetricsCalculator {
       final saved = monthlyIncome - monthlyExpenses;
       return (
         'Your savings rate is ${savingsRatePercent.toStringAsFixed(1)}%.',
-        'On track to save ${saved.format()} this month.',
+        'On track to save ${saved.format(currencyCode: currencyCode)} this month.',
       );
     }
 

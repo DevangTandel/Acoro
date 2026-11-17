@@ -156,10 +156,13 @@ class _SettingsPageState extends State<SettingsPage> {
     final accounts = context.read<AccountBloc>().state.accounts;
     final categories = context.read<CategoryCubit>().state.categories;
     final txs = context.read<TransactionBloc>().state.allTransactions;
+    final currencyCode =
+        context.read<SettingsCubit>().state.settings.primaryCurrencyCode;
     final result = await _export.exportPdfFile(
       transactions: txs,
       accounts: accounts,
       categories: categories,
+      primaryCurrencyCode: currencyCode,
     );
     await result.fold(
       onSuccess: (file) async {

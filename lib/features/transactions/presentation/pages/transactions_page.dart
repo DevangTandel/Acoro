@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/responsive/adaptive_window_info.dart';
@@ -17,6 +18,8 @@ import 'package:ispend/features/accounts/presentation/bloc/account_state.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_state.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_filter.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
@@ -231,6 +234,14 @@ class _TransactionsMasterPane extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final transactions = txState.filteredTransactions;
+    final currencyCode = context
+            .watch<SettingsCubit?>()
+            ?.state
+            .settings
+            .primaryCurrencyCode ??
+        (txState.allTransactions.isNotEmpty
+            ? txState.primaryCurrencyCode
+            : CurrencyOption.fallbackCode);
     final categoriesById = {
       for (final c in categoryState.categories) c.id: c,
     };
@@ -253,7 +264,9 @@ class _TransactionsMasterPane extends StatelessWidget {
             Expanded(
               child: _ColoredSummaryBankCard(
                 title: 'Total Salary',
-                amount: txState.filteredTotalIncome.format(),
+                amount: txState.filteredTotalIncome.format(
+                  currencyCode: currencyCode,
+                ),
                 color: financeColors.brandPurple,
                 accountLabel:
                     accountState.selectedAccount?.name ?? 'Bank Account',
@@ -263,7 +276,9 @@ class _TransactionsMasterPane extends StatelessWidget {
             Expanded(
               child: _ColoredSummaryBankCard(
                 title: 'Total Expense',
-                amount: txState.filteredTotalExpense.format(),
+                amount: txState.filteredTotalExpense.format(
+                  currencyCode: currencyCode,
+                ),
                 color: financeColors.brandCoral,
                 accountLabel:
                     accountState.selectedAccount?.name ?? 'Bank Account',
@@ -356,7 +371,7 @@ class _TransactionsMasterPane extends StatelessWidget {
               month: entry.key,
               net: _monthNet(
                 entry.value,
-                currencyCode: txState.primaryCurrencyCode,
+                currencyCode: currencyCode,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -490,12 +505,13 @@ class _MonthSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final label = DateFormat('MMMM yyyy').format(month).toUpperCase();
     final signed = net.isNegative
-        ? '-${net.abs().format()}'
+        ? '-${net.abs().format(currencyCode: currencyCode)}'
         : net.isPositive
-            ? '+${net.format()}'
-            : net.format();
+            ? '+${net.format(currencyCode: currencyCode)}'
+            : net.format(currencyCode: currencyCode);
 
     return Row(
       children: [
@@ -542,15 +558,19 @@ class _HistoryTransactionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final textTheme = Theme.of(context).textTheme;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final amountColor = switch (transaction.type) {
       TransactionType.expense => financeColors.expense,
       TransactionType.income => financeColors.income,
       TransactionType.transfer => financeColors.onSurface,
     };
     final amountText = switch (transaction.type) {
-      TransactionType.expense => '-${transaction.amount.format()}',
-      TransactionType.income => '+${transaction.amount.format()}',
-      TransactionType.transfer => transaction.amount.format(),
+      TransactionType.expense =>
+        '-${transaction.amount.format(currencyCode: currencyCode)}',
+      TransactionType.income =>
+        '+${transaction.amount.format(currencyCode: currencyCode)}',
+      TransactionType.transfer =>
+        transaction.amount.format(currencyCode: currencyCode),
     };
     final dateLabel = DateFormat('MMM d').format(transaction.occurredAt.toLocal());
     final subtitle = transaction.type.isTransfer
@@ -794,6 +814,7 @@ class _TransactionDetailInspectorPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final tx = selectedTransaction;
 
     if (tx == null) {
@@ -853,7 +874,7 @@ class _TransactionDetailInspectorPane extends StatelessWidget {
             ),
             const Divider(height: 24),
             Text(
-              tx.amount.format(),
+              tx.amount.format(currencyCode: currencyCode),
               style: textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),

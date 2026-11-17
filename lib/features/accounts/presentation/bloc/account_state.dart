@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 
@@ -27,9 +28,10 @@ abstract class AccountState with _$AccountState {
     return accounts.first;
   }
 
-  /// Primary currency code derived from the first account (defaults to 'USD').
-  String get primaryCurrencyCode =>
-      accounts.isNotEmpty ? accounts.first.balance.currencyCode : 'USD';
+  /// Primary currency derived from the first account (settings fallback elsewhere).
+  String get primaryCurrencyCode => accounts.isNotEmpty
+      ? accounts.first.balance.currencyCode
+      : CurrencyOption.fallbackCode;
 
   /// Accounts grouped under the "Assets" section.
   List<Account> get assetAccounts =>

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
@@ -52,7 +53,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     final acc = widget.account;
     _nameController = TextEditingController(text: acc.name);
     _balanceController = TextEditingController(
-      text: acc.balance.majorAmount.toStringAsFixed(2),
+      text: acc.balance.toDecimalString(),
     );
     _selectedType = _selectableTypes.contains(acc.type)
         ? acc.type
@@ -67,16 +68,20 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     super.dispose();
   }
 
+  String get _currencyCode => widget.account.balance.currencyCode;
+
+  String get _currencySymbol => CurrencyOption.symbolFor(_currencyCode);
+
   void _handleSave() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final rawBalance = _balanceController.text
         .trim()
-        .replaceAll(r'$', '')
+        .replaceAll(_currencySymbol, '')
         .replaceAll(',', '');
     final parsedBalance = Money.fromDecimalString(
       rawBalance.isEmpty ? '0.00' : rawBalance,
-      currencyCode: widget.account.balance.currencyCode,
+      currencyCode: _currencyCode,
     );
 
     final updated = widget.account.copyWith(
@@ -331,10 +336,10 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                                   decimal: true,
                                   signed: true,
                                 ),
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   border: InputBorder.none,
                                   isDense: true,
-                                  prefixText: r'$',
+                                  prefixText: _currencySymbol,
                                 ),
                                 validator: (value) {
                                   if (value == null || value.trim().isEmpty) {
@@ -342,9 +347,10 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                                   }
                                   try {
                                     Money.fromDecimalString(
-                                      value.replaceAll(r'$', ''),
-                                      currencyCode:
-                                          widget.account.balance.currencyCode,
+                                      value
+                                          .replaceAll(_currencySymbol, '')
+                                          .replaceAll(',', ''),
+                                      currencyCode: _currencyCode,
                                     );
                                     return null;
                                   } catch (_) {

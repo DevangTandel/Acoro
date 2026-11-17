@@ -15,6 +15,7 @@ import 'package:ispend/features/accounts/presentation/widgets/account_form_dialo
 import 'package:ispend/features/accounts/presentation/widgets/account_list_components.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/widgets/categories_management_sheet.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
 class AccountsPage extends StatefulWidget {
@@ -177,10 +178,19 @@ class _AccountsMasterPane extends StatelessWidget {
         state.liabilityAccounts.where(_matchesSearch).toList();
 
     final netWorth = state.totalNetWorth;
+    final primaryCurrency = context
+            .watch<SettingsCubit?>()
+            ?.state
+            .settings
+            .primaryCurrencyCode ??
+        state.primaryCurrencyCode;
     final monthlyDelta =
         (monthlyNetCashflow != null && !monthlyNetCashflow!.isZero)
             ? monthlyNetCashflow!
-            : Money.fromDecimalString('2450.00');
+            : Money.fromDecimalString(
+                '2450.00',
+                currencyCode: primaryCurrency,
+              );
 
     final priorNetWorthMajor =
         (netWorth.majorAmount - monthlyDelta.majorAmount).abs();

@@ -4,6 +4,7 @@ import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
+import 'package:ispend/features/settings/presentation/settings_currency.dart';
 
 /// Top hero header matching the Accounts reference design:
 /// Uppercase `TOTAL NET WORTH`, large bold tabular amount (`$124,500.00`),
@@ -25,7 +26,9 @@ class NetWorthHeroHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final effectiveChange = monthlyChangeAmount ?? Money.zero();
+    final currencyCode = context.watchPrimaryCurrencyCode();
+    final effectiveChange = monthlyChangeAmount ??
+        Money.zero(currencyCode: currencyCode);
     final isNegativeChange = effectiveChange.isNegative;
     final changeSign = isNegativeChange ? '' : '+';
     final changeColor =
@@ -33,7 +36,7 @@ class NetWorthHeroHeader extends StatelessWidget {
 
     final pctStr = monthlyChangePercent.abs().toStringAsFixed(1);
     final subtitleText =
-        '$changeSign${effectiveChange.format()} ($pctStr%) this month';
+        '$changeSign${effectiveChange.format(currencyCode: currencyCode)} ($pctStr%) this month';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -50,7 +53,7 @@ class NetWorthHeroHeader extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            totalNetWorth.format(),
+            totalNetWorth.format(currencyCode: currencyCode),
             key: balanceKey,
             style: AppTheme.dataMonoStyle(
               fontSize: 34,
@@ -111,6 +114,7 @@ class AccountGroupSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,7 +135,7 @@ class AccountGroupSection extends StatelessWidget {
               ),
             ),
             Text(
-              groupTotal.format(),
+              groupTotal.format(currencyCode: currencyCode),
               style: AppTheme.dataMonoStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -174,6 +178,7 @@ class AccountItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final utilization = account.creditUtilizationRatio;
 
     return SurfaceCard(
@@ -232,7 +237,7 @@ class AccountItemCard extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                account.balance.format(),
+                account.balance.format(currencyCode: currencyCode),
                 style: AppTheme.dataMonoStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -256,7 +261,7 @@ class AccountItemCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Available Credit: ${account.availableCredit!.format()} '
+              'Available Credit: ${account.availableCredit!.format(currencyCode: currencyCode)} '
               '(${(utilization * 100).toStringAsFixed(0)}% used)',
               style: TextStyle(
                 fontSize: 11,

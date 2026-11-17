@@ -6,6 +6,7 @@ import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/services/account_detail_calculator.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
+import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
 /// Card 1: Hero Account Balance Card (`AccountDetailHeaderCard`)
@@ -24,6 +25,7 @@ class AccountDetailHeaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
 
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -82,7 +84,7 @@ class AccountDetailHeaderCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              summary.account.balance.format(),
+              summary.account.balance.format(currencyCode: currencyCode),
               key: const Key('account_detail_current_balance_text'),
               style: AppTheme.dataMonoStyle(
                 fontSize: 32,
@@ -101,7 +103,7 @@ class AccountDetailHeaderCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            summary.availableBalance.format(),
+            summary.availableBalance.format(currencyCode: currencyCode),
             key: const Key('account_detail_available_balance_text'),
             style: AppTheme.dataMonoStyle(
               fontSize: 18,
@@ -224,6 +226,7 @@ class AccountMonthlySummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final net = summary.thisMonthNetChange;
     final netPrefix = net.isNegative ? '' : '+';
 
@@ -259,7 +262,7 @@ class AccountMonthlySummaryCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '+${summary.thisMonthMoneyIn.format()}',
+                '+${summary.thisMonthMoneyIn.format(currencyCode: currencyCode)}',
                 style: AppTheme.dataMonoStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -287,7 +290,7 @@ class AccountMonthlySummaryCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '-${summary.thisMonthMoneyOut.format()}',
+                '-${summary.thisMonthMoneyOut.format(currencyCode: currencyCode)}',
                 style: AppTheme.dataMonoStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -309,7 +312,7 @@ class AccountMonthlySummaryCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '$netPrefix${net.format()}',
+                '$netPrefix${net.format(currencyCode: currencyCode)}',
                 style: AppTheme.dataMonoStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -564,6 +567,7 @@ class _AccountActivityRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final deltaMinor =
         AccountDetailCalculator.signedDeltaMinorForAccount(tx, accountId);
     final isInflow = deltaMinor > 0;
@@ -620,7 +624,7 @@ class _AccountActivityRow extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              '$prefix${tx.amount.format()}',
+              '$prefix${tx.amount.format(currencyCode: currencyCode)}',
               overflow: TextOverflow.ellipsis,
               style: AppTheme.dataMonoStyle(
                 fontSize: 14,

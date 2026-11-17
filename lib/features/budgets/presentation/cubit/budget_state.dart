@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
@@ -46,8 +47,9 @@ abstract class BudgetState with _$BudgetState {
   }
 
   Money get totalMonthlyBudgetLimit {
-    final currency =
-        budgets.isNotEmpty ? budgets.first.limitAmount.currencyCode : 'USD';
+    final currency = budgets.isNotEmpty
+        ? budgets.first.limitAmount.currencyCode
+        : CurrencyOption.fallbackCode;
     var minorSum = 0;
     for (final b in budgets) {
       minorSum += b.limitAmount.minorUnits;
@@ -56,8 +58,9 @@ abstract class BudgetState with _$BudgetState {
   }
 
   Money computeTotalBudgetedSpent(List<TransactionEntity> allTransactions) {
-    final currency =
-        budgets.isNotEmpty ? budgets.first.limitAmount.currencyCode : 'USD';
+    final currency = budgets.isNotEmpty
+        ? budgets.first.limitAmount.currencyCode
+        : CurrencyOption.fallbackCode;
     var minorSum = 0;
     for (final progress in computeProgress(allTransactions)) {
       minorSum += progress.spentAmount.minorUnits;

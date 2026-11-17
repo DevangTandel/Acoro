@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// Supported ISO currency options shown in account forms and Settings.
 class CurrencyOption {
   const CurrencyOption({
@@ -7,6 +9,8 @@ class CurrencyOption {
 
   final String code;
   final String displayLabel;
+
+  static const String fallbackCode = 'USD';
 
   static const List<CurrencyOption> supported = [
     CurrencyOption(code: 'USD', displayLabel: r'USD ($)'),
@@ -22,5 +26,10 @@ class CurrencyOption {
       if (opt.code == code) return opt;
     }
     return null;
+  }
+
+  /// Symbol for [code], e.g. `₹` for `INR`.
+  static String symbolFor(String code) {
+    return NumberFormat.simpleCurrency(name: code).currencySymbol;
   }
 }

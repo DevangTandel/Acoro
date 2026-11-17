@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
@@ -14,6 +15,7 @@ import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/domain/services/category_usage_stats.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/widgets/category_name_dialog.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/services/transaction_ai_insight.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
@@ -165,6 +167,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     return null;
   }
 
+  String get _primaryCurrencyCode =>
+      context.read<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
+      CurrencyOption.fallbackCode;
+
+  String get _amountCurrencyCode =>
+      _selectedAccount?.balance.currencyCode ?? _primaryCurrencyCode;
+
   Account? get _selectedAccount =>
       widget.accounts.where((a) => a.id == _selectedAccountId).firstOrNull;
 
@@ -277,7 +286,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 ),
               ),
               title: Text(acc.name),
-              subtitle: Text(acc.balance.format()),
+              subtitle: Text(
+                acc.balance.format(currencyCode: _primaryCurrencyCode),
+              ),
               trailing:
                   (!destination && acc.id == _selectedAccountId) ||
                       (destination && acc.id == _selectedDestinationAccountId)
@@ -336,7 +347,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       }
     }
 
-    final accountCurrency = _selectedAccount?.balance.currencyCode ?? 'USD';
+    final accountCurrency =
+        _selectedAccount?.balance.currencyCode ?? _primaryCurrencyCode;
     final amount = Money.fromDecimalString(
       _amountController.text,
       currencyCode: accountCurrency,
@@ -424,16 +436,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     // Rebuild when categories change (e.g. created from the picker).
     context.watch<CategoryCubit?>();
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencySymbol = NumberFormat.simpleCurrency(
-      name: _selectedAccount?.balance.currencyCode ?? 'USD',
-    ).currencySymbol;
+    final currencySymbol = CurrencyOption.symbolFor(_amountCurrencyCode);
 
     String? insight;
     if (_isEditing) {
       try {
         final liveAmount = Money.fromDecimalString(
           _amountController.text.trim().isEmpty ? '0' : _amountController.text,
-          currencyCode: _selectedAccount?.balance.currencyCode ?? 'USD',
+          currencyCode: _amountCurrencyCode,
         );
         insight = TransactionAiInsight.forTransaction(
           transaction: widget.existingTransaction!.copyWith(
@@ -567,7 +577,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                 return 'Enter an amount';
                               }
                               try {
-                                final parsed = Money.fromDecimalString(value);
+                                final parsed = Money.fromDecimalString(
+                                  value,
+                                  currencyCode: _amountCurrencyCode,
+                                );
                                 if (!parsed.isPositive) {
                                   return 'Amount must be > 0';
                                 }

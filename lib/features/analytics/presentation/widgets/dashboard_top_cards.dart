@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/analytics/domain/services/dashboard_metrics_calculator.dart';
+import 'package:ispend/features/settings/presentation/settings_currency.dart';
 
 /// Reusable metric tile used inside the 2x2 grid of [HeroBalanceOverviewCard]
 /// (`INCOME`, `EXPENSES`, `SAVINGS RATE`, `NET WORTH`).
@@ -93,6 +94,7 @@ class HeroBalanceOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final incomePrefix = metrics.monthlyIncome.isPositive ? '+' : '';
     final expensePrefix = metrics.monthlyExpenses.isPositive ? '-' : '';
 
@@ -120,7 +122,9 @@ class HeroBalanceOverviewCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        metrics.currentBalance.format(),
+                        metrics.currentBalance.format(
+                          currencyCode: currencyCode,
+                        ),
                         key: balanceKey,
                         style: AppTheme.dataMonoStyle(
                           fontSize: 34,
@@ -145,7 +149,8 @@ class HeroBalanceOverviewCard extends StatelessWidget {
               Expanded(
                 child: MetricStatTile(
                   label: 'INCOME',
-                  value: '$incomePrefix${metrics.monthlyIncome.format()}',
+                  value:
+                      '$incomePrefix${metrics.monthlyIncome.format(currencyCode: currencyCode)}',
                   icon: Icons.arrow_downward_rounded,
                   iconColor: financeColors.income,
                   iconBackgroundColor: financeColors.income.withValues(
@@ -158,7 +163,8 @@ class HeroBalanceOverviewCard extends StatelessWidget {
               Expanded(
                 child: MetricStatTile(
                   label: 'EXPENSES',
-                  value: '$expensePrefix${metrics.monthlyExpenses.format()}',
+                  value:
+                      '$expensePrefix${metrics.monthlyExpenses.format(currencyCode: currencyCode)}',
                   icon: Icons.arrow_upward_rounded,
                   iconColor: financeColors.expense,
                   iconBackgroundColor: financeColors.expense.withValues(
@@ -187,7 +193,7 @@ class HeroBalanceOverviewCard extends StatelessWidget {
               Expanded(
                 child: MetricStatTile(
                   label: 'NET WORTH',
-                  value: metrics.netWorth.format(),
+                  value: metrics.netWorth.format(currencyCode: currencyCode),
                   icon: Icons.account_balance_outlined,
                   iconColor: const Color(0xFF1D4ED8),
                   iconBackgroundColor: const Color(
@@ -329,11 +335,12 @@ class TodayCashflowBanner extends StatelessWidget {
 
   factory TodayCashflowBanner.fromMetrics({
     required DashboardSummaryMetrics metrics,
+    String? currencyCode,
     Key? key,
   }) {
     final formatted = metrics.todayNetCashflow.isPositive
-        ? '+${metrics.todayNetCashflow.format()}'
-        : metrics.todayNetCashflow.format();
+        ? '+${metrics.todayNetCashflow.format(currencyCode: currencyCode)}'
+        : metrics.todayNetCashflow.format(currencyCode: currencyCode);
     return TodayCashflowBanner(
       key: key,
       todayNetCashflow: formatted,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/section_header.dart';
@@ -6,6 +8,7 @@ import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/analytics/domain/services/dashboard_metrics_calculator.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 
 /// Reusable bill/reminder card row used inside [PlanningAndBillsSection].
 class BillReminderTile extends StatelessWidget {
@@ -21,6 +24,12 @@ class BillReminderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context
+            .watch<SettingsCubit?>()
+            ?.state
+            .settings
+            .primaryCurrencyCode ??
+        CurrencyOption.fallbackCode;
     final accentColor =
         item.isUrgent ? financeColors.expense : financeColors.onSurfaceVariant;
 
@@ -63,7 +72,7 @@ class BillReminderTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  item.amount.format(),
+                  item.amount.format(currencyCode: currencyCode),
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.dataMonoStyle(
                     fontSize: 14,
@@ -301,6 +310,12 @@ class _BudgetProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context
+            .watch<SettingsCubit?>()
+            ?.state
+            .settings
+            .primaryCurrencyCode ??
+        CurrencyOption.fallbackCode;
     final isOver = item.alertLevel.isExceeded;
     final barColor = isOver
         ? financeColors.expense
@@ -309,7 +324,8 @@ class _BudgetProgressRow extends StatelessWidget {
             : financeColors.income;
 
     final overageAmount = isOver
-        ? (item.spentAmount - item.budget.limitAmount).format()
+        ? (item.spentAmount - item.budget.limitAmount)
+            .format(currencyCode: currencyCode)
         : null;
 
     return Column(
@@ -330,7 +346,8 @@ class _BudgetProgressRow extends StatelessWidget {
               ),
             ),
             Text(
-              '${item.spentAmount.format()} / ${item.budget.limitAmount.format()}',
+              '${item.spentAmount.format(currencyCode: currencyCode)} / '
+              '${item.budget.limitAmount.format(currencyCode: currencyCode)}',
               style: AppTheme.dataMonoStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -414,6 +431,12 @@ class GoalsAndWealthCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context
+            .watch<SettingsCubit?>()
+            ?.state
+            .settings
+            .primaryCurrencyCode ??
+        CurrencyOption.fallbackCode;
     final ratio = metrics.emergencyFundRatio;
     final pctReached = (ratio * 100).round();
 
@@ -446,7 +469,7 @@ class GoalsAndWealthCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      metrics.investmentValue.format(),
+                      metrics.investmentValue.format(currencyCode: currencyCode),
                       style: AppTheme.dataMonoStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -486,7 +509,8 @@ class GoalsAndWealthCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '${metrics.emergencyFundSaved.format()} / ${metrics.emergencyFundTarget.format()}',
+                '${metrics.emergencyFundSaved.format(currencyCode: currencyCode)} / '
+                '${metrics.emergencyFundTarget.format(currencyCode: currencyCode)}',
                 style: AppTheme.dataMonoStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,

@@ -16,6 +16,7 @@ import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
@@ -35,12 +36,13 @@ class DashboardPage extends StatelessWidget {
     );
     final categoriesById = {for (final c in categoryState.categories) c.id: c};
 
+    final primaryCurrencyCode = settingsState?.settings.primaryCurrencyCode;
     final metrics = DashboardMetricsCalculator.compute(
       accounts: accountState.accounts,
       transactions: txState.allTransactions,
       categories: categoryState.categories,
       budgetProgressList: budgetProgressList,
-      primaryCurrencyCode: settingsState?.settings.primaryCurrencyCode,
+      primaryCurrencyCode: primaryCurrencyCode,
     );
 
     final windowInfo = AdaptiveWindowInfo.of(context);
@@ -63,6 +65,7 @@ class DashboardPage extends StatelessWidget {
                   metrics: metrics,
                   budgetProgressList: budgetProgressList,
                   categoriesById: categoriesById,
+                  primaryCurrencyCode: primaryCurrencyCode,
                 ),
               )
             : _DashboardSingleColumnView(
@@ -70,6 +73,7 @@ class DashboardPage extends StatelessWidget {
                 budgetProgressList: budgetProgressList,
                 categoriesById: categoriesById,
                 recentTransactions: txState.allTransactions,
+                primaryCurrencyCode: primaryCurrencyCode,
               ),
       ),
     );
@@ -82,12 +86,14 @@ class _DashboardSingleColumnView extends StatelessWidget {
     required this.budgetProgressList,
     required this.categoriesById,
     required this.recentTransactions,
+    this.primaryCurrencyCode,
   });
 
   final DashboardSummaryMetrics metrics;
   final List<BudgetProgress> budgetProgressList;
   final Map<String, Category> categoriesById;
   final List<TransactionEntity> recentTransactions;
+  final String? primaryCurrencyCode;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +111,10 @@ class _DashboardSingleColumnView extends StatelessWidget {
           onViewInsightsTap: () => context.go(AppRoutes.budgets),
         ),
         const SizedBox(height: AppSpacing.md),*/
-        TodayCashflowBanner.fromMetrics(metrics: metrics),
+        TodayCashflowBanner.fromMetrics(
+          metrics: metrics,
+          currencyCode: primaryCurrencyCode,
+        ),
         const SizedBox(height: AppSpacing.lg),
         PlanningAndBillsSection(
           plannedBills: metrics.plannedBills,
@@ -117,12 +126,15 @@ class _DashboardSingleColumnView extends StatelessWidget {
           categoriesById: categoriesById,
           spendingTrendBars: metrics.spendingTrendBars,
           largestExpenseTitle: metrics.largestExpenseTitle,
-          largestExpenseFormatted: metrics.largestExpenseAmount?.format(),
+          largestExpenseFormatted: metrics.largestExpenseAmount?.format(
+            currencyCode: primaryCurrencyCode,
+          ),
           onEditBudgetsTap: () => context.go(AppRoutes.budgets),
         ),
         const SizedBox(height: AppSpacing.lg),
+        /*
         GoalsAndWealthCard(metrics: metrics),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.lg),*/
         RecentTransactionsCard(
           transactions: recentTransactions,
           categoriesById: categoriesById,
@@ -159,7 +171,10 @@ class _DashboardPrimaryPane extends StatelessWidget {
           onViewInsightsTap: () => context.go(AppRoutes.budgets),
         ),
         const SizedBox(height: AppSpacing.md),
-        TodayCashflowBanner.fromMetrics(metrics: metrics),
+        TodayCashflowBanner.fromMetrics(
+          metrics: metrics,
+          currencyCode: context.watchPrimaryCurrencyCode(),
+        ),
         const SizedBox(height: AppSpacing.lg),
         RecentTransactionsCard(
           transactions: recentTransactions,
@@ -176,11 +191,13 @@ class _DashboardSecondaryPane extends StatelessWidget {
     required this.metrics,
     required this.budgetProgressList,
     required this.categoriesById,
+    this.primaryCurrencyCode,
   });
 
   final DashboardSummaryMetrics metrics;
   final List<BudgetProgress> budgetProgressList;
   final Map<String, Category> categoriesById;
+  final String? primaryCurrencyCode;
 
   @override
   Widget build(BuildContext context) {
@@ -196,11 +213,15 @@ class _DashboardSecondaryPane extends StatelessWidget {
           categoriesById: categoriesById,
           spendingTrendBars: metrics.spendingTrendBars,
           largestExpenseTitle: metrics.largestExpenseTitle,
-          largestExpenseFormatted: metrics.largestExpenseAmount?.format(),
+          largestExpenseFormatted: metrics.largestExpenseAmount?.format(
+            currencyCode: primaryCurrencyCode,
+          ),
           onEditBudgetsTap: () => context.go(AppRoutes.budgets),
         ),
+        /* Till the goals and wealth card is implemented, we will not show it
         const SizedBox(height: AppSpacing.lg),
         GoalsAndWealthCard(metrics: metrics),
+        */
       ],
     );
   }

@@ -4,6 +4,7 @@ import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/section_header.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/analytics/domain/services/trends_analytics_calculator.dart';
+import 'package:ispend/features/settings/presentation/settings_currency.dart';
 
 /// 3-option pill switcher (`Weekly` | `Monthly` | `Yearly`) inside a tonal track.
 class TrendPeriodSelector extends StatelessWidget {
@@ -322,7 +323,9 @@ class PerformanceMonitorCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  summary.thisMonthTotalSpend.format(),
+                  summary.thisMonthTotalSpend.format(
+                    currencyCode: context.watchPrimaryCurrencyCode(),
+                  ),
                   style: AppTheme.dataMonoStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,

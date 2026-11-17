@@ -11,6 +11,7 @@ import 'package:ispend/features/analytics/presentation/widgets/trends_bottom_car
 import 'package:ispend/features/analytics/presentation/widgets/trends_top_cards.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
 class TrendsAnalyticsPage extends StatefulWidget {
@@ -35,6 +36,11 @@ class _TrendsAnalyticsPageState extends State<TrendsAnalyticsPage> {
     final categoryState = context.watch<CategoryCubit>().state;
     final txState = context.watch<TransactionBloc>().state;
     final budgetState = context.watch<BudgetCubit>().state;
+    final settingsCode = context
+        .watch<SettingsCubit?>()
+        ?.state
+        .settings
+        .primaryCurrencyCode;
 
     final budgetProgressList =
         budgetState.computeProgress(txState.allTransactions);
@@ -44,6 +50,7 @@ class _TrendsAnalyticsPageState extends State<TrendsAnalyticsPage> {
       transactions: txState.allTransactions,
       categories: categoryState.categories,
       budgetProgressList: budgetProgressList,
+      primaryCurrencyCode: settingsCode,
     );
 
     final windowInfo = AdaptiveWindowInfo.of(context);

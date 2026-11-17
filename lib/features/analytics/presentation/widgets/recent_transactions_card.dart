@@ -5,6 +5,7 @@ import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/section_header.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
+import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
 /// "Recent Transactions" section with `See History` link and a unified Level-1
@@ -86,6 +87,7 @@ class _RecentTransactionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final currencyCode = context.watchPrimaryCurrencyCode();
     final isIncome = tx.type.isIncome;
     final isExpense = tx.type.isExpense;
 
@@ -156,7 +158,7 @@ class _RecentTransactionRow extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            '$prefix${tx.amount.format()}',
+            '$prefix${tx.amount.format(currencyCode: currencyCode)}',
             overflow: TextOverflow.ellipsis,
             style: AppTheme.dataMonoStyle(
               fontSize: 14,

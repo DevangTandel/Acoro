@@ -9,14 +9,12 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/accounts/presentation/widgets/edit_account_screen.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 
 /// Adaptive launcher:
 /// - When [existingAccount] != null: opens [EditAccountScreen] (full-screen on Mobile, modal dialog on Tablet/Foldable).
 /// - When [existingAccount] == null: opens [AccountFormScreen] / [AccountFormDialog] (`Add New Account`).
-Future<void> showAccountForm(
-  BuildContext context, {
-  Account? existingAccount,
-}) {
+Future<void> showAccountForm(BuildContext context, {Account? existingAccount}) {
   final accountBloc = context.read<AccountBloc>();
   final windowInfo = AdaptiveWindowInfo.of(context);
 
@@ -36,10 +34,7 @@ Future<void> showAccountForm(
       context: context,
       builder: (_) => BlocProvider.value(
         value: accountBloc,
-        child: EditAccountScreen(
-          account: existingAccount,
-          isDialog: true,
-        ),
+        child: EditAccountScreen(account: existingAccount, isDialog: true),
       ),
     );
   }
@@ -66,10 +61,7 @@ Future<void> showAccountForm(
 
 /// Full-screen wrapper used on Mobile with the `← ACORO` back header.
 class AccountFormScreen extends StatelessWidget {
-  const AccountFormScreen({
-    this.existingAccount,
-    super.key,
-  });
+  const AccountFormScreen({this.existingAccount, super.key});
 
   final Account? existingAccount;
 
@@ -84,7 +76,9 @@ class AccountFormScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: const Text('ACORO'),
+        title: Text(
+          existingAccount != null ? 'Edit Account' : 'Add New Account',
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(height: 1, color: financeColors.outlineVariant),
@@ -105,10 +99,7 @@ class AccountFormScreen extends StatelessWidget {
 
 /// Modal dialog wrapper used on Foldables & Tablets (and direct widget tests).
 class AccountFormDialog extends StatelessWidget {
-  const AccountFormDialog({
-    this.existingAccount,
-    super.key,
-  });
+  const AccountFormDialog({this.existingAccount, super.key});
 
   final Account? existingAccount;
 
@@ -134,10 +125,7 @@ class AccountFormDialog extends StatelessWidget {
 /// - Conditional `Credit Limit` field when `Credit Card` is selected
 /// - Full-width `#000000` `Create Account` button
 class AccountFormCardContent extends StatefulWidget {
-  const AccountFormCardContent({
-    this.existingAccount,
-    super.key,
-  });
+  const AccountFormCardContent({this.existingAccount, super.key});
 
   final Account? existingAccount;
 
@@ -153,6 +141,7 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
 
   AccountType? _selectedType;
   late String _selectedCurrency;
+  bool _resolvedDefaultCurrency = false;
 
   static const List<AccountType> _selectableTypes = [
     AccountType.bankAccount,
@@ -170,17 +159,27 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
     final existing = widget.existingAccount;
     _nameController = TextEditingController(text: existing?.name ?? '');
     _balanceController = TextEditingController(
-      text: existing != null
-          ? existing.balance.majorAmount.toStringAsFixed(2)
-          : '',
+      text: existing != null ? existing.balance.toDecimalString() : '',
     );
     _creditLimitController = TextEditingController(
       text: existing?.creditLimit != null
-          ? existing!.creditLimit!.majorAmount.toStringAsFixed(2)
+          ? existing!.creditLimit!.toDecimalString()
           : '',
     );
     _selectedType = existing?.type;
-    _selectedCurrency = existing?.balance.currencyCode ?? 'USD';
+    _selectedCurrency =
+        existing?.balance.currencyCode ?? CurrencyOption.fallbackCode;
+    _resolvedDefaultCurrency = existing != null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_resolvedDefaultCurrency) return;
+    _resolvedDefaultCurrency = true;
+    _selectedCurrency =
+        context.read<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
+        CurrencyOption.fallbackCode;
   }
 
   @override
@@ -239,22 +238,24 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
   }
 
   String _iconForType(AccountType type) => switch (type) {
-        AccountType.cash => 'payments',
-        AccountType.bankAccount => 'account_balance',
-        AccountType.savings => 'savings',
-        AccountType.investment => 'trending_up',
-        AccountType.wallet => 'account_balance_wallet',
-        AccountType.creditCard => 'credit_card',
-        AccountType.loan => 'directions_car',
-        AccountType.investmentOrWallet => 'trending_up',
-      };
+    AccountType.cash => 'payments',
+    AccountType.bankAccount => 'account_balance',
+    AccountType.savings => 'savings',
+    AccountType.investment => 'trending_up',
+    AccountType.wallet => 'account_balance_wallet',
+    AccountType.creditCard => 'credit_card',
+    AccountType.loan => 'directions_car',
+    AccountType.investmentOrWallet => 'trending_up',
+  };
 
   InputDecoration _inputDecoration({
     required FinanceColors financeColors,
     String? hintText,
+    String? prefixText,
   }) {
     return InputDecoration(
       hintText: hintText,
+      prefixText: prefixText,
       hintStyle: TextStyle(
         color: financeColors.onSurfaceVariant.withValues(alpha: 0.65),
         fontSize: 14,
@@ -312,17 +313,6 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
             ),
             const SizedBox(height: 16),
             Text(
-              isEditing ? 'Edit Account' : 'Add New Account',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: financeColors.onSurface,
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
               'Connect your finances for a complete\noverview.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -360,18 +350,12 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
               initialValue: _selectedType,
               hint: Text(
                 'Select Account Type',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: financeColors.onSurface,
-                ),
+                style: TextStyle(fontSize: 14, color: financeColors.onSurface),
               ),
               decoration: _inputDecoration(financeColors: financeColors),
               items: [
                 for (final type in _selectableTypes)
-                  DropdownMenuItem(
-                    value: type,
-                    child: Text(type.label),
-                  ),
+                  DropdownMenuItem(value: type, child: Text(type.label)),
               ],
               validator: (value) {
                 if (value == null) {
@@ -429,6 +413,7 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
               decoration: _inputDecoration(
                 financeColors: financeColors,
                 hintText: '0.00',
+                prefixText: '${CurrencyOption.symbolFor(_selectedCurrency)} ',
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
@@ -440,7 +425,12 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
                     currencyCode: _selectedCurrency,
                   );
                   return null;
-                } catch (_) {
+                } catch (e) {
+                  final message = e.toString();
+                  if (message.contains('too large') ||
+                      message.contains('exceeds the limit')) {
+                    return 'Amount is too large';
+                  }
                   return 'Invalid decimal amount (e.g. 125.50)';
                 }
               },
@@ -469,6 +459,7 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
                 decoration: _inputDecoration(
                   financeColors: financeColors,
                   hintText: '0.00',
+                  prefixText: '${CurrencyOption.symbolFor(_selectedCurrency)} ',
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) return null;
@@ -518,10 +509,7 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
 }
 
 class _FieldLabel extends StatelessWidget {
-  const _FieldLabel({
-    required this.label,
-    required this.color,
-  });
+  const _FieldLabel({required this.label, required this.color});
 
   final String label;
   final Color color;
@@ -530,11 +518,7 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: color,
-      ),
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
     );
   }
 }
