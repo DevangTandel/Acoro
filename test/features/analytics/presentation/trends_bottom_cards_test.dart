@@ -121,11 +121,12 @@ void main() {
       expect(find.text('25%'), findsOneWidget);
 
       // AiProjectedSavingPlanCard assertions
-      expect(find.text('Projected Saving Plan'), findsOneWidget);
+      expect(find.text('If this month continues'), findsOneWidget);
       expect(find.text(r'$5,000.00'), findsOneWidget);
-      expect(find.text('94%'), findsOneWidget);
+      expect(find.text('Next month at this pace'), findsOneWidget);
+      expect(find.text('94%'), findsNothing);
 
-      // TrendIndicatorsSection assertions
+      // TrendIndicatorsSection still available as a widget (not on Trends page)
       expect(find.text('Trend Indicators'), findsOneWidget);
       expect(find.text('View Detailed Log'), findsOneWidget);
       expect(find.text('Grocery Market'), findsOneWidget);

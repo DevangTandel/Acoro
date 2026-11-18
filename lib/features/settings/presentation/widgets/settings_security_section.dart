@@ -31,7 +31,7 @@ class SettingsSecuritySection extends StatelessWidget {
                   key: const Key('settings_biometric_switch'),
                   secondary: Icon(
                     Icons.fingerprint,
-                    color: financeColors.onSurface,
+                    color: financeColors.brandPurple,
                   ),
                   title: Text(
                     'Biometric Lock',
@@ -43,7 +43,7 @@ class SettingsSecuritySection extends StatelessWidget {
                   subtitle: const Text('Use Face ID or Touch ID to open'),
                   value: biometricEnabled,
                   activeThumbColor: Colors.white,
-                  activeTrackColor: const Color(0xFF2563EB),
+                  activeTrackColor: financeColors.brandPurple,
                   onChanged: onBiometricChanged,
                 ),
                 Padding(

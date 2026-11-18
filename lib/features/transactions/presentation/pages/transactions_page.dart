@@ -8,13 +8,17 @@ import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/responsive/adaptive_window_info.dart';
 import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
-import 'package:ispend/core/widgets/month_navigator.dart';
+import 'package:ispend/core/widgets/horizontal_week_calendar_strip.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_state.dart';
+import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
+import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
+import 'package:ispend/features/budgets/presentation/widgets/category_budget_highlight_card.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_state.dart';
@@ -27,6 +31,8 @@ import 'package:ispend/features/transactions/presentation/bloc/transaction_event
 import 'package:ispend/features/transactions/presentation/bloc/transaction_state.dart';
 import 'package:ispend/features/transactions/presentation/widgets/transaction_form_dialog.dart';
 
+enum _TxDateScope { day, month, last30 }
+
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
 
@@ -35,25 +41,50 @@ class TransactionsPage extends StatefulWidget {
 }
 
 class _TransactionsPageState extends State<TransactionsPage> {
-  late DateTime _selectedMonth;
-  bool _last30Days = false;
+  late DateTime _selectedDate;
+  _TxDateScope _dateScope = _TxDateScope.month;
 
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
-    _selectedMonth = DateTime(now.year, now.month);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _pushFilter());
+    _selectedDate = DateTime(now.year, now.month, now.day);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncBudgetMonth();
+      _pushFilter();
+    });
+  }
+
+  void _syncBudgetMonth() {
+    final cubit = context.read<BudgetCubit>();
+    if (cubit.state.year != _selectedDate.year ||
+        cubit.state.month != _selectedDate.month) {
+      cubit.changeMonth(year: _selectedDate.year, month: _selectedDate.month);
+    }
   }
 
   void _shiftMonth(int delta) {
     setState(() {
-      _last30Days = false;
-      _selectedMonth = DateTime(
-        _selectedMonth.year,
-        _selectedMonth.month + delta,
+      final nextMonth = DateTime(
+        _selectedDate.year,
+        _selectedDate.month + delta,
+        1,
       );
+      final lastDay = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
+      final day = _selectedDate.day.clamp(1, lastDay);
+      _selectedDate = DateTime(nextMonth.year, nextMonth.month, day);
+      _dateScope = _TxDateScope.month;
     });
+    _syncBudgetMonth();
+    _pushFilter(type: context.read<TransactionBloc>().state.filter.type);
+  }
+
+  void _selectDay(DateTime day) {
+    setState(() {
+      _selectedDate = DateTime(day.year, day.month, day.day);
+      _dateScope = _TxDateScope.day;
+    });
+    _syncBudgetMonth();
     _pushFilter(type: context.read<TransactionBloc>().state.filter.type);
   }
 
@@ -62,16 +93,29 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final current = bloc.state.filter;
     late final DateTime start;
     late final DateTime end;
-    if (_last30Days) {
-      end = DateTime.now().toUtc();
-      start = end.subtract(const Duration(days: 30));
-    } else {
-      final startLocal = DateTime(_selectedMonth.year, _selectedMonth.month);
-      final endLocal =
-          DateTime(_selectedMonth.year, _selectedMonth.month + 1)
-              .subtract(const Duration(milliseconds: 1));
-      start = startLocal.toUtc();
-      end = endLocal.toUtc();
+    switch (_dateScope) {
+      case _TxDateScope.last30:
+        end = DateTime.now().toUtc();
+        start = end.subtract(const Duration(days: 30));
+      case _TxDateScope.day:
+        final startLocal = DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+        );
+        final endLocal = startLocal
+            .add(const Duration(days: 1))
+            .subtract(const Duration(milliseconds: 1));
+        start = startLocal.toUtc();
+        end = endLocal.toUtc();
+      case _TxDateScope.month:
+        final startLocal = DateTime(_selectedDate.year, _selectedDate.month);
+        final endLocal = DateTime(
+          _selectedDate.year,
+          _selectedDate.month + 1,
+        ).subtract(const Duration(milliseconds: 1));
+        start = startLocal.toUtc();
+        end = endLocal.toUtc();
     }
 
     bloc.add(
@@ -89,13 +133,19 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   void _setTypeFilter(TransactionType? type) {
-    setState(() => _last30Days = false);
+    if (_dateScope == _TxDateScope.last30) {
+      setState(() => _dateScope = _TxDateScope.month);
+    }
     _pushFilter(type: type);
   }
 
   void _toggleLast30Days() {
-    setState(() => _last30Days = !_last30Days);
-    _pushFilter(type: _last30Days ? null : null);
+    setState(() {
+      _dateScope = _dateScope == _TxDateScope.last30
+          ? _TxDateScope.month
+          : _TxDateScope.last30;
+    });
+    _pushFilter(type: null);
   }
 
   void _openTransactionForm(
@@ -118,7 +168,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final windowInfo = AdaptiveWindowInfo.of(context);
     final accountState = context.watch<AccountBloc>().state;
     final categoryState = context.watch<CategoryCubit>().state;
+    final budgetState = context.watch<BudgetCubit>().state;
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final txState = context.watch<TransactionBloc>().state;
+    final budgetProgress = budgetState.computeProgress(txState.allTransactions);
+    budgetProgress.sort(
+      (a, b) => b.utilizationRatio.compareTo(a.utilizationRatio),
+    );
+    final highlightBudget = budgetProgress.isEmpty
+        ? null
+        : budgetProgress.first;
 
     return Scaffold(
       backgroundColor: financeColors.surface,
@@ -155,49 +214,48 @@ class _TransactionsPageState extends State<TransactionsPage> {
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        child: BlocBuilder<TransactionBloc, TransactionState>(
-          builder: (context, txState) {
-            return AdaptiveSplitView(
-              primaryPane: _TransactionsMasterPane(
-                txState: txState,
-                accountState: accountState,
-                categoryState: categoryState,
-                selectedMonth: _selectedMonth,
-                last30Days: _last30Days,
-                onPreviousMonth: () => _shiftMonth(-1),
-                onNextMonth: () => _shiftMonth(1),
-                onTypeFilter: _setTypeFilter,
-                onToggleLast30Days: _toggleLast30Days,
-                onSelectTransaction: (tx) {
-                  context
-                      .read<TransactionBloc>()
-                      .add(TransactionEvent.selected(tx.id));
-                  if (!windowInfo.showTwoPanes) {
-                    _openTransactionForm(
-                      context,
-                      accounts: accountState.accounts,
-                      categories: categoryState.categories,
-                      existing: tx,
-                    );
-                  }
-                },
-              ),
-              secondaryPane: _TransactionDetailInspectorPane(
-                selectedTransaction: txState.selectedTransaction,
-                accounts: accountState.accounts,
-                categories: categoryState.categories,
-                onEdit: (tx) => _openTransactionForm(
+        child: AdaptiveSplitView(
+          primaryPane: _TransactionsMasterPane(
+            txState: txState,
+            accountState: accountState,
+            categoryState: categoryState,
+            selectedDate: _selectedDate,
+            dateScope: _dateScope,
+            highlightBudget: highlightBudget,
+            onPreviousMonth: () => _shiftMonth(-1),
+            onNextMonth: () => _shiftMonth(1),
+            onDateSelected: _selectDay,
+            onTypeFilter: _setTypeFilter,
+            onToggleLast30Days: _toggleLast30Days,
+            onSelectTransaction: (tx) {
+              context.read<TransactionBloc>().add(
+                TransactionEvent.selected(tx.id),
+              );
+              if (!windowInfo.showTwoPanes) {
+                _openTransactionForm(
                   context,
                   accounts: accountState.accounts,
                   categories: categoryState.categories,
                   existing: tx,
-                ),
-                onDelete: (txId) => context
-                    .read<TransactionBloc>()
-                    .add(TransactionEvent.deleted(txId)),
-              ),
-            );
-          },
+                );
+              }
+            },
+            onBudgetTap: () => context.go(AppRoutes.budgets),
+          ),
+          secondaryPane: _TransactionDetailInspectorPane(
+            selectedTransaction: txState.selectedTransaction,
+            accounts: accountState.accounts,
+            categories: categoryState.categories,
+            onEdit: (tx) => _openTransactionForm(
+              context,
+              accounts: accountState.accounts,
+              categories: categoryState.categories,
+              existing: tx,
+            ),
+            onDelete: (txId) => context.read<TransactionBloc>().add(
+              TransactionEvent.deleted(txId),
+            ),
+          ),
         ),
       ),
     );
@@ -209,52 +267,60 @@ class _TransactionsMasterPane extends StatelessWidget {
     required this.txState,
     required this.accountState,
     required this.categoryState,
-    required this.selectedMonth,
-    required this.last30Days,
+    required this.selectedDate,
+    required this.dateScope,
     required this.onPreviousMonth,
     required this.onNextMonth,
+    required this.onDateSelected,
     required this.onTypeFilter,
     required this.onToggleLast30Days,
     required this.onSelectTransaction,
+    this.highlightBudget,
+    this.onBudgetTap,
   });
 
   final TransactionState txState;
   final AccountState accountState;
   final CategoryState categoryState;
-  final DateTime selectedMonth;
-  final bool last30Days;
+  final DateTime selectedDate;
+  final _TxDateScope dateScope;
+  final BudgetProgress? highlightBudget;
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
+  final ValueChanged<DateTime> onDateSelected;
   final ValueChanged<TransactionType?> onTypeFilter;
   final VoidCallback onToggleLast30Days;
   final ValueChanged<TransactionEntity> onSelectTransaction;
+  final VoidCallback? onBudgetTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final transactions = txState.filteredTransactions;
-    final currencyCode = context
-            .watch<SettingsCubit?>()
-            ?.state
-            .settings
-            .primaryCurrencyCode ??
+    final currencyCode =
+        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
         (txState.allTransactions.isNotEmpty
             ? txState.primaryCurrencyCode
             : CurrencyOption.fallbackCode);
-    final categoriesById = {
-      for (final c in categoryState.categories) c.id: c,
-    };
+    final categoriesById = {for (final c in categoryState.categories) c.id: c};
+    final accountsById = {for (final a in accountState.accounts) a.id: a};
     final grouped = _groupByMonth(transactions);
     final insight = _spendingInsight(
       transactions: transactions,
       categoriesById: categoriesById,
     );
+    final last30Days = dateScope == _TxDateScope.last30;
+    final accountLabel = accountState.selectedAccount?.name ?? 'Bank Account';
 
     return ListView(
+      padding: const EdgeInsets.only(
+        bottom: AdaptiveScaffoldShell.contentBottomInset,
+      ),
       children: [
-        MonthNavigator(
-          selectedMonth: selectedMonth,
+        HorizontalWeekCalendarStrip(
+          selectedDate: selectedDate,
+          onDateSelected: onDateSelected,
           onPreviousMonth: onPreviousMonth,
           onNextMonth: onNextMonth,
         ),
@@ -263,13 +329,12 @@ class _TransactionsMasterPane extends StatelessWidget {
           children: [
             Expanded(
               child: _ColoredSummaryBankCard(
-                title: 'Total Salary',
+                title: 'Total Income',
                 amount: txState.filteredTotalIncome.format(
                   currencyCode: currencyCode,
                 ),
                 color: financeColors.brandPurple,
-                accountLabel:
-                    accountState.selectedAccount?.name ?? 'Bank Account',
+                accountLabel: accountLabel,
               ),
             ),
             const SizedBox(width: 12),
@@ -280,12 +345,19 @@ class _TransactionsMasterPane extends StatelessWidget {
                   currencyCode: currencyCode,
                 ),
                 color: financeColors.brandCoral,
-                accountLabel:
-                    accountState.selectedAccount?.name ?? 'Bank Account',
+                accountLabel: accountLabel,
               ),
             ),
           ],
         ),
+        if (highlightBudget != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          CategoryBudgetHighlightCard(
+            progress: highlightBudget!,
+            category: categoriesById[highlightBudget!.budget.categoryId],
+            onTap: onBudgetTap,
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         TextField(
           key: const Key('tx_search_field'),
@@ -310,9 +382,9 @@ class _TransactionsMasterPane extends StatelessWidget {
               borderSide: BorderSide.none,
             ),
           ),
-          onChanged: (query) => context
-              .read<TransactionBloc>()
-              .add(TransactionEvent.searchQueryChanged(query)),
+          onChanged: (query) => context.read<TransactionBloc>().add(
+            TransactionEvent.searchQueryChanged(query),
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
@@ -329,7 +401,8 @@ class _TransactionsMasterPane extends StatelessWidget {
               _FilterChip(
                 key: const Key('tx_filter_income'),
                 label: 'Income',
-                selected: !last30Days &&
+                selected:
+                    !last30Days &&
                     txState.filter.type == TransactionType.income,
                 onTap: () => onTypeFilter(TransactionType.income),
               ),
@@ -337,7 +410,8 @@ class _TransactionsMasterPane extends StatelessWidget {
               _FilterChip(
                 key: const Key('tx_filter_expenses'),
                 label: 'Expenses',
-                selected: !last30Days &&
+                selected:
+                    !last30Days &&
                     txState.filter.type == TransactionType.expense,
                 onTap: () => onTypeFilter(TransactionType.expense),
               ),
@@ -369,10 +443,7 @@ class _TransactionsMasterPane extends StatelessWidget {
           for (final entry in grouped) ...[
             _MonthSectionHeader(
               month: entry.key,
-              net: _monthNet(
-                entry.value,
-                currencyCode: currencyCode,
-              ),
+              net: _monthNet(entry.value, currencyCode: currencyCode),
             ),
             const SizedBox(height: AppSpacing.sm),
             for (final tx in entry.value)
@@ -383,6 +454,7 @@ class _TransactionsMasterPane extends StatelessWidget {
                   category: tx.categoryId != null
                       ? categoriesById[tx.categoryId]
                       : null,
+                  account: accountsById[tx.accountId],
                   isSelected: txState.selectedTransaction?.id == tx.id,
                   onTap: () => onSelectTransaction(tx),
                 ),
@@ -442,9 +514,7 @@ class _TransactionsMasterPane extends StatelessWidget {
     }
     if (byCategory.isEmpty) return null;
 
-    final top = byCategory.entries.reduce(
-      (a, b) => a.value >= b.value ? a : b,
-    );
+    final top = byCategory.entries.reduce((a, b) => a.value >= b.value ? a : b);
     final total = byCategory.values.fold<int>(0, (s, v) => s + v);
     if (total <= 0) return null;
     final pct = ((top.value / total) * 100).round().clamp(1, 99);
@@ -494,10 +564,7 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _MonthSectionHeader extends StatelessWidget {
-  const _MonthSectionHeader({
-    required this.month,
-    required this.net,
-  });
+  const _MonthSectionHeader({required this.month, required this.net});
 
   final DateTime month;
   final Money net;
@@ -510,8 +577,8 @@ class _MonthSectionHeader extends StatelessWidget {
     final signed = net.isNegative
         ? '-${net.abs().format(currencyCode: currencyCode)}'
         : net.isPositive
-            ? '+${net.format(currencyCode: currencyCode)}'
-            : net.format(currencyCode: currencyCode);
+        ? '+${net.format(currencyCode: currencyCode)}'
+        : net.format(currencyCode: currencyCode);
 
     return Row(
       children: [
@@ -547,98 +614,137 @@ class _HistoryTransactionCard extends StatelessWidget {
     required this.category,
     required this.isSelected,
     required this.onTap,
+    this.account,
   });
 
   final TransactionEntity transaction;
   final Category? category;
+  final Account? account;
   final bool isSelected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final textTheme = Theme.of(context).textTheme;
     final currencyCode = context.watchPrimaryCurrencyCode();
-    final amountColor = switch (transaction.type) {
-      TransactionType.expense => financeColors.expense,
-      TransactionType.income => financeColors.income,
-      TransactionType.transfer => financeColors.onSurface,
-    };
+    final isIncome = transaction.type.isIncome;
+    final amountColor = isIncome
+        ? financeColors.income
+        : financeColors.onSurface;
     final amountText = switch (transaction.type) {
       TransactionType.expense =>
         '-${transaction.amount.format(currencyCode: currencyCode)}',
       TransactionType.income =>
         '+${transaction.amount.format(currencyCode: currencyCode)}',
-      TransactionType.transfer =>
-        transaction.amount.format(currencyCode: currencyCode),
+      TransactionType.transfer => transaction.amount.format(
+        currencyCode: currencyCode,
+      ),
     };
-    final dateLabel = DateFormat('MMM d').format(transaction.occurredAt.toLocal());
+    final dateLabel = DateFormat(
+      'd MMM',
+    ).format(transaction.occurredAt.toLocal());
     final subtitle = transaction.type.isTransfer
-        ? 'Transfer • $dateLabel'
-        : '${category?.name ?? 'Uncategorized'} • $dateLabel';
+        ? 'Transfer'
+        : (account?.name ?? category?.name ?? 'General');
+    final avatarColor = isIncome
+        ? financeColors.income.withValues(alpha: 0.14)
+        : financeColors.brandPurple.withValues(alpha: 0.12);
+    final iconColor = isIncome
+        ? financeColors.income
+        : financeColors.brandPurple;
 
-    return SurfaceCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: financeColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
-              border: isSelected
-                  ? Border.all(color: financeColors.primaryNavy, width: 1.5)
-                  : null,
-            ),
-            child: Icon(
-              transaction.type.isTransfer
-                  ? Icons.swap_horiz_rounded
-                  : FinanceIconRegistry.fromKey(category?.iconKey ?? 'category'),
-              color: amountColor,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  transaction.title,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: financeColors.onSurface,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+    return Material(
+      color: isSelected
+          ? financeColors.brandPurple.withValues(alpha: 0.08)
+          : financeColors.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: avatarColor,
+                  shape: BoxShape.circle,
+                  border: isSelected
+                      ? Border.all(color: financeColors.brandPurple, width: 1.5)
+                      : null,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: financeColors.onSurfaceVariant,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+                child: Icon(
+                  transaction.type.isTransfer
+                      ? Icons.swap_horiz_rounded
+                      : FinanceIconRegistry.fromKey(
+                          category?.iconKey ?? 'category',
+                        ),
+                  color: iconColor,
+                  size: 22,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      transaction.title,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: financeColors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: financeColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        amountText,
+                        maxLines: 1,
+                        style: AppTheme.dataMonoStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: amountColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      dateLabel,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: financeColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Text(
-            amountText,
-            style: textTheme.titleSmall?.copyWith(
-              color: amountColor,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: financeColors.onSurfaceVariant,
-            size: 20,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -658,7 +764,7 @@ class _SpendingInsightCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Spending Insight',
+            'This month',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -712,38 +818,20 @@ class _ColoredSummaryBankCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.25),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        boxShadow: AppShadows.cardSoft,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  title,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              const Icon(
-                Icons.more_vert,
-                color: Colors.white70,
-                size: 16,
-              ),
-            ],
+          Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -754,41 +842,6 @@ class _ColoredSummaryBankCard extends StatelessWidget {
               fontSize: 18,
               fontWeight: FontWeight.w800,
             ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              const Icon(
-                Icons.credit_card_rounded,
-                color: Colors.white,
-                size: 18,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      accountLabel,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Text(
-                      '**** **** 1965',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -834,8 +887,9 @@ class _TransactionDetailInspectorPane extends StatelessWidget {
     final destAcc = tx.destinationAccountId != null
         ? accountsById[tx.destinationAccountId]
         : null;
-    final category =
-        tx.categoryId != null ? categoriesById[tx.categoryId] : null;
+    final category = tx.categoryId != null
+        ? categoriesById[tx.categoryId]
+        : null;
 
     return Card(
       child: Padding(
@@ -849,10 +903,7 @@ class _TransactionDetailInspectorPane extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                Text(
-                  tx.title,
-                  style: textTheme.headlineSmall,
-                ),
+                Text(tx.title, style: textTheme.headlineSmall),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -922,13 +973,8 @@ class _DetailRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 110,
-            child: Text(label, style: textTheme.bodySmall),
-          ),
-          Expanded(
-            child: Text(value, style: textTheme.bodyMedium),
-          ),
+          SizedBox(width: 110, child: Text(label, style: textTheme.bodySmall)),
+          Expanded(child: Text(value, style: textTheme.bodyMedium)),
         ],
       ),
     );

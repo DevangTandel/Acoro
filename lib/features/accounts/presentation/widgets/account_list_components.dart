@@ -38,56 +38,60 @@ class NetWorthHeroHeader extends StatelessWidget {
     final subtitleText =
         '$changeSign${effectiveChange.format(currencyCode: currencyCode)} ($pctStr%) this month';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'TOTAL NET WORTH',
-          style: AppTheme.labelMdStyle(
-            color: financeColors.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 6),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            totalNetWorth.format(currencyCode: currencyCode),
-            key: balanceKey,
-            style: AppTheme.dataMonoStyle(
-              fontSize: 34,
-              fontWeight: FontWeight.w800,
-              color: financeColors.onSurface,
+    return SurfaceCard(
+      borderRadius: AppSpacing.radiusXl,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'TOTAL NET WORTH',
+            style: AppTheme.labelMdStyle(
+              color: financeColors.onSurfaceVariant,
             ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isNegativeChange
-                  ? Icons.trending_down_rounded
-                  : Icons.trending_up_rounded,
-              size: 16,
-              color: changeColor,
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                subtitleText,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: changeColor,
-                ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              totalNetWorth.format(currencyCode: currencyCode),
+              key: balanceKey,
+              style: AppTheme.dataMonoStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                color: financeColors.onSurface,
               ),
             ),
-          ],
-        ),
-      ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isNegativeChange
+                    ? Icons.trending_down_rounded
+                    : Icons.trending_up_rounded,
+                size: 16,
+                color: changeColor,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  subtitleText,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: changeColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -191,16 +195,16 @@ class AccountItemCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
-                  color: financeColors.surfaceContainerLow,
+                  color: financeColors.brandPurple.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   FinanceIconRegistry.fromKey(account.iconKey),
-                  size: 18,
-                  color: financeColors.onSurface,
+                  size: 22,
+                  color: financeColors.brandPurple,
                 ),
               ),
               const SizedBox(width: 12),
@@ -256,7 +260,7 @@ class AccountItemCard extends StatelessWidget {
                 backgroundColor: financeColors.surfaceContainerLow,
                 color: utilization > 0.8
                     ? financeColors.expense
-                    : financeColors.income,
+                    : financeColors.brandPurple,
               ),
             ),
             const SizedBox(height: 4),

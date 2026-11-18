@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 
-/// Horizontal week/month calendar strip matching Screens 2 & 3:
-/// `< April 2022 >` header + `M T W T F S S` day columns with a vertical
-/// Coral Orange pill highlighting the active day.
+/// Horizontal week strip: month header + day letter/number columns.
+/// Selected day uses a coral rounded pill with a white underline dot.
 class HorizontalWeekCalendarStrip extends StatelessWidget {
   const HorizontalWeekCalendarStrip({
     required this.selectedDate,
@@ -19,25 +18,33 @@ class HorizontalWeekCalendarStrip extends StatelessWidget {
   final VoidCallback? onPreviousMonth;
   final VoidCallback? onNextMonth;
 
+  static bool isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final monthYearLabel = DateFormat('MMMM yyyy').format(selectedDate);
 
-    // Compute the Monday of the selectedDate's week
     final weekday = selectedDate.weekday; // 1 (Mon) .. 7 (Sun)
-    final monday = selectedDate.subtract(Duration(days: weekday - 1));
+    final monday = DateTime(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+    ).subtract(Duration(days: weekday - 1));
     final weekDays = List<DateTime>.generate(
       7,
-      (index) => monday.add(Duration(days: index)),
+      (index) => DateTime(monday.year, monday.month, monday.day + index),
     );
     const dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
     return Container(
+      key: const Key('week_calendar_strip'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: financeColors.softSurface,
-        borderRadius: BorderRadius.circular(20),
+        color: financeColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        boxShadow: AppShadows.cardSoft,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -46,6 +53,7 @@ class HorizontalWeekCalendarStrip extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               InkWell(
+                key: const Key('week_strip_prev_month'),
                 borderRadius: BorderRadius.circular(8),
                 onTap: onPreviousMonth,
                 child: const Padding(
@@ -55,12 +63,14 @@ class HorizontalWeekCalendarStrip extends StatelessWidget {
               ),
               Text(
                 monthYearLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
+                  color: financeColors.onSurface,
                 ),
               ),
               InkWell(
+                key: const Key('week_strip_next_month'),
                 borderRadius: BorderRadius.circular(8),
                 onTap: onNextMonth,
                 child: const Padding(
@@ -78,10 +88,9 @@ class HorizontalWeekCalendarStrip extends StatelessWidget {
                 _DayColumnPill(
                   dayLetter: dayLetters[i],
                   dayNumber: weekDays[i].day,
-                  isSelected: weekDays[i].day == selectedDate.day &&
-                      weekDays[i].month == selectedDate.month,
+                  isSelected: isSameDay(weekDays[i], selectedDate),
                   brandCoral: financeColors.brandCoral,
-                  mutedText: financeColors.mutedText,
+                  mutedText: financeColors.onSurfaceVariant,
                   onTap: () => onDateSelected?.call(weekDays[i]),
                 ),
             ],
@@ -125,12 +134,14 @@ class _DayColumnPill extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Container(
-            width: 34,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 36,
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: isSelected ? brandCoral : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: isSelected ? AppShadows.coralFab(brandCoral) : null,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -150,7 +161,7 @@ class _DayColumnPill extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? Colors.white
-                        : mutedText.withValues(alpha: 0.4),
+                        : mutedText.withValues(alpha: 0.35),
                     shape: BoxShape.circle,
                   ),
                 ),

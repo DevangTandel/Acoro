@@ -701,7 +701,7 @@ void main() {
 
   group('Integration: Dashboard', () {
     testWidgets(
-      'shows balance, cashflow, planning bills from credit card (not expenses), budgets, goals, and recent tx',
+      'shows balance, cashflow, budgets, and recent transactions',
       (tester) async {
         await setPhone(tester);
         await tester.pumpWidget(buildApp());
@@ -712,44 +712,21 @@ void main() {
           find.byKey(const Key('dashboard_net_worth_text')),
           findsOneWidget,
         );
-        expect(find.text('CURRENT BALANCE'), findsOneWidget);
-        expect(find.text('CASH FLOW TODAY'), findsOneWidget);
+        expect(find.text('Total Balance'), findsOneWidget);
+        expect(find.byKey(const Key('monthly_spend_chart_card')), findsOneWidget);
         expect(
           find.byKey(const Key('today_cashflow_amount_text')),
           findsOneWidget,
         );
 
-        // Liability bill from negative credit card — not the expense fallback
-        expect(find.text('Planning & Bills'), findsOneWidget);
-        expect(find.text('Visa Due'), findsOneWidget);
-        expect(find.text('Payment due'), findsOneWidget);
-        expect(find.text('1 Bill'), findsOneWidget);
-
         expect(find.text('Budget Progress'), findsOneWidget);
-        await scrollUntilFound(tester, find.text('Goals & Wealth'));
-        expect(find.text('Goals & Wealth'), findsOneWidget);
 
         await scrollUntilFound(tester, find.text('Espresso'));
         expect(find.text('Espresso'), findsWidgets);
-        expect(find.text('Recent Transactions'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'Planning & Bills stays empty when credit card balance is zero despite expenses',
-      (tester) async {
-        store.accounts[2] = store.accounts[2].copyWith(
-          balance: Money.fromDecimalString('0.00'),
-        );
-
-        await setPhone(tester);
-        await tester.pumpWidget(buildApp());
-        await tester.pumpAndSettle();
-
-        expect(find.text('Planning & Bills'), findsOneWidget);
-        expect(find.text('0 Bills'), findsOneWidget);
-        expect(find.text('Visa Due'), findsNothing);
-        expect(find.textContaining('Due in'), findsNothing);
+        expect(find.text('Transactions'), findsOneWidget);
+        expect(find.text('Credit & loans'), findsNothing);
+        expect(find.text('Goals & Wealth'), findsNothing);
+        expect(find.text('INSIGHTS'), findsNothing);
       },
     );
   });
@@ -765,12 +742,14 @@ void main() {
         await tester.tap(find.byKey(const Key('top_bar_trend_button')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Trends & Analytics'), findsOneWidget);
-        expect(find.text('CASH FLOW ANALYSIS'), findsOneWidget);
-        expect(find.text('PERFORMANCE MONITOR'), findsOneWidget);
-
-        await scrollUntilFound(tester, find.text('TOP SPENDING CATEGORIES'));
+        expect(find.text('Spending over time'), findsOneWidget);
+        expect(find.byKey(const Key('month_spend_status_card')), findsOneWidget);
         expect(find.text('TOP SPENDING CATEGORIES'), findsOneWidget);
+
+        await scrollUntilFound(tester, find.text('CASH FLOW ANALYSIS'));
+        expect(find.text('CASH FLOW ANALYSIS'), findsOneWidget);
+        await scrollUntilFound(tester, find.text('THIS MONTH VS LAST'));
+        expect(find.text('THIS MONTH VS LAST'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('trend_period_monthly')));
         await tester.pumpAndSettle();
@@ -782,7 +761,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('top_bar_back_button')));
         await tester.pumpAndSettle();
-        expect(find.text('CURRENT BALANCE'), findsOneWidget);
+        expect(find.text('Total Balance'), findsOneWidget);
       },
     );
   });
@@ -1134,7 +1113,7 @@ void main() {
 
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('CURRENT BALANCE'), findsOneWidget);
+      expect(find.text('Total Balance'), findsOneWidget);
     });
 
     testWidgets('foldable shows medium rail and two-pane dashboard sections', (
@@ -1145,10 +1124,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('adaptive_nav_rail_medium')), findsOneWidget);
-      expect(find.text('Planning & Bills'), findsOneWidget);
       expect(find.text('Budget Progress'), findsOneWidget);
-      expect(find.text('Goals & Wealth'), findsOneWidget);
-      expect(find.text('INSIGHTS'), findsOneWidget);
+      expect(find.text('Transactions'), findsOneWidget);
+      expect(find.text('Credit & loans'), findsNothing);
+      expect(find.text('Goals & Wealth'), findsNothing);
+      expect(find.text('INSIGHTS'), findsNothing);
     });
 
     testWidgets('tablet shows extended rail and budgets chart pane', (
@@ -1175,32 +1155,18 @@ void main() {
       await tester.tap(find.byKey(const Key('top_bar_setting_button')));
       await tester.pumpAndSettle();
       expect(find.text('Settings'), findsOneWidget);
-      expect(find.text('Alexander Vance'), findsOneWidget);
+      expect(find.text('Local Backup'), findsOneWidget);
       expect(find.byKey(const Key('settings_sync_now_button')), findsOneWidget);
       expect(find.byKey(const Key('export_csv_button')), findsOneWidget);
     });
 
-    testWidgets('edit profile, currency, sync, export, and delete-all', (
+    testWidgets('edit currency, backup, export, and delete-all', (
       tester,
     ) async {
       ignoreLayoutOverflows();
       await setPhone(tester);
       await tester.pumpWidget(buildSettingsHarness());
       await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('settings_profile_card')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('edit_profile_name_field')),
-        'Devang',
-      );
-      await tester.enterText(
-        find.byKey(const Key('edit_profile_email_field')),
-        'devang@test.com',
-      );
-      await tester.tap(find.byKey(const Key('save_profile_button')));
-      await tester.pumpAndSettle();
-      expect(plainText('Devang'), findsOneWidget);
 
       final currencyRow = find.byKey(
         const Key('settings_primary_currency_row'),

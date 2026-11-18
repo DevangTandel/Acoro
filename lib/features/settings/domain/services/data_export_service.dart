@@ -97,7 +97,7 @@ class DefaultDataExportService implements DataExportService {
       );
       final dir = overrideDirectory ?? await getTemporaryDirectory();
       final file = File(
-        '${dir.path}/ispend_export_${DateTime.now().millisecondsSinceEpoch}.csv',
+        '${dir.path}/acoro_export_${DateTime.now().millisecondsSinceEpoch}.csv',
       );
       await file.writeAsString(csv);
       return Result.success(file);
@@ -192,7 +192,7 @@ class DefaultDataExportService implements DataExportService {
         try {
           final dir = overrideDirectory ?? await getTemporaryDirectory();
           final file = File(
-            '${dir.path}/ispend_export_${DateTime.now().millisecondsSinceEpoch}.pdf',
+            '${dir.path}/acoro_export_${DateTime.now().millisecondsSinceEpoch}.pdf',
           );
           await file.writeAsBytes(bytes);
           return Result.success(file);

@@ -17,7 +17,6 @@ import 'package:ispend/features/categories/presentation/cubit/category_cubit.dar
 import 'package:ispend/features/categories/presentation/widgets/category_name_dialog.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
-import 'package:ispend/features/transactions/domain/services/transaction_ai_insight.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 
@@ -98,8 +97,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   late DateTime _occurredAt;
   late List<String> _tags;
   String? _receiptPath;
-  late bool _isRecurring;
-  RecurrenceFrequency _recurrenceFrequency = RecurrenceFrequency.monthly;
+  bool _showMoreDetails = false;
 
   bool get _isEditing => widget.existingTransaction != null;
 
@@ -133,9 +131,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _occurredAt = existing?.occurredAt.toLocal() ?? DateTime.now();
     _tags = List<String>.from(existing?.tags ?? const []);
     _receiptPath = existing?.receiptPath;
-    _isRecurring = existing?.isRecurring ?? false;
-    _recurrenceFrequency =
-        existing?.recurrenceFrequency ?? RecurrenceFrequency.monthly;
+    // Open More when editing a tx that already has optional details.
+    _showMoreDetails = existing != null &&
+        (existing.tags.isNotEmpty ||
+            (existing.receiptPath != null &&
+                existing.receiptPath!.isNotEmpty) ||
+            existing.occurredAt
+                    .toLocal()
+                    .difference(DateTime.now())
+                    .inHours
+                    .abs() >
+                24);
   }
 
   @override
@@ -486,32 +492,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final currencySymbol = CurrencyOption.symbolFor(_amountCurrencyCode);
 
-    String? insight;
-    if (_isEditing) {
-      try {
-        final liveAmount = Money.fromDecimalString(
-          _amountController.text.trim().isEmpty ? '0' : _amountController.text,
-          currencyCode: _amountCurrencyCode,
-        );
-        insight = TransactionAiInsight.forTransaction(
-          transaction: widget.existingTransaction!.copyWith(
-            title: _deriveTitle(),
-            type: _selectedType,
-            amount: liveAmount,
-            categoryId: _selectedType.isTransfer ? null : _selectedCategoryId,
-          ),
-          allTransactions: widget.allTransactions.isNotEmpty
-              ? widget.allTransactions
-              : context.read<TransactionBloc>().state.allTransactions,
-          categoriesById: {
-            for (final c in _categoriesSnapshot()) c.id: c,
-          },
-        );
-      } catch (_) {
-        insight = null;
-      }
-    }
-
     return Scaffold(
       backgroundColor: financeColors.surface,
       appBar: AppBar(
@@ -690,109 +670,102 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                       ),
                     ],
                     const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _DateTimeField(
-                            key: const Key('tx_date_field'),
-                            icon: Icons.calendar_today_outlined,
-                            value: DateFormat('dd/MM/yyyy').format(_occurredAt),
-                            onTap: _pickDate,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: _DateTimeField(
-                            key: const Key('tx_time_field'),
-                            icon: Icons.schedule_outlined,
-                            value: DateFormat('hh:mm a').format(_occurredAt),
-                            onTap: _pickTime,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
                     _NotesField(controller: _noteController),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      spacing: AppSpacing.sm,
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      children: [
-                        _ActionChipButton(
-                          key: const Key('tx_add_receipt_button'),
-                          icon: Icons.attach_file_rounded,
-                          label: _receiptPath == null
-                              ? 'Add Receipt'
-                              : _receiptPath!.split(RegExp(r'[/\\]')).last,
-                          onTap: _pickReceipt,
-                          onClear: _receiptPath == null
-                              ? null
-                              : () => setState(() => _receiptPath = null),
-                        ),
-                        _ActionChipButton(
-                          key: const Key('tx_add_tag_button'),
-                          icon: Icons.sell_outlined,
-                          label: 'Add Tag',
-                          onTap: _addTag,
-                        ),
-                      ],
-                    ),
                     const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      runSpacing: AppSpacing.sm,
-                      spacing: AppSpacing.sm,
-                      children: [
-                        for (final tag in _tags)
-                          InputChip(
-                            key: Key('tx_tag_chip_$tag'),
-                            label: Text(tag),
-                            side: BorderSide(
-                              color: financeColors.outlineVariant,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.radiusFull,
-                              ),
-                            ),
-                            onDeleted: () {
-                              setState(() {
-                                _tags = _tags.where((t) => t != tag).toList();
-                              });
-                            },
-                          ),
-                      ],
-                    ),
-                    // Recurring scheduler is deferred for v1 — field kept on entity.
-                    if (insight != null) ...[
-                      const SizedBox(height: AppSpacing.lg),
-                      SurfaceCard(
-                        tier: SurfaceCardTier.aiLayer,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Insight',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: financeColors.aiAccent,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              insight,
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 1.4,
-                                color: financeColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const Key('tx_more_details_button'),
+                        onPressed: () {
+                          setState(() => _showMoreDetails = !_showMoreDetails);
+                        },
+                        icon: Icon(
+                          _showMoreDetails
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
                         ),
+                        label: Text(
+                          _showMoreDetails ? 'Less details' : 'More details',
+                        ),
+                      ),
+                    ),
+                    if (_showMoreDetails) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _DateTimeField(
+                              key: const Key('tx_date_field'),
+                              icon: Icons.calendar_today_outlined,
+                              value:
+                                  DateFormat('dd/MM/yyyy').format(_occurredAt),
+                              onTap: _pickDate,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: _DateTimeField(
+                              key: const Key('tx_time_field'),
+                              icon: Icons.schedule_outlined,
+                              value: DateFormat('hh:mm a').format(_occurredAt),
+                              onTap: _pickTime,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        spacing: AppSpacing.sm,
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          _ActionChipButton(
+                            key: const Key('tx_add_receipt_button'),
+                            icon: Icons.attach_file_rounded,
+                            label: _receiptPath == null
+                                ? 'Add Receipt'
+                                : _receiptPath!.split(RegExp(r'[/\\]')).last,
+                            onTap: _pickReceipt,
+                            onClear: _receiptPath == null
+                                ? null
+                                : () => setState(() => _receiptPath = null),
+                          ),
+                          _ActionChipButton(
+                            key: const Key('tx_add_tag_button'),
+                            icon: Icons.sell_outlined,
+                            label: 'Add Tag',
+                            onTap: _addTag,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        runSpacing: AppSpacing.sm,
+                        spacing: AppSpacing.sm,
+                        children: [
+                          for (final tag in _tags)
+                            InputChip(
+                              key: Key('tx_tag_chip_$tag'),
+                              label: Text(tag),
+                              side: BorderSide(
+                                color: financeColors.outlineVariant,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusFull,
+                                ),
+                              ),
+                              onDeleted: () {
+                                setState(() {
+                                  _tags =
+                                      _tags.where((t) => t != tag).toList();
+                                });
+                              },
+                            ),
+                        ],
                       ),
                     ],
                     const SizedBox(height: AppSpacing.xl),
@@ -815,7 +788,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     FilledButton(
                       key: const Key('save_tx_button'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: financeColors.primaryNavy,
+                        backgroundColor: financeColors.brandCoral,
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
@@ -1150,83 +1123,6 @@ class _ActionChipButton extends StatelessWidget {
   }
 }
 
-class _RecurringCard extends StatelessWidget {
-  const _RecurringCard({
-    required this.enabled,
-    required this.frequency,
-    required this.onEnabledChanged,
-    required this.onFrequencyChanged,
-  });
-
-  final bool enabled;
-  final RecurrenceFrequency frequency;
-  final ValueChanged<bool> onEnabledChanged;
-  final ValueChanged<RecurrenceFrequency> onFrequencyChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    return SurfaceCard(
-      child: Column(
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: financeColors.surfaceContainer.withValues(
-                  alpha: 0.9,
-                ),
-                child: Icon(
-                  Icons.autorenew_rounded,
-                  color: financeColors.onSurface,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Recurring',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: financeColors.onSurface,
-                      ),
-                    ),
-                    Text(
-                      'Repeat transaction',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: financeColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Switch.adaptive(
-                key: const Key('tx_recurring_switch'),
-                value: enabled,
-                onChanged: onEnabledChanged,
-              ),
-            ],
-          ),
-          if (enabled) ...[
-            const SizedBox(height: AppSpacing.md),
-            SegmentedButton<RecurrenceFrequency>(
-              segments: [
-                for (final f in RecurrenceFrequency.values)
-                  ButtonSegment(value: f, label: Text(f.label)),
-              ],
-              selected: {frequency},
-              onSelectionChanged: (sel) => onFrequencyChanged(sel.first),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _CategoryPickerScreen extends StatefulWidget {
   const _CategoryPickerScreen({
     required this.categoryType,
@@ -1298,11 +1194,6 @@ class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
     final stats = CategoryUsageStats.forType(
       type: widget.categoryType,
       categories: filtered,
-      transactions: transactions,
-    );
-    final insight = CategoryUsageStats.insight(
-      type: widget.categoryType,
-      categories: categories,
       transactions: transactions,
     );
 
@@ -1406,36 +1297,6 @@ class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
                 : const Icon(Icons.add),
             label: Text(_creating ? 'Adding...' : 'Add New Category'),
           ),
-          if (insight != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            SurfaceCard(
-              tier: SurfaceCardTier.aiLayer,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'INSIGHT',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: financeColors.aiAccent,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    '"$insight"',
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.45,
-                      fontStyle: FontStyle.italic,
-                      color: financeColors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );

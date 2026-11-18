@@ -74,13 +74,13 @@ void main() {
       expect(find.text('Sun'), findsOneWidget);
 
       // PerformanceMonitorCard assertions
-      expect(find.text('PERFORMANCE MONITOR'), findsOneWidget);
+      expect(find.text('THIS MONTH VS LAST'), findsOneWidget);
       expect(find.text('This Month vs Last'), findsOneWidget);
       expect(find.text(r'$14,240.00'), findsOneWidget);
       expect(find.text('+12.4%'), findsOneWidget);
-      expect(find.text('Budget Utilization'), findsOneWidget);
+      expect(find.text('Vs budget'), findsOneWidget);
       expect(find.text('82%'), findsOneWidget);
-      expect(find.text('SPENDING INSIGHT'), findsOneWidget);
+      expect(find.text('COMPARED TO LAST MONTH'), findsOneWidget);
     },
   );
 }

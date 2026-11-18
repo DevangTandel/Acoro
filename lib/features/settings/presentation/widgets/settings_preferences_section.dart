@@ -39,7 +39,7 @@ class SettingsPreferencesSection extends StatelessWidget {
                 key: const Key('settings_primary_currency_row'),
                 leading: Icon(
                   Icons.attach_money_rounded,
-                  color: financeColors.onSurface,
+                  color: financeColors.brandPurple,
                 ),
                 title: Text(
                   'Primary Currency',
@@ -63,7 +63,7 @@ class SettingsPreferencesSection extends StatelessWidget {
                 key: const Key('settings_manage_categories_row'),
                 leading: Icon(
                   Icons.category_outlined,
-                  color: financeColors.onSurface,
+                  color: financeColors.brandPurple,
                 ),
                 title: Text(
                   'Manage Categories',

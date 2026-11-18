@@ -4,6 +4,7 @@ import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/responsive/adaptive_window_info.dart';
 import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
@@ -66,16 +67,25 @@ class _AccountsPageState extends State<AccountsPage> {
 
     return Scaffold(
       appBar: PlainTopBar(
-        title: 'ACORO',
+        title: 'Accounts',
+        showTrendButton: false,
         actions: [
           IconButton(
             key: const Key('open_categories_sheet_button'),
-            icon: const Icon(Icons.category_outlined),
+            style: IconButton.styleFrom(
+              backgroundColor: financeColors.surfaceContainerLow,
+              foregroundColor: financeColors.onSurface,
+            ),
+            icon: const Icon(Icons.category_outlined, size: 20),
             tooltip: 'Manage Categories',
             onPressed: () => _openCategoriesSheet(context),
           ),
           IconButton(
             key: const Key('accounts_search_button'),
+            style: IconButton.styleFrom(
+              backgroundColor: financeColors.surfaceContainerLow,
+              foregroundColor: financeColors.onSurface,
+            ),
             tooltip: 'Search Accounts',
             onPressed: () {
               setState(() {
@@ -85,20 +95,23 @@ class _AccountsPageState extends State<AccountsPage> {
             },
             icon: Icon(
               _isSearching ? Icons.close_rounded : Icons.search_rounded,
+              size: 20,
             ),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       floatingActionButton: FilledButton.icon(
         key: const Key('add_account_button'),
         style: FilledButton.styleFrom(
-          backgroundColor: financeColors.primaryNavy,
+          backgroundColor: financeColors.brandCoral,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
           ),
-          elevation: 4,
+          elevation: 2,
+          shadowColor: financeColors.brandCoral.withValues(alpha: 0.4),
         ),
         onPressed: () => _openAddAccountForm(context),
         icon: const Icon(Icons.add, size: 18),
@@ -199,7 +212,9 @@ class _AccountsMasterPane extends StatelessWidget {
             : 0.0);
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 84),
+      padding: const EdgeInsets.only(
+        bottom: AdaptiveScaffoldShell.contentBottomInset,
+      ),
       children: [
         if (isSearching) ...[
           TextField(

@@ -55,7 +55,7 @@ void main() {
       // Header assertions
       expect(find.text('Add New Account'), findsWidgets);
       expect(
-        find.text('Connect your finances for a complete\noverview.'),
+        find.text('Add an account to start tracking.'),
         findsOneWidget,
       );
 

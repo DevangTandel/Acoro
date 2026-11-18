@@ -6,6 +6,20 @@ import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
+/// One month bucket for the Home monthly spend chart.
+@immutable
+class MonthlySpendBar {
+  const MonthlySpendBar({
+    required this.month,
+    required this.label,
+    required this.amountMajor,
+  });
+
+  final int month;
+  final String label;
+  final double amountMajor;
+}
+
 /// Immutable value object representing a bill reminder item in "Planning & Bills".
 @immutable
 class PlannedBillItem {
@@ -24,7 +38,7 @@ class PlannedBillItem {
   final bool isUrgent;
 }
 
-/// Immutable snapshot of all computed metrics needed by the Expense Manager Dashboard.
+/// Immutable snapshot of all computed metrics needed by the ACORO Home dashboard.
 @immutable
 class DashboardSummaryMetrics {
   const DashboardSummaryMetrics({
@@ -273,6 +287,63 @@ abstract final class DashboardMetricsCalculator {
       emergencyFundSaved: emergencySaved,
       emergencyFundTarget: emergencyTarget,
     );
+  }
+
+  /// Expense totals for Jan–Dec of [year] (primary currency only).
+  static List<MonthlySpendBar> monthlyExpenseBars({
+    required List<TransactionEntity> transactions,
+    required int year,
+    String? primaryCurrencyCode,
+  }) {
+    const labels = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final totals = List<double>.filled(12, 0.0);
+    String? currency = primaryCurrencyCode;
+
+    for (final tx in transactions) {
+      if (!tx.type.isExpense) continue;
+      final txUtc = tx.occurredAt.toUtc();
+      if (txUtc.year != year) continue;
+      currency ??= tx.amount.currencyCode;
+      if (tx.amount.currencyCode != currency) continue;
+      totals[txUtc.month - 1] += tx.amount.majorAmount;
+    }
+
+    return [
+      for (var i = 0; i < 12; i++)
+        MonthlySpendBar(
+          month: i + 1,
+          label: labels[i],
+          amountMajor: totals[i],
+        ),
+    ];
+  }
+
+  /// Distinct years present in expense/income txs, newest first.
+  static List<int> availableTransactionYears({
+    required List<TransactionEntity> transactions,
+    DateTime? referenceDate,
+  }) {
+    final years = <int>{};
+    for (final tx in transactions) {
+      years.add(tx.occurredAt.toUtc().year);
+    }
+    final nowYear = (referenceDate ?? DateTime.now()).toUtc().year;
+    years.add(nowYear);
+    final sorted = years.toList()..sort((a, b) => b.compareTo(a));
+    return sorted;
   }
 
   static List<double> _computeSixBarTrend({

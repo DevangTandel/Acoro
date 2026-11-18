@@ -1,53 +1,47 @@
 ---
-name: iSpend
+name: ACORO
 colors:
-  surface: '#f8f9ff'
-  surface-dim: '#cbdbf5'
-  surface-bright: '#f8f9ff'
+  # Fresh theme (T1): neutral canvas + purple brand + coral CTA
+  surface: '#f4f5f7'
+  surface-dim: '#dee1e8'
+  surface-bright: '#f4f5f7'
   surface-container-lowest: '#ffffff'
-  surface-container-low: '#eff4ff'
-  surface-container: '#e5eeff'
-  surface-container-high: '#dce9ff'
-  surface-container-highest: '#d3e4fe'
-  on-surface: '#0b1c30'
-  on-surface-variant: '#45464d'
-  inverse-surface: '#213145'
-  inverse-on-surface: '#eaf1ff'
-  outline: '#76777d'
-  outline-variant: '#c6c6cd'
-  surface-tint: '#565e74'
-  primary: '#000000'
+  surface-container-low: '#f0f1f5'
+  surface-container: '#e8eaee'
+  surface-container-high: '#dee1e8'
+  surface-container-highest: '#d4d7df'
+  on-surface: '#1a1d26'
+  on-surface-variant: '#6b7280'
+  inverse-surface: '#252a32'
+  inverse-on-surface: '#f3f4f6'
+  outline: '#9ca3af'
+  outline-variant: '#e5e7eb'
+  surface-tint: '#7c4dff'
+  primary: '#7c4dff'
   on-primary: '#ffffff'
-  primary-container: '#131b2e'
-  on-primary-container: '#7c839b'
-  inverse-primary: '#bec6e0'
-  secondary: '#006c49'
+  primary-container: '#ede7ff'
+  on-primary-container: '#4c1d95'
+  inverse-primary: '#a78bfa'
+  secondary: '#ff6b4a'
   on-secondary: '#ffffff'
-  secondary-container: '#6cf8bb'
-  on-secondary-container: '#00714d'
-  tertiary: '#000000'
+  secondary-container: '#ffe4de'
+  on-secondary-container: '#9a3412'
+  tertiary: '#252a32'
   on-tertiary: '#ffffff'
-  tertiary-container: '#400010'
-  on-tertiary-container: '#da586c'
-  error: '#ba1a1a'
+  tertiary-container: '#343a47'
+  on-tertiary-container: '#e5e7eb'
+  error: '#e11d48'
   on-error: '#ffffff'
-  error-container: '#ffdad6'
-  on-error-container: '#93000a'
-  primary-fixed: '#dae2fd'
-  primary-fixed-dim: '#bec6e0'
-  on-primary-fixed: '#131b2e'
-  on-primary-fixed-variant: '#3f465c'
-  secondary-fixed: '#6ffbbe'
-  secondary-fixed-dim: '#4edea3'
-  on-secondary-fixed: '#002113'
-  on-secondary-fixed-variant: '#005236'
-  tertiary-fixed: '#ffdadc'
-  tertiary-fixed-dim: '#ffb2b9'
-  on-tertiary-fixed: '#400010'
-  on-tertiary-fixed-variant: '#891933'
-  background: '#f8f9ff'
-  on-background: '#0b1c30'
-  surface-variant: '#d3e4fe'
+  error-container: '#ffe4e6'
+  on-error-container: '#9f1239'
+  brand-purple: '#7c4dff'
+  brand-coral: '#ff6b4a'
+  hero-card-dark: '#252a32'
+  income: '#0f9f6e'
+  expense: '#e11d48'
+  background: '#f4f5f7'
+  on-background: '#1a1d26'
+  surface-variant: '#e8eaee'
 typography:
   display:
     fontFamily: Inter
@@ -98,11 +92,11 @@ typography:
     fontWeight: '500'
     lineHeight: 20px
 rounded:
-  sm: 0.25rem
-  DEFAULT: 0.5rem
+  sm: 0.5rem
+  DEFAULT: 0.75rem
   md: 0.75rem
-  lg: 1rem
-  xl: 1.5rem
+  lg: 0.875rem
+  xl: 1.75rem
   full: 9999px
 spacing:
   base: 8px
@@ -130,15 +124,14 @@ The visual direction follows a **Corporate Modern** style with a heavy emphasis 
 
 ## Colors
 
-The palette is anchored by **Deep Navy**, providing a grounded, professional foundation. Actionable financial data is color-coded for immediate cognitive processing: **Vibrant Success Green** for income and positive growth, and a **Soft Coral** for expenses and outflows. 
-
-To distinguish the **AI Agent**, we introduce an **Electric Blue** accent. This color should be reserved exclusively for AI-driven insights, automated suggestions, and the agent's interaction states.
+The palette is anchored by a **neutral soft-gray canvas** (`#F4F5F7`) with pure white cards. Brand energy comes from **electric purple** (`#7C4DFF`) and **coral** (`#FF6B4A`). Charcoal (`#252A32`) powers glass heroes and donut slices.
 
 **Usage Guidelines:**
-- **Primary (Navy):** Used for primary navigation, headings, and high-emphasis buttons.
-- **Success (Green):** Used for "Money In," profit percentages, and completion states.
-- **Expense (Coral):** Used for "Money Out," budget overages, and critical alerts.
-- **AI Accent (Blue):** Used for sparks, "Ask AI" buttons, and intelligent insight cards.
+- **Primary (Purple):** Selected nav, progress tracks, filled primary actions in chrome.
+- **Coral CTA:** Center FAB, form save buttons, year chips, selected calendar day.
+- **Success (Green):** Money in / positive deltas.
+- **Expense (Rose):** Money out / overages (distinct from coral CTAs).
+- **Hero charcoal:** Dark glass balance cards and donut mid-slice.
 
 ## Typography
 
@@ -163,40 +156,45 @@ The design system employs a **12-column fluid grid** for desktop and a **4-colum
 To achieve the "Fintech Premium" look, we avoid heavy drop shadows in favor of **Tonal Layers** and **Ambient Shadows**. Depth is used to communicate hierarchy, with the most important interactive elements appearing physically "closer" to the user.
 
 **Depth Levels:**
-- **Level 0 (Background):** The base layer, using a subtle off-white (`#F8FAFC`).
-- **Level 1 (Cards):** Standard containers for data. These use a white surface with a 1px border (`#E2E8F0`) and a very soft, diffused shadow (0px 4px 12px rgba(15, 23, 42, 0.05)).
-- **Level 2 (Active/Hover):** Slightly more pronounced shadow to indicate interactivity or focus.
-- **AI Layer:** The AI Agent interface uses a specialized elevation style involving a **Backdrop Blur** (12px) and a subtle 1px inner stroke of the AI Accent color to create a "glass-like" appearance that feels technologically advanced.
+- **Level 0 (Background):** Soft gray canvas (`#F4F5F7`).
+- **Level 1 (Cards):** White surfaces, ~24–28px radius, soft ambient shadow (`AppShadows.card`) — no hard Material border by default.
+- **Level 2 (Active/Hover):** Slightly stronger shadow / purple selected tint.
+- **Hero glass:** Charcoal gradient cards with purple glow (Total Balance).
 
 ## Shapes
 
-The design system uses a **Rounded** shape language (`0.5rem` or `8px` base) to appear modern and approachable while retaining a professional, structured edge. 
+Rounded, soft fintech language:
 
-- **Standard Buttons & Inputs:** 8px (`rounded-md`).
-- **Cards & Modal Containers:** 16px (`rounded-lg`) for a softer, more premium container feel.
-- **Chips & Tags:** Fully pill-shaped to distinguish them from interactive buttons.
-- **AI Elements:** May use slightly larger radii (up to 24px) to feel more organic and "fluid" compared to the rigid financial grid.
+- **Default cards / lists / sheets:** `radiusLg` (14px).
+- **Primary heroes only** (Total Balance, Income/Expense tiles, net worth): `radiusXl` (28px).
+- **Chips & FAB:** Fully pill-shaped.
 
 ## Components
 
 ### Buttons
-- **Primary:** Solid Deep Navy with white text. High contrast, sharp focus.
-- **Secondary:** Ghost style with a Deep Navy 1px border.
-- **AI Action:** A subtle gradient from Electric Blue to a deeper indigo, signifying a "smart" action.
+- **Primary:** Solid brand purple (`#7C4DFF`) with white text.
+- **Secondary / FAB:** Coral (`#FF6B4A`) for the center quick-add `+` and high-energy chips.
+- **Ghost:** Outline / tonal styles for secondary actions.
+
+### Bottom navigation (phone)
+- Plain full-width white bar flush to the bottom (not a floating pill).
+- Layout: Home · Transaction · **coral center +** · Accounts · Budgets.
+- Selected tab: purple icon/label; unselected: muted gray. No selected pill chrome.
+- Coral `+` sits in the bar (not a Scaffold corner FAB).
 
 ### Cards
-- Cards are the primary container for financial data. They should always have a white background, a 1px border, and the Level 1 ambient shadow. 
-- Headers within cards should use `label-md` for the title and `headline-md` for the primary value.
+- Prefer `SurfaceCard` / soft white containers with ambient shadow.
+- Accounts, Budgets, Settings, and forms must use the same radius/shadow tokens as Home — no theme islands.
 
 ### Data Inputs
-- Fields use a subtle grey background that turns white on focus.
-- Focus states for standard fields use a 2px Navy ring. 
-- AI-assisted fields (where the agent can fill data) should feature a subtle Electric Blue glow on focus.
+- Fields use a subtle grey fill that turns white on focus.
+- Focus ring uses brand purple.
+- Form primary CTAs (Save / Create) use coral.
 
 ### Chips & Badges
 - Used for transaction categories (e.g., "Food", "Rent").
 - Use a low-opacity version of the category color (e.g., Success Green at 10% opacity) with a darkened text color of the same hue for high readability.
 
 ### AI Agent Insights
-- Insight cards are distinguished by a very thin gradient border using the AI Accent. 
-- They should include a "sparkle" icon in the header to clearly mark the content as machine-generated.
+- Insight cards use tonal / glass elevation and purple accents.
+- Mark generated content clearly; prefer soft purple over legacy blue chrome.

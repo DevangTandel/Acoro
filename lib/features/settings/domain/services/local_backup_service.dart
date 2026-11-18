@@ -222,7 +222,7 @@ class HiveLocalBackupService implements LocalBackupService {
 
       final dir = overrideDirectory ?? await getApplicationDocumentsDirectory();
       final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
-      final file = File('${dir.path}/ispend_backup_$stamp.ispendbak');
+      final file = File('${dir.path}/acoro_backup_$stamp.ispendbak');
       await file.writeAsString(payload);
 
       final settings =

@@ -48,7 +48,7 @@ class SettingsDataSyncSection extends StatelessWidget {
                 ListTile(
                   leading: Icon(
                     Icons.folder_outlined,
-                    color: financeColors.onSurface,
+                    color: financeColors.brandPurple,
                   ),
                   title: Text(
                     'Local Backup',
@@ -64,10 +64,15 @@ class SettingsDataSyncSection extends StatelessWidget {
                   trailing: FilledButton(
                     key: const Key('settings_sync_now_button'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: financeColors.primaryNavy,
+                      backgroundColor: financeColors.brandCoral,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       minimumSize: const Size(0, 36),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusFull,
+                        ),
+                      ),
                     ),
                     onPressed: onBackupNow,
                     child: const Text('Backup Now'),
@@ -75,7 +80,10 @@ class SettingsDataSyncSection extends StatelessWidget {
                 ),
                 Divider(height: 1, color: financeColors.outlineVariant),
                 ListTile(
-                  leading: Icon(Icons.history, color: financeColors.onSurface),
+                  leading: Icon(
+                    Icons.history,
+                    color: financeColors.brandPurple,
+                  ),
                   title: Text(
                     'Local Restore',
                     style: TextStyle(

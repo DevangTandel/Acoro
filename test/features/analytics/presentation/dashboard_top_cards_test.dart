@@ -28,7 +28,7 @@ void main() {
   );
 
   testWidgets(
-    'Phase 3: HeroBalanceOverviewCard, AiCoachInsightCard, and TodayCashflowBanner render all metrics cleanly',
+    'T3: glass Total Balance hero, AiCoachInsightCard, and TodayCashflowBanner render',
     (tester) async {
       var insightsTapped = false;
 
@@ -42,6 +42,7 @@ void main() {
                   HeroBalanceOverviewCard(
                     metrics: sampleMetrics,
                     balanceKey: const Key('hero_balance'),
+                    footerLabel: 'Main Checking',
                   ),
                   AiCoachInsightCard(
                     headline: sampleMetrics.aiCoachHeadline,
@@ -56,12 +57,10 @@ void main() {
         ),
       );
 
-      expect(find.text('CURRENT BALANCE'), findsOneWidget);
+      expect(find.text('Total Balance'), findsOneWidget);
+      expect(find.byKey(const Key('hero_balance_glass_card')), findsOneWidget);
       expect(find.text(r'$42,650.00'), findsOneWidget);
-      expect(find.text(r'+$8,400.00'), findsOneWidget);
-      expect(find.text(r'-$3,120.45'), findsOneWidget);
-      expect(find.text('62.8%'), findsOneWidget);
-      expect(find.text(r'$124,500.00'), findsOneWidget);
+      expect(find.text('Main Checking'), findsOneWidget);
 
       expect(find.text('INSIGHTS'), findsOneWidget);
       expect(find.textContaining('15% less on Dining'), findsOneWidget);

@@ -186,22 +186,42 @@ void main() {
             find.byKey(const Key('dashboard_net_worth_text')),
             findsOneWidget,
           );
-          expect(find.text('CURRENT BALANCE'), findsOneWidget);
+          expect(find.text('Total Balance'), findsOneWidget);
+          expect(find.byKey(const Key('monthly_spend_chart_card')), findsOneWidget);
 
           // Tap avatar → Settings
           await tester.tap(find.byKey(const Key('top_bar_setting_button')));
           await tester.pumpAndSettle();
           expect(find.text('Settings'), findsOneWidget);
-          expect(find.text('Alexander Vance'), findsOneWidget);
+          expect(find.text('Local Backup'), findsOneWidget);
           await tester.tap(find.byKey(const Key('top_bar_back_button')));
           await tester.pumpAndSettle();
 
           // Tap the Top Bar Trend Button to open Trends & Analytics screen
           await tester.tap(find.byKey(const Key('top_bar_trend_button')));
           await tester.pumpAndSettle();
-          expect(find.text('Trends & Analytics'), findsOneWidget);
+          expect(find.text('Spending over time'), findsOneWidget);
+          expect(find.byKey(const Key('month_spend_status_card')), findsOneWidget);
+          expect(
+            find.byKey(const Key('top_spending_categories_card')),
+            findsOneWidget,
+          );
+          expect(
+            find.textContaining('You have spent', findRichText: true),
+            findsOneWidget,
+          );
+          await tester.scrollUntilVisible(
+            find.text('CASH FLOW ANALYSIS'),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
           expect(find.text('CASH FLOW ANALYSIS'), findsOneWidget);
-          expect(find.text('PERFORMANCE MONITOR'), findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('THIS MONTH VS LAST'),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(find.text('THIS MONTH VS LAST'), findsOneWidget);
 
           // Pop back to Dashboard and navigate to Accounts tab to verify Assets & Liabilities sections
           await tester.tap(find.byKey(const Key('top_bar_back_button')));
@@ -259,9 +279,10 @@ void main() {
             find.byKey(const Key('adaptive_nav_rail_medium')),
             findsOneWidget,
           );
-          expect(find.text('Planning & Bills'), findsOneWidget);
           expect(find.text('Budget Progress'), findsOneWidget);
-          expect(find.text('Goals & Wealth'), findsOneWidget);
+          expect(find.text('Transactions'), findsOneWidget);
+          expect(find.text('Credit & loans'), findsNothing);
+          expect(find.text('Goals & Wealth'), findsNothing);
         },
       );
 

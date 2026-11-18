@@ -118,13 +118,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
             categories: categories,
             transactions: transactions,
           );
-          final insight = CategoryUsageStats.insight(
-            type: state.filterType,
-            categories: state.categories
-                .where((c) => c.type == state.filterType)
-                .toList(),
-            transactions: transactions,
-          );
 
           return Column(
             children: [
@@ -265,36 +258,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
                               icon: const Icon(Icons.add),
                               label: const Text('Add New Category'),
                             ),
-                            if (insight != null) ...[
-                              const SizedBox(height: AppSpacing.lg),
-                              SurfaceCard(
-                                tier: SurfaceCardTier.aiLayer,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'INSIGHT',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.6,
-                                        color: financeColors.aiAccent,
-                                      ),
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                    Text(
-                                      '"$insight"',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        height: 1.45,
-                                        fontStyle: FontStyle.italic,
-                                        color: financeColors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                       ),

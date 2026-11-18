@@ -39,7 +39,7 @@ class TrendPeriodSelector extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: selectedPeriod == period
-                        ? financeColors.onSurface
+                        ? financeColors.brandPurple
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(9),
                   ),
@@ -59,6 +59,127 @@ class TrendPeriodSelector extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reference "You have spent $X this month" strip with purple/gray split progress.
+class MonthSpendStatusCard extends StatelessWidget {
+  const MonthSpendStatusCard({
+    required this.totalSpent,
+    required this.utilizationRatio,
+    this.monthLabel,
+    super.key,
+  });
+
+  final String totalSpent;
+  final double utilizationRatio;
+  final String? monthLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final ratio = utilizationRatio.clamp(0.0, 1.0);
+    final usedPercentStr = '${(ratio * 100).toStringAsFixed(2)}%';
+    final remainingPercentStr = '${((1.0 - ratio) * 100).toStringAsFixed(2)}%';
+    final usedFlex = ((ratio * 100).round()).clamp(ratio > 0 ? 12 : 0, 88);
+    final remainFlex = (100 - usedFlex).clamp(12, 100);
+
+    return Container(
+      key: const Key('month_spend_status_card'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: financeColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        boxShadow: AppShadows.cardSoft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: RichText(
+                  text: TextSpan(
+                    style: TextStyle(
+                      color: financeColors.onSurface,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                    ),
+                    children: [
+                      const TextSpan(text: 'You have spent '),
+                      TextSpan(
+                        text: totalSpent,
+                        style: TextStyle(color: financeColors.brandCoral),
+                      ),
+                      const TextSpan(text: '\nthis month.'),
+                    ],
+                  ),
+                ),
+              ),
+              if (monthLabel != null)
+                Text(
+                  monthLabel!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: financeColors.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            height: 36,
+            decoration: BoxDecoration(
+              color: financeColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                if (usedFlex > 0)
+                  Expanded(
+                    flex: usedFlex,
+                    child: Container(
+                      alignment: Alignment.centerLeft,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: financeColors.brandPurple,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        usedPercentStr,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  flex: remainFlex,
+                  child: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      remainingPercentStr,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: financeColors.onSurface,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -263,10 +384,10 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
-/// `PERFORMANCE MONITOR` card containing:
-/// 1. Tonal `This Month vs Last` box (`$14,240.00` + `+12.4%` badge + green progress bar)
-/// 2. `Budget Utilization` row (`82%` + red progress bar)
-/// 3. Embedded spending insight box (`SurfaceCardTier.aiLayer` with variance highlight)
+/// Month comparison card:
+/// 1. Tonal `This Month vs Last` box
+/// 2. `Vs budget` utilization row
+/// 3. Plain month-over-month note
 class PerformanceMonitorCard extends StatelessWidget {
   const PerformanceMonitorCard({
     required this.summary,
@@ -288,7 +409,7 @@ class PerformanceMonitorCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'PERFORMANCE MONITOR',
+            'THIS MONTH VS LAST',
             style: AppTheme.labelMdStyle(
               color: financeColors.onSurfaceVariant,
             ),
@@ -353,7 +474,7 @@ class PerformanceMonitorCard extends StatelessWidget {
             spacing: AppSpacing.sm,
             children: [
               Text(
-                'Budget Utilization',
+                'Vs budget',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -381,18 +502,18 @@ class PerformanceMonitorCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // 3. Embedded spending insight box
+          // 3. Plain month note
           SurfaceCard(
-            tier: SurfaceCardTier.aiLayer,
+            tier: SurfaceCardTier.tonalLow,
             borderRadius: 14,
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'SPENDING INSIGHT',
+                  'COMPARED TO LAST MONTH',
                   style: AppTheme.labelMdStyle(
-                    color: financeColors.aiAccent,
+                    color: financeColors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 6),

@@ -5,23 +5,33 @@ import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/responsive/adaptive_window_info.dart';
 import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
+import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/analytics/domain/services/dashboard_metrics_calculator.dart';
 import 'package:ispend/features/analytics/presentation/widgets/dashboard_middle_cards.dart';
 import 'package:ispend/features/analytics/presentation/widgets/dashboard_top_cards.dart';
+import 'package:ispend/features/analytics/presentation/widgets/monthly_spend_chart_card.dart';
 import 'package:ispend/features/analytics/presentation/widgets/recent_transactions_card.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
-import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
+/// Home: glass total balance → month bars → recent transactions.
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
+
+  static String _greetingFor(DateTime now) {
+    final hour = now.hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +45,7 @@ class DashboardPage extends StatelessWidget {
       txState.allTransactions,
     );
     final categoriesById = {for (final c in categoryState.categories) c.id: c};
+    final accountsById = {for (final a in accountState.accounts) a.id: a};
 
     final primaryCurrencyCode = settingsState?.settings.primaryCurrencyCode;
     final metrics = DashboardMetricsCalculator.compute(
@@ -46,9 +57,10 @@ class DashboardPage extends StatelessWidget {
     );
 
     final windowInfo = AdaptiveWindowInfo.of(context);
+    final primaryAccountName = _primaryAccountLabel(accountState.accounts);
 
     return Scaffold(
-      appBar: const PlainTopBar(title: 'Expense Manager'),
+      appBar: PlainTopBar(title: _greetingFor(DateTime.now())),
       body: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
@@ -60,6 +72,9 @@ class DashboardPage extends StatelessWidget {
                   metrics: metrics,
                   recentTransactions: txState.allTransactions,
                   categoriesById: categoriesById,
+                  accountsById: accountsById,
+                  primaryCurrencyCode: primaryCurrencyCode,
+                  footerLabel: primaryAccountName,
                 ),
                 secondaryPane: _DashboardSecondaryPane(
                   metrics: metrics,
@@ -72,11 +87,26 @@ class DashboardPage extends StatelessWidget {
                 metrics: metrics,
                 budgetProgressList: budgetProgressList,
                 categoriesById: categoriesById,
+                accountsById: accountsById,
                 recentTransactions: txState.allTransactions,
                 primaryCurrencyCode: primaryCurrencyCode,
+                footerLabel: primaryAccountName,
               ),
       ),
     );
+  }
+
+  static String? _primaryAccountLabel(List<Account> accounts) {
+    for (final account in accounts) {
+      if (account.isArchived) continue;
+      if (account.type == AccountType.bankAccount ||
+          account.type == AccountType.savings ||
+          account.type == AccountType.cash ||
+          account.type == AccountType.wallet) {
+        return account.name;
+      }
+    }
+    return accounts.where((a) => !a.isArchived).firstOrNull?.name;
   }
 }
 
@@ -85,40 +115,43 @@ class _DashboardSingleColumnView extends StatelessWidget {
     required this.metrics,
     required this.budgetProgressList,
     required this.categoriesById,
+    required this.accountsById,
     required this.recentTransactions,
     this.primaryCurrencyCode,
+    this.footerLabel,
   });
 
   final DashboardSummaryMetrics metrics;
   final List<BudgetProgress> budgetProgressList;
   final Map<String, Category> categoriesById;
+  final Map<String, Account> accountsById;
   final List<TransactionEntity> recentTransactions;
   final String? primaryCurrencyCode;
+  final String? footerLabel;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.only(bottom: 72),
+      padding: const EdgeInsets.only(
+        bottom: AdaptiveScaffoldShell.contentBottomInset,
+      ),
       children: [
         HeroBalanceOverviewCard(
           metrics: metrics,
           balanceKey: const Key('dashboard_net_worth_text'),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        /*AiCoachInsightCard(
-          headline: metrics.aiCoachHeadline,
-          highlight: metrics.aiCoachHighlight,
-          onViewInsightsTap: () => context.go(AppRoutes.budgets),
-        ),
-        const SizedBox(height: AppSpacing.md),*/
-        TodayCashflowBanner.fromMetrics(
-          metrics: metrics,
-          currencyCode: primaryCurrencyCode,
+          footerLabel: footerLabel,
         ),
         const SizedBox(height: AppSpacing.lg),
-        PlanningAndBillsSection(
-          plannedBills: metrics.plannedBills,
-          onViewAllTap: () => context.go(AppRoutes.accounts),
+        MonthlySpendBarChartCard(
+          transactions: recentTransactions,
+          primaryCurrencyCode: primaryCurrencyCode,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        RecentTransactionsCard(
+          transactions: recentTransactions,
+          categoriesById: categoriesById,
+          accountsById: accountsById,
+          onSeeHistoryTap: () => context.go(AppRoutes.transactions),
         ),
         const SizedBox(height: AppSpacing.lg),
         BudgetProgressSummaryCard(
@@ -131,15 +164,6 @@ class _DashboardSingleColumnView extends StatelessWidget {
           ),
           onEditBudgetsTap: () => context.go(AppRoutes.budgets),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        /*
-        GoalsAndWealthCard(metrics: metrics),
-        const SizedBox(height: AppSpacing.lg),*/
-        RecentTransactionsCard(
-          transactions: recentTransactions,
-          categoriesById: categoriesById,
-          onSeeHistoryTap: () => context.go(AppRoutes.transactions),
-        ),
       ],
     );
   }
@@ -150,11 +174,17 @@ class _DashboardPrimaryPane extends StatelessWidget {
     required this.metrics,
     required this.recentTransactions,
     required this.categoriesById,
+    required this.accountsById,
+    this.primaryCurrencyCode,
+    this.footerLabel,
   });
 
   final DashboardSummaryMetrics metrics;
   final List<TransactionEntity> recentTransactions;
   final Map<String, Category> categoriesById;
+  final Map<String, Account> accountsById;
+  final String? primaryCurrencyCode;
+  final String? footerLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -163,22 +193,18 @@ class _DashboardPrimaryPane extends StatelessWidget {
         HeroBalanceOverviewCard(
           metrics: metrics,
           balanceKey: const Key('dashboard_net_worth_text'),
+          footerLabel: footerLabel,
         ),
-        const SizedBox(height: AppSpacing.md),
-        AiCoachInsightCard(
-          headline: metrics.aiCoachHeadline,
-          highlight: metrics.aiCoachHighlight,
-          onViewInsightsTap: () => context.go(AppRoutes.budgets),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        TodayCashflowBanner.fromMetrics(
-          metrics: metrics,
-          currencyCode: context.watchPrimaryCurrencyCode(),
+        const SizedBox(height: AppSpacing.lg),
+        MonthlySpendBarChartCard(
+          transactions: recentTransactions,
+          primaryCurrencyCode: primaryCurrencyCode,
         ),
         const SizedBox(height: AppSpacing.lg),
         RecentTransactionsCard(
           transactions: recentTransactions,
           categoriesById: categoriesById,
+          accountsById: accountsById,
           onSeeHistoryTap: () => context.go(AppRoutes.transactions),
         ),
       ],
@@ -203,11 +229,6 @@ class _DashboardSecondaryPane extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       children: [
-        PlanningAndBillsSection(
-          plannedBills: metrics.plannedBills,
-          onViewAllTap: () => context.go(AppRoutes.accounts),
-        ),
-        const SizedBox(height: AppSpacing.lg),
         BudgetProgressSummaryCard(
           budgetProgressList: budgetProgressList,
           categoriesById: categoriesById,
@@ -218,10 +239,6 @@ class _DashboardSecondaryPane extends StatelessWidget {
           ),
           onEditBudgetsTap: () => context.go(AppRoutes.budgets),
         ),
-        /* Till the goals and wealth card is implemented, we will not show it
-        const SizedBox(height: AppSpacing.lg),
-        GoalsAndWealthCard(metrics: metrics),
-        */
       ],
     );
   }

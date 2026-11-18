@@ -79,163 +79,143 @@ class MetricStatTile extends StatelessWidget {
   }
 }
 
-/// Hero "Current Balance" card with watermark icon, circular health score arc,
-/// and 2x2 [MetricStatTile] grid (`INCOME`, `EXPENSES`, `SAVINGS RATE`, `NET WORTH`).
+/// Dark glass "Total Balance" hero — charcoal card, soft mesh glow, large white amount.
 class HeroBalanceOverviewCard extends StatelessWidget {
   const HeroBalanceOverviewCard({
     required this.metrics,
     this.balanceKey,
+    this.footerLabel,
     super.key,
   });
 
   final DashboardSummaryMetrics metrics;
   final Key? balanceKey;
 
+  /// Optional subtitle under the amount (e.g. primary account name).
+  final String? footerLabel;
+
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final currencyCode = context.watchPrimaryCurrencyCode();
-    final incomePrefix = metrics.monthlyIncome.isPositive ? '+' : '';
-    final expensePrefix = metrics.monthlyExpenses.isPositive ? '-' : '';
+    final hero = financeColors.heroCardDark;
 
-    return SurfaceCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      key: const Key('hero_balance_glass_card'),
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+      decoration: BoxDecoration(
+        // Primary hero — keep large radius; most other cards use radiusLg.
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(hero, financeColors.brandPurple, 0.14)!,
+            hero,
+            Color.lerp(hero, const Color(0xFF0B0D12), 0.35)!,
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        ),
+        // Neutral shadow only — purple BoxShadow bleeds onto the gray canvas.
+        boxShadow: AppShadows.card,
+      ),
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Positioned(
+            right: -12,
+            top: -24,
+            child: IgnorePointer(
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      financeColors.brandPurple.withValues(alpha: 0.28),
+                      financeColors.brandPurple.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -10,
+            bottom: -28,
+            child: IgnorePointer(
+              child: Container(
+                width: 140,
+                height: 90,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(80),
+                  gradient: RadialGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.07),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+              Text(
+                'Total Balance',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white.withValues(alpha: 0.72),
+                ),
+              ),
+              const SizedBox(height: 10),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  metrics.currentBalance.format(currencyCode: currencyCode),
+                  key: balanceKey,
+                  style: AppTheme.dataMonoStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '••••  ••••  ••••',
+                    style: TextStyle(
+                      fontSize: 13,
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  if (footerLabel != null)
                     Text(
-                      'CURRENT BALANCE',
-                      style: AppTheme.labelMdStyle(
-                        color: financeColors.onSurfaceVariant,
+                      footerLabel!,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.65),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        metrics.currentBalance.format(
-                          currencyCode: currencyCode,
-                        ),
-                        key: balanceKey,
-                        style: AppTheme.dataMonoStyle(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w800,
-                          color: financeColors.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              _HealthScoreArcBadge(
-                score: metrics.financialHealthScore,
-                color: financeColors.income,
+                ],
               ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: MetricStatTile(
-                  label: 'INCOME',
-                  value:
-                      '$incomePrefix${metrics.monthlyIncome.format(currencyCode: currencyCode)}',
-                  icon: Icons.arrow_downward_rounded,
-                  iconColor: financeColors.income,
-                  iconBackgroundColor: financeColors.income.withValues(
-                    alpha: 0.14,
-                  ),
-                  valueColor: financeColors.income,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: MetricStatTile(
-                  label: 'EXPENSES',
-                  value:
-                      '$expensePrefix${metrics.monthlyExpenses.format(currencyCode: currencyCode)}',
-                  icon: Icons.arrow_upward_rounded,
-                  iconColor: financeColors.expense,
-                  iconBackgroundColor: financeColors.expense.withValues(
-                    alpha: 0.14,
-                  ),
-                  valueColor: financeColors.expense,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: MetricStatTile(
-                  label: 'SAVINGS RATE',
-                  value: '${metrics.savingsRatePercent.toStringAsFixed(1)}%',
-                  icon: Icons.pie_chart_outline_rounded,
-                  iconColor: financeColors.onSurface,
-                  iconBackgroundColor: financeColors.onSurface.withValues(
-                    alpha: 0.08,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: MetricStatTile(
-                  label: 'NET WORTH',
-                  value: metrics.netWorth.format(currencyCode: currencyCode),
-                  icon: Icons.account_balance_outlined,
-                  iconColor: const Color(0xFF1D4ED8),
-                  iconBackgroundColor: const Color(
-                    0xFF1D4ED8,
-                  ).withValues(alpha: 0.12),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HealthScoreArcBadge extends StatelessWidget {
-  const _HealthScoreArcBadge({required this.score, required this.color});
-
-  final int score;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 44,
-      height: 44,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CircularProgressIndicator(
-            value: (score / 100).clamp(0.0, 1.0),
-            strokeWidth: 4,
-            backgroundColor: color.withValues(alpha: 0.15),
-            color: color,
-          ),
-          Text(
-            '$score',
-            style: AppTheme.dataMonoStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
           ),
         ],
       ),
@@ -305,7 +285,7 @@ class AiCoachInsightCard extends StatelessWidget {
             child: FilledButton(
               key: const Key('ai_coach_view_insights_button'),
               style: FilledButton.styleFrom(
-                backgroundColor: financeColors.primaryNavy,
+                backgroundColor: financeColors.brandPurple,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppSpacing.radiusFull),

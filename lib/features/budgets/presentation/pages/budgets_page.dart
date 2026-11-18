@@ -6,12 +6,15 @@ import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/theme/app_theme.dart';
-import 'package:ispend/core/widgets/finance_icon_registry.dart';
+import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
 import 'package:ispend/core/widgets/horizontal_week_calendar_strip.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
+import 'package:ispend/core/widgets/surface_card.dart';
+import 'package:ispend/features/analytics/presentation/widgets/trends_top_cards.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_state.dart';
+import 'package:ispend/features/budgets/presentation/widgets/category_budget_highlight_card.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
@@ -124,17 +127,18 @@ class _BudgetsMasterPane extends StatelessWidget {
             .settings
             .primaryCurrencyCode ??
         CurrencyOption.fallbackCode;
-    final selectedMonthDate = DateTime.utc(budgetState.year, budgetState.month, 24);
-    final monthLabel = DateFormat('MMMM, yyyy').format(selectedMonthDate);
+    final selectedMonthDate =
+        DateTime.utc(budgetState.year, budgetState.month, 24);
+    final monthLabel = DateFormat('MMMM yyyy').format(selectedMonthDate);
     final totalLimit = budgetState.totalMonthlyBudgetLimit;
     final overallRatio = totalLimit.minorUnits > 0
         ? (totalSpent.minorUnits / totalLimit.minorUnits).clamp(0.0, 1.0)
         : 0.0;
-    final usedPercentStr = '${(overallRatio * 100).toStringAsFixed(2)}%';
-    final remainingPercentStr =
-        '${((1.0 - overallRatio) * 100).toStringAsFixed(2)}%';
 
     return ListView(
+      padding: const EdgeInsets.only(
+        bottom: AdaptiveScaffoldShell.contentBottomInset,
+      ),
       children: [
         HorizontalWeekCalendarStrip(
           selectedDate: selectedMonthDate,
@@ -151,274 +155,33 @@ class _BudgetsMasterPane extends StatelessWidget {
                 .changeMonth(year: next.year, month: next.month);
           },
         ),
-        const SizedBox(height: 16),
-        // Screen 3 Banner: "You have Spend $X this month." + thick purple/white pill bar
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: financeColors.softSurface,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: RichText(
-                      text: TextSpan(
-                        style: const TextStyle(
-                          color: Color(0xFF18181B),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          height: 1.35,
-                        ),
-                        children: [
-                          const TextSpan(text: 'You have Spend '),
-                          TextSpan(
-                            text: totalSpent.format(currencyCode: currencyCode),
-                            style: TextStyle(color: financeColors.brandCoral),
-                          ),
-                          const TextSpan(text: '\nthis month.'),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Text(
-                    monthLabel,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: financeColors.mutedText,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: ((overallRatio * 100).round()).clamp(18, 82),
-                      child: Container(
-                        alignment: Alignment.centerLeft,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: financeColors.brandPurple,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          usedPercentStr,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: (((1.0 - overallRatio) * 100).round()).clamp(18, 82),
-                      child: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          remainingPercentStr,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF18181B),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        const SizedBox(height: AppSpacing.md),
+        MonthSpendStatusCard(
+          totalSpent: totalSpent.format(currencyCode: currencyCode),
+          utilizationRatio: overallRatio,
+          monthLabel: monthLabel,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         if (progressList.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'No category budgets set for $monthLabel.\nTap + to add spending limits.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: financeColors.mutedText,
-                ),
-                textAlign: TextAlign.center,
+          SurfaceCard(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'No category budgets set for $monthLabel.\nTap + to add spending limits.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: financeColors.onSurfaceVariant,
               ),
+              textAlign: TextAlign.center,
             ),
           )
         else
           for (final item in progressList) ...[
-            Builder(
-              builder: (context) {
-                final category = categoriesById[item.budget.categoryId];
-                final statusLabel = switch (item.alertLevel) {
-                  BudgetAlertLevel.safe => 'Safe',
-                  BudgetAlertLevel.warning => 'Warning (80%+)',
-                  BudgetAlertLevel.exceeded => 'Exceeded',
-                };
-                final barColor = switch (item.alertLevel) {
-                  BudgetAlertLevel.safe => financeColors.brandPurple,
-                  BudgetAlertLevel.warning => financeColors.warning,
-                  BudgetAlertLevel.exceeded => financeColors.brandCoral,
-                };
-
-                // Screen 2 bottom card style: Category header, Total Spend / Total Budget, % + thick bar
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Card(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => onEditBudget(item.budget),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(
-                                    FinanceIconRegistry.fromKey(
-                                      category?.iconKey ?? 'category',
-                                    ),
-                                    size: 20,
-                                    color: financeColors.brandCoral,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        category?.name ?? 'Category',
-                                        style: textTheme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      Text(
-                                        statusLabel,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: financeColors.mutedText,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.delete_outline,
-                                    size: 18,
-                                  ),
-                                  onPressed: () =>
-                                      onDeleteBudget(item.budget.id),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 12,
-                              runSpacing: 8,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Total Spend',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: financeColors.mutedText,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      item.spentAmount.format(
-                                        currencyCode: currencyCode,
-                                      ),
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: financeColors.income,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Total Budget',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: financeColors.mutedText,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      item.budget.limitAmount.format(
-                                        currencyCode: currencyCode,
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Text(
-                                  '${(item.utilizationRatio * 100).toStringAsFixed(2)}%',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: financeColors.income,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: LinearProgressIndicator(
-                                value: item.utilizationRatio.clamp(0.0, 1.0),
-                                minHeight: 10,
-                                backgroundColor: Colors.white,
-                                color: barColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
+            CategoryBudgetHighlightCard(
+              progress: item,
+              category: categoriesById[item.budget.categoryId],
+              onTap: () => onEditBudget(item.budget),
+              onDelete: () => onDeleteBudget(item.budget.id),
             ),
+            const SizedBox(height: 12),
           ],
       ],
     );
@@ -440,8 +203,8 @@ class _BudgetsChartAnalyticsPane extends StatelessWidget {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
 
     final slicePalette = [
-      financeColors.heroCardDark,
       financeColors.brandCoral,
+      financeColors.heroCardDark,
       financeColors.brandPurple,
       financeColors.income,
     ];
@@ -452,62 +215,55 @@ class _BudgetsChartAnalyticsPane extends StatelessWidget {
           p.spentAmount.majorAmount > 0 ? p.spentAmount.majorAmount : p.budget.limitAmount.majorAmount;
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                Text(
-                  'Budget Allocation vs. Spending',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  'View All',
-                  style: TextStyle(
-                    color: financeColors.mutedText,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
+    return SurfaceCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Budget Allocation vs. Spending',
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: financeColors.onSurface,
             ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: progressList.isEmpty
-                  ? Center(
-                      child: Text(
-                        'Add a category budget to view allocation chart.',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: financeColors.mutedText,
-                        ),
-                      ),
-                    )
-                  : PieChart(
-                      PieChartData(
-                        sectionsSpace: 0,
-                        centerSpaceRadius: 0,
-                        sections: [
-                          for (var i = 0; i < progressList.length; i++)
-                            _buildPieSection(
-                              item: progressList[i],
-                              index: i,
-                              totalSpentSum: totalSpentSum,
-                              color: slicePalette[i % slicePalette.length],
-                            ),
-                        ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Coral · charcoal · purple spend mix',
+            style: TextStyle(
+              fontSize: 12,
+              color: financeColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: progressList.isEmpty
+                ? Center(
+                    child: Text(
+                      'Add a category budget to view allocation chart.',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: financeColors.onSurfaceVariant,
                       ),
                     ),
-            ),
-          ],
-        ),
+                  )
+                : PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 36,
+                      startDegreeOffset: -90,
+                      sections: [
+                        for (var i = 0; i < progressList.length; i++)
+                          _buildPieSection(
+                            item: progressList[i],
+                            index: i,
+                            totalSpentSum: totalSpentSum,
+                            color: slicePalette[i % slicePalette.length],
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -526,10 +282,10 @@ class _BudgetsChartAnalyticsPane extends StatelessWidget {
     return PieChartSectionData(
       value: value,
       title: '$pct%',
-      radius: 86 + (index.isEven ? 10.0 : 0.0),
+      radius: 48,
       titleStyle: const TextStyle(
         color: Colors.white,
-        fontSize: 14,
+        fontSize: 12,
         fontWeight: FontWeight.w800,
       ),
       color: color,
@@ -672,6 +428,12 @@ class _BudgetFormDialogState extends State<_BudgetFormDialog> {
         ),
         FilledButton(
           key: const Key('save_budget_button'),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context)
+                .extension<FinanceColors>()!
+                .brandCoral,
+            foregroundColor: Colors.white,
+          ),
           onPressed: _submit,
           child: const Text('Save Budget'),
         ),

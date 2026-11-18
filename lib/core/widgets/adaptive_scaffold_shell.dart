@@ -20,11 +20,10 @@ class AppDestination {
   final IconData selectedIcon;
 }
 
-/// Adaptive Navigation Shell matching `DESIGN.md` & the `Expense Manager` reference:
-/// - On Compact (Phones): Floating rounded pill dock at the bottom with circular
-///   active pill indicator + floating black `+` FAB above the dock.
-/// - On Medium (Foldables / Small Tablets): Collapsed [NavigationRail] with black `+` leading button.
-/// - On Expanded (Large Tablets / Desktop): Extended [NavigationRail] with black `+` leading button.
+/// Adaptive Navigation Shell matching `DESIGN.md` & the ACORO reference:
+/// - Compact: plain full-width bottom bar with in-bar coral center `+`.
+/// - Medium: collapsed [NavigationRail] with coral `+` leading button.
+/// - Expanded: extended [NavigationRail] with coral `+` leading button.
 class AdaptiveScaffoldShell extends StatelessWidget {
   const AdaptiveScaffoldShell({
     required this.currentIndex,
@@ -38,6 +37,12 @@ class AdaptiveScaffoldShell extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
   final Widget body;
   final Widget? floatingActionButton;
+
+  /// Extra list padding below last item (bar itself is handled by Scaffold).
+  static const double contentBottomInset = 24;
+
+  static const double _barHeight = 64;
+  static const double _fabSize = 56;
 
   static const List<AppDestination> destinations = [
     AppDestination(
@@ -85,6 +90,40 @@ class AdaptiveScaffoldShell extends StatelessWidget {
     );
   }
 
+  Widget _buildCoralFab({
+    required BuildContext context,
+    required Key key,
+    required String heroTag,
+    double size = _fabSize,
+  }) {
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    return Hero(
+      tag: heroTag,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: AppShadows.coralFab(financeColors.brandCoral),
+        ),
+        child: Material(
+          color: financeColors.brandCoral,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          elevation: 0,
+          child: InkWell(
+            key: key,
+            customBorder: const CircleBorder(),
+            onTap: () => _handleQuickAddTransaction(context),
+            child: const SizedBox.expand(
+              child: Icon(Icons.add_rounded, color: Colors.white, size: 28),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final windowInfo = AdaptiveWindowInfo.of(context);
@@ -94,50 +133,55 @@ class AdaptiveScaffoldShell extends StatelessWidget {
     if (sizeClass.isCompact) {
       return Scaffold(
         body: body,
-        floatingActionButton:
-            floatingActionButton ??
-            FloatingActionButton(
-              key: const Key('quick_add_fab'),
-              heroTag: 'compact_quick_add',
-              backgroundColor: financeColors.primaryNavy,
-              foregroundColor: Colors.white,
-              onPressed: () => _handleQuickAddTransaction(context),
-              child: const Icon(Icons.add, size: 26),
-            ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Container(
-              key: const Key('adaptive_bottom_nav'),
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: financeColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                border: Border.all(color: financeColors.outlineVariant),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color.fromRGBO(15, 23, 42, 0.06),
-                    blurRadius: 16,
-                    offset: Offset(0, 6),
-                  ),
-                ],
+        bottomNavigationBar: Material(
+          key: const Key('adaptive_bottom_nav'),
+          color: financeColors.surfaceContainerLowest,
+          elevation: 0,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: financeColors.outlineVariant.withValues(alpha: 0.7),
+                ),
               ),
-              child: Row(
-                children: [
-                  for (var i = 0; i < destinations.length; i++)
-                    Expanded(
-                      child: _FloatingDockNavItem(
-                        destination: destinations[i],
-                        isSelected: currentIndex == i,
-                        onSurface: financeColors.onSurface,
-                        mutedColor: financeColors.onSurfaceVariant,
-                        selectedPillColor: financeColors.surfaceContainerLow,
-                        onTap: () => onDestinationSelected(i),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: _barHeight,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < 2; i++)
+                      Expanded(
+                        child: _BottomNavItem(
+                          destination: destinations[i],
+                          isSelected: currentIndex == i,
+                          selectedColor: financeColors.brandPurple,
+                          mutedColor: financeColors.onSurfaceVariant,
+                          onTap: () => onDestinationSelected(i),
+                        ),
                       ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: floatingActionButton ??
+                          _buildCoralFab(
+                            context: context,
+                            key: const Key('quick_add_fab'),
+                            heroTag: 'compact_quick_add',
+                          ),
                     ),
-                ],
+                    for (var i = 2; i < destinations.length; i++)
+                      Expanded(
+                        child: _BottomNavItem(
+                          destination: destinations[i],
+                          isSelected: currentIndex == i,
+                          selectedColor: financeColors.brandPurple,
+                          mutedColor: financeColors.onSurfaceVariant,
+                          onTap: () => onDestinationSelected(i),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -161,12 +205,14 @@ class AdaptiveScaffoldShell extends StatelessWidget {
               extended: isExtended,
               selectedIndex: currentIndex,
               onDestinationSelected: onDestinationSelected,
-              selectedIconTheme: IconThemeData(color: financeColors.onSurface),
+              selectedIconTheme: IconThemeData(
+                color: financeColors.brandPurple,
+              ),
               unselectedIconTheme: IconThemeData(
                 color: financeColors.onSurfaceVariant,
               ),
               selectedLabelTextStyle: TextStyle(
-                color: financeColors.onSurface,
+                color: financeColors.brandPurple,
                 fontWeight: FontWeight.w700,
               ),
               labelType: isExtended
@@ -174,14 +220,11 @@ class AdaptiveScaffoldShell extends StatelessWidget {
                   : NavigationRailLabelType.all,
               leading: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: FloatingActionButton(
+                child: _buildCoralFab(
+                  context: context,
                   key: const Key('quick_add_rail_fab'),
                   heroTag: 'rail_quick_add',
-                  backgroundColor: financeColors.primaryNavy,
-                  foregroundColor: Colors.white,
-                  elevation: 2,
-                  onPressed: () => _handleQuickAddTransaction(context),
-                  child: const Icon(Icons.add),
+                  size: 56,
                 ),
               ),
               destinations: [
@@ -202,55 +245,46 @@ class AdaptiveScaffoldShell extends StatelessWidget {
   }
 }
 
-class _FloatingDockNavItem extends StatelessWidget {
-  const _FloatingDockNavItem({
+class _BottomNavItem extends StatelessWidget {
+  const _BottomNavItem({
     required this.destination,
     required this.isSelected,
-    required this.onSurface,
+    required this.selectedColor,
     required this.mutedColor,
-    required this.selectedPillColor,
     required this.onTap,
   });
 
   final AppDestination destination;
   final bool isSelected;
-  final Color onSurface;
+  final Color selectedColor;
   final Color mutedColor;
-  final Color selectedPillColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final color = isSelected ? selectedColor : mutedColor;
     return InkWell(
-      borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
       onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: isSelected ? selectedPillColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-        ),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isSelected ? destination.selectedIcon : destination.icon,
-              color: isSelected ? onSurface : mutedColor,
-              size: 20,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            isSelected ? destination.selectedIcon : destination.icon,
+            color: color,
+            size: 24,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            destination.label,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: color,
             ),
-            const SizedBox(height: 2),
-            Text(
-              destination.label,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                color: isSelected ? onSurface : mutedColor,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

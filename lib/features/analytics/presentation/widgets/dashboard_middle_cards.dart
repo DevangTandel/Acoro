@@ -119,7 +119,7 @@ class PlanningAndBillsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(title: 'Planning & Bills'),
+        const SectionHeader(title: 'Credit & loans'),
         const SizedBox(height: 10),
         for (final bill in plannedBills) ...[
           BillReminderTile(item: bill),

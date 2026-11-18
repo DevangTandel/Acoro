@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 
-/// Elevation & Surface tier defined in `DESIGN.md`:
-/// - [level1]: Standard financial data container (`#FFFFFF`, 1px `#E2E8F0` border, soft ambient shadow).
-/// - [tonalLow]: Nested metric container (`#EFF4FF`, subtle border).
-/// - [aiLayer]: AI Agent insight container (24px radius, subtle AI accent border & ambient glow).
+/// Elevation & Surface tier for the ACORO fresh theme:
+/// - [level1]: White card, soft shadow, large radius
+/// - [tonalLow]: Nested soft-gray metric container
+/// - [aiLayer]: Accent-tinted insight container (legacy; prefer plain tonal)
 enum SurfaceCardTier {
   level1,
   tonalLow,
@@ -34,32 +34,27 @@ class SurfaceCard extends StatelessWidget {
     final effectiveRadius = borderRadius ??
         switch (tier) {
           SurfaceCardTier.level1 => AppSpacing.radiusLg,
-          SurfaceCardTier.tonalLow => 12.0,
-          SurfaceCardTier.aiLayer => AppSpacing.radiusXl,
+          SurfaceCardTier.tonalLow => AppSpacing.radiusSm,
+          SurfaceCardTier.aiLayer => AppSpacing.radiusMd,
         };
 
     final backgroundColor = switch (tier) {
       SurfaceCardTier.level1 => financeColors.surfaceContainerLowest,
       SurfaceCardTier.tonalLow => financeColors.surfaceContainerLow,
-      SurfaceCardTier.aiLayer => financeColors.surfaceContainerLowest,
+      SurfaceCardTier.aiLayer => financeColors.aiContainer,
     };
 
     final borderColor = switch (tier) {
-      SurfaceCardTier.level1 => financeColors.outlineVariant,
+      SurfaceCardTier.level1 => Colors.transparent,
       SurfaceCardTier.tonalLow =>
-        financeColors.outlineVariant.withValues(alpha: 0.6),
+        financeColors.outlineVariant.withValues(alpha: 0.5),
       SurfaceCardTier.aiLayer =>
-        financeColors.aiAccent.withValues(alpha: 0.25),
+        financeColors.aiAccent.withValues(alpha: 0.2),
     };
 
     final shadows = switch (tier) {
-      SurfaceCardTier.level1 || SurfaceCardTier.aiLayer => [
-          const BoxShadow(
-            color: Color.fromRGBO(15, 23, 42, 0.05),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+      SurfaceCardTier.level1 => AppShadows.card,
+      SurfaceCardTier.aiLayer => AppShadows.cardSoft,
       SurfaceCardTier.tonalLow => const <BoxShadow>[],
     };
 

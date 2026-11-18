@@ -169,7 +169,7 @@ void main() {
           theme: AppTheme.lightTheme,
           home: Scaffold(
             appBar: PlainTopBar(
-              title: 'Expense Manager',
+              title: 'ACORO',
               onTrendPressed: () => trendTapped = true,
             ),
           ),

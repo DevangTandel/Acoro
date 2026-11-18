@@ -44,7 +44,7 @@ class HeroBankBalanceCard extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             color: financeColors.heroCardDark,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
             boxShadow: [
               BoxShadow(
                 color: financeColors.heroCardDark.withValues(alpha: 0.14),

@@ -110,8 +110,8 @@ void main() {
         ),
       );
 
-      // Planning & Bills assertions
-      expect(find.text('Planning & Bills'), findsOneWidget);
+      // Credit & loans assertions
+      expect(find.text('Credit & loans'), findsOneWidget);
       expect(find.text('Credit Card Due'), findsOneWidget);
       expect(find.text('Payment due'), findsWidgets);
       expect(find.text('Car EMI'), findsOneWidget);

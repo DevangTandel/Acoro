@@ -314,7 +314,7 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Connect your finances for a complete\noverview.',
+              'Add an account to start tracking.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -526,10 +526,10 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
               child: FilledButton(
                 key: const Key('save_account_button'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: financeColors.primaryNavy,
+                  backgroundColor: financeColors.brandCoral,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                   ),
                 ),
                 onPressed: _submit,
