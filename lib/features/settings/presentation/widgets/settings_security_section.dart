@@ -26,69 +26,69 @@ class SettingsSecuritySection extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             child: Column(
-            children: [
-              SwitchListTile(
-                key: const Key('settings_biometric_switch'),
-                secondary: Icon(
-                  Icons.fingerprint,
-                  color: financeColors.onSurface,
-                ),
-                title: Text(
-                  'Biometric Lock',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
+              children: [
+                SwitchListTile(
+                  key: const Key('settings_biometric_switch'),
+                  secondary: Icon(
+                    Icons.fingerprint,
                     color: financeColors.onSurface,
                   ),
+                  title: Text(
+                    'Biometric Lock',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: financeColors.onSurface,
+                    ),
+                  ),
+                  subtitle: const Text('Use Face ID or Touch ID to open'),
+                  value: biometricEnabled,
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: const Color(0xFF2563EB),
+                  onChanged: onBiometricChanged,
                 ),
-                subtitle: const Text('Use FaceID or TouchID to open'),
-                value: biometricEnabled,
-                activeThumbColor: Colors.white,
-                activeTrackColor: const Color(0xFF2563EB),
-                onChanged: onBiometricChanged,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: SurfaceCard(
-                  tier: SurfaceCardTier.tonalLow,
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.auto_awesome,
-                        size: 18,
-                        color: financeColors.aiAccent,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'AI Privacy Guard',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: financeColors.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Your financial data is locally encrypted before any AI analysis and never leaves this device.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.35,
-                                color: financeColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: SurfaceCard(
+                    tier: SurfaceCardTier.tonalLow,
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 18,
+                          color: financeColors.onSurfaceVariant,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'App Lock',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: financeColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Face ID / fingerprint gates opening the app. Your data stays on this device.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.35,
+                                  color: financeColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         ),
       ],

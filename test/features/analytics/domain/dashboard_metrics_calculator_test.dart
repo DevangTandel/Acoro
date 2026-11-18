@@ -169,7 +169,7 @@ void main() {
         accounts: accounts,
         transactions: const [],
         categories: categories,
-        budgetProgressList: budgetProgress,
+        budgetProgressList: const [],
         referenceDate: refDate,
       );
 
@@ -180,6 +180,8 @@ void main() {
       expect(metrics.emergencyFundSaved.minorUnits, 0);
       expect(metrics.emergencyFundRatio, 0.0);
       expect(metrics.spendingTrendBars, everyElement(0.0));
+      expect(metrics.aiCoachHighlight, contains('Insights appear'));
+      expect(metrics.aiCoachHighlight, isNot(contains('AI Coach will')));
     });
   });
 }

@@ -37,7 +37,7 @@ void main() {
   });
 
   testWidgets(
-    'AccountFormScreen renders Add New Account header, Currency dropdown, right-aligned Initial Balance, and creates account',
+    'AccountFormScreen locks currency to Settings primary and creates account',
     (tester) async {
       final accountBloc = AccountBloc(mockAccountRepo);
       addTearDown(accountBloc.close);
@@ -52,21 +52,23 @@ void main() {
         ),
       );
 
-      // Header assertions matching image
-      expect(find.text('ACORO'), findsOneWidget);
-      expect(find.text('Add New Account'), findsOneWidget);
+      // Header assertions
+      expect(find.text('Add New Account'), findsWidgets);
       expect(
         find.text('Connect your finances for a complete\noverview.'),
         findsOneWidget,
       );
 
-      // 4 stacked field labels
+      // 4 stacked field labels — currency locked (no dropdown)
       expect(find.text('Account Name'), findsOneWidget);
       expect(find.text('Account Type'), findsOneWidget);
       expect(find.text('Currency'), findsOneWidget);
       expect(find.text('Initial Balance'), findsOneWidget);
       expect(find.text('Select Account Type'), findsOneWidget);
       expect(find.text(r'USD ($)'), findsOneWidget);
+      expect(find.byKey(const Key('account_currency_locked')), findsOneWidget);
+      expect(find.byKey(const Key('account_currency_dropdown')), findsNothing);
+      expect(find.text('Uses your Settings primary currency.'), findsOneWidget);
 
       // Fill Account Name
       await tester.enterText(
@@ -78,12 +80,6 @@ void main() {
       await tester.tap(find.byKey(const Key('account_type_dropdown')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bank account').last);
-      await tester.pumpAndSettle();
-
-      // Select Currency -> EUR (€)
-      await tester.tap(find.byKey(const Key('account_currency_dropdown')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('EUR (€)').last);
       await tester.pumpAndSettle();
 
       // Enter Initial Balance
@@ -104,7 +100,7 @@ void main() {
               as Account;
       expect(captured.name, 'Main Checking');
       expect(captured.type, AccountType.bankAccount);
-      expect(captured.balance.currencyCode, 'EUR');
+      expect(captured.balance.currencyCode, 'USD');
       expect(captured.balance.minorUnits, 150050);
     },
   );

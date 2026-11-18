@@ -83,6 +83,26 @@ void main() {
       },
     );
 
+    test('totalNetWorthIn excludes accounts in other currencies', () {
+      final inrWallet = Account(
+        id: 'acc_inr',
+        name: 'INR Wallet',
+        type: AccountType.wallet,
+        balance: Money.fromDecimalString('9999.00', currencyCode: 'INR'),
+        createdAt: DateTime.utc(2026, 10, 3),
+      );
+      final state = AccountState(
+        status: AccountStatus.loaded,
+        accounts: [sampleChecking, sampleCreditCard, inrWallet],
+      );
+
+      expect(state.hasAccountsOutsideCurrency('USD'), isTrue);
+      expect(state.totalNetWorthIn('USD').minorUnits, 300000);
+      expect(state.totalNetWorthIn('INR').minorUnits, 999900);
+      expect(state.totalAssetsIn('USD').minorUnits, 350000);
+      expect(state.totalAssetsIn('INR').minorUnits, 999900);
+    });
+
     blocTest<AccountBloc, AccountState>(
       'saves newly created account and sets it as selectedAccountId',
       build: () {

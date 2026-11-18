@@ -258,6 +258,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   Future<void> _pickAccount({required bool destination}) async {
+    final sourceCurrency = _selectedAccount?.balance.currencyCode;
+    final options = destination
+        ? widget.accounts.where((acc) {
+            if (acc.id == _selectedAccountId) return false;
+            if (sourceCurrency == null) return true;
+            return acc.balance.currencyCode == sourceCurrency;
+          }).toList()
+        : widget.accounts;
+
     final selected = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -271,7 +280,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
           ),
-          for (final acc in widget.accounts)
+          if (destination && options.isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Text(
+                'No other accounts share this currency. '
+                'Transfers must stay in the same currency.',
+              ),
+            ),
+          for (final acc in options)
             ListTile(
               key: Key(
                 destination
@@ -287,7 +304,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ),
               title: Text(acc.name),
               subtitle: Text(
-                acc.balance.format(currencyCode: _primaryCurrencyCode),
+                '${acc.balance.format(currencyCode: acc.balance.currencyCode)}'
+                ' · ${acc.balance.currencyCode}',
               ),
               trailing:
                   (!destination && acc.id == _selectedAccountId) ||
@@ -306,6 +324,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         _selectedDestinationAccountId = selected;
       } else {
         _selectedAccountId = selected;
+        Account? newSource;
+        Account? dest;
+        for (final acc in widget.accounts) {
+          if (acc.id == selected) newSource = acc;
+          if (acc.id == _selectedDestinationAccountId) dest = acc;
+        }
+        if (newSource != null &&
+            dest != null &&
+            dest.balance.currencyCode != newSource.balance.currencyCode) {
+          _selectedDestinationAccountId = null;
+        }
       }
     });
   }
@@ -345,6 +374,24 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         );
         return;
       }
+      Account? source;
+      Account? dest;
+      for (final acc in widget.accounts) {
+        if (acc.id == _selectedAccountId) source = acc;
+        if (acc.id == _selectedDestinationAccountId) dest = acc;
+      }
+      if (source != null &&
+          dest != null &&
+          source.balance.currencyCode != dest.balance.currencyCode) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Transfers require the same currency on both accounts',
+            ),
+          ),
+        );
+        return;
+      }
     }
 
     final accountCurrency =
@@ -373,8 +420,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         note: note,
         tags: _tags,
         receiptPath: _receiptPath,
-        isRecurring: _isRecurring,
-        recurrenceFrequency: _isRecurring ? _recurrenceFrequency : null,
+        // Recurring UI deferred for v1 — do not persist a non-working flag.
+        isRecurring: false,
+        recurrenceFrequency: null,
         occurredAt: occurredAtUtc,
       );
       bloc.add(TransactionEvent.updated(updated));
@@ -392,8 +440,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           note: note,
           tags: _tags,
           receiptPath: _receiptPath,
-          isRecurring: _isRecurring,
-          recurrenceFrequency: _isRecurring ? _recurrenceFrequency : null,
+          isRecurring: false,
+          recurrenceFrequency: null,
           occurredAt: occurredAtUtc,
         ),
       );
@@ -718,17 +766,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    _RecurringCard(
-                      enabled: _isRecurring,
-                      frequency: _recurrenceFrequency,
-                      onEnabledChanged: (value) {
-                        setState(() => _isRecurring = value);
-                      },
-                      onFrequencyChanged: (value) {
-                        setState(() => _recurrenceFrequency = value);
-                      },
-                    ),
+                    // Recurring scheduler is deferred for v1 — field kept on entity.
                     if (insight != null) ...[
                       const SizedBox(height: AppSpacing.lg),
                       SurfaceCard(
@@ -737,7 +775,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'AI Insight',
+                              'Insight',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
@@ -1376,7 +1414,7 @@ class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'AI INSIGHT',
+                    'INSIGHT',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,

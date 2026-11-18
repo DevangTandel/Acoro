@@ -243,8 +243,8 @@ class _HealthScoreArcBadge extends StatelessWidget {
   }
 }
 
-/// AI Coach insight card (`SurfaceCardTier.aiLayer`) with mint avatar badge,
-/// highlighted insight quote, and full-width primary `#000000` `View Insights` button.
+/// Insights card (`SurfaceCardTier.aiLayer`) with accent badge,
+/// highlighted insight quote, and full-width `View Insights` button.
 class AiCoachInsightCard extends StatelessWidget {
   const AiCoachInsightCard({
     required this.headline,
@@ -284,7 +284,7 @@ class AiCoachInsightCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                'AI COACH',
+                'INSIGHTS',
                 style: AppTheme.labelMdStyle(color: financeColors.aiAccent),
               ),
             ],

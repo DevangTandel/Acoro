@@ -75,7 +75,7 @@ void main() {
                   NetWorthHeroHeader(
                     totalNetWorth: Money.fromDecimalString('124500.00'),
                     monthlyChangeAmount: Money.fromDecimalString('2450.00'),
-                    monthlyChangePercent: 3.2,
+                    monthlyChangePercent: 3.2, // explicit real delta for display test
                     balanceKey: const Key('net_worth_amount_text'),
                   ),
                   AccountGroupSection(

@@ -273,7 +273,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'AI INSIGHT',
+                                      'INSIGHT',
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800,
@@ -290,30 +290,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                         fontStyle: FontStyle.italic,
                                         color: financeColors.onSurfaceVariant,
                                       ),
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                    TextButton(
-                                      key: const Key(
-                                        'categories_enable_smart_alert',
-                                      ),
-                                      style: TextButton.styleFrom(
-                                        foregroundColor: financeColors.aiAccent,
-                                        padding: EdgeInsets.zero,
-                                        minimumSize: Size.zero,
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      onPressed: () {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Smart alerts coming soon.',
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                      child: const Text('Enable Smart Alert >'),
                                     ),
                                   ],
                                 ),

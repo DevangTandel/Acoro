@@ -124,10 +124,10 @@ void main() {
       expect(find.text(r'Over budget by $105.00'), findsOneWidget);
       expect(find.text(r'Rent ($2,400.00)'), findsOneWidget);
 
-      // Goals & Wealth assertions
+      // Goals & Wealth assertions (growth pill hidden when percent is 0)
       expect(find.text('Goals & Wealth'), findsOneWidget);
       expect(find.text(r'$65,240.50'), findsOneWidget);
-      expect(find.text('+0.0%'), findsOneWidget);
+      expect(find.text('+0.0%'), findsNothing);
       expect(find.text('80% Reached'), findsOneWidget);
     },
   );

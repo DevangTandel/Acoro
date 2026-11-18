@@ -158,7 +158,12 @@ void main() {
     expect(find.byKey(const Key('export_csv_button')), findsOneWidget);
     expect(find.byKey(const Key('export_pdf_button')), findsOneWidget);
     expect(find.byKey(const Key('settings_biometric_switch')), findsOneWidget);
-    expect(find.text('AI Privacy Guard'), findsOneWidget);
+    expect(find.text('App Lock'), findsOneWidget);
+    expect(find.text('Local Backup'), findsOneWidget);
+    expect(find.text('Backup Now'), findsOneWidget);
+    expect(find.text('AI Privacy Guard'), findsNothing);
+    expect(find.text('Cloud Backup'), findsNothing);
+    expect(find.text('Sync Now'), findsNothing);
 
     await tester.ensureVisible(find.byKey(const Key('delete_all_data_button')));
     await tester.pumpAndSettle();

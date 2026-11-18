@@ -43,7 +43,7 @@ void main() {
   });
 
   testWidgets(
-    'EditAccountScreen renders 3 cards (Core Details, Account Settings, Danger Zone), updates details, and supports Archive & Delete',
+    'EditAccountScreen renders Core Details and Danger Zone, updates details, and supports Archive & Delete',
     (tester) async {
       final accountBloc = AccountBloc(mockAccountRepo);
       addTearDown(accountBloc.close);
@@ -74,10 +74,10 @@ void main() {
       expect(find.text('Available Balance'), findsOneWidget);
       expect(find.text('12450.00'), findsOneWidget);
 
-      // Card 2: Account Settings
-      expect(find.text('Account Settings'), findsOneWidget);
-      expect(find.text('Notifications'), findsOneWidget);
-      expect(find.text('Alerts for large transactions'), findsOneWidget);
+      // Large-tx alerts card deferred for v1
+      expect(find.text('Account Settings'), findsNothing);
+      expect(find.text('Notifications'), findsNothing);
+      expect(find.text('Alerts for large transactions'), findsNothing);
 
       // Card 3: Danger Zone
       expect(find.text('Danger Zone'), findsOneWidget);
@@ -90,16 +90,15 @@ void main() {
         findsOneWidget,
       );
 
-      // Toggle Notifications switch & update name, then tap Save
+      // Update name, then tap Save (large-tx alerts UI deferred for v1)
       await tester.enterText(
         find.byKey(const Key('edit_account_name_field')),
         'Primary Checking',
       );
-      final switchFinder =
-          find.byKey(const Key('edit_account_notifications_switch'));
-      await tester.ensureVisible(switchFinder);
-      await tester.tap(switchFinder);
-      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('edit_account_notifications_switch')),
+        findsNothing,
+      );
 
       await tester.tap(find.byKey(const Key('edit_account_save_button')));
       await tester.pumpAndSettle();
@@ -108,7 +107,6 @@ void main() {
           verify(() => mockAccountRepo.saveAccount(captureAny())).captured.single
               as Account;
       expect(savedAccount.name, 'Primary Checking');
-      expect(savedAccount.largeTransactionAlerts, isFalse);
     },
   );
 

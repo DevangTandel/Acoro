@@ -367,61 +367,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Card 2: Account Settings
-                SurfaceCard(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Account Settings',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: financeColors.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Notifications',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: financeColors.onSurface,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Alerts for large transactions',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: financeColors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            key: const Key('edit_account_notifications_switch'),
-                            value: _largeTransactionAlerts,
-                            activeTrackColor: financeColors.primaryNavy,
-                            onChanged: (val) {
-                              setState(() => _largeTransactionAlerts = val);
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
+                // Large-transaction alerts UI deferred for v1 (field kept on entity).
 
                 // Card 3: Danger Zone
                 DecoratedBox(

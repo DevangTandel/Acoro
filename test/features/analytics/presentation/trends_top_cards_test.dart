@@ -80,7 +80,7 @@ void main() {
       expect(find.text('+12.4%'), findsOneWidget);
       expect(find.text('Budget Utilization'), findsOneWidget);
       expect(find.text('82%'), findsOneWidget);
-      expect(find.text('AI COACH INSIGHT'), findsOneWidget);
+      expect(find.text('SPENDING INSIGHT'), findsOneWidget);
     },
   );
 }

@@ -369,25 +369,31 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
             ),
             const SizedBox(height: 18),
 
-            // 3. Currency
+            // 3. Currency — locked to Settings primary (create) or account (edit)
             _FieldLabel(label: 'Currency', color: financeColors.onSurface),
             const SizedBox(height: 6),
-            DropdownButtonFormField<String>(
-              key: const Key('account_currency_dropdown'),
-              initialValue: _selectedCurrency,
+            InputDecorator(
+              key: const Key('account_currency_locked'),
               decoration: _inputDecoration(financeColors: financeColors),
-              items: [
-                for (final opt in CurrencyOption.supported)
-                  DropdownMenuItem(
-                    value: opt.code,
-                    child: Text(opt.displayLabel),
-                  ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => _selectedCurrency = value);
-                }
-              },
+              child: Text(
+                CurrencyOption.byCode(_selectedCurrency)?.displayLabel ??
+                    _selectedCurrency,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: financeColors.onSurface,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isEditing
+                  ? 'Currency is fixed for this account.'
+                  : 'Uses your Settings primary currency.',
+              style: TextStyle(
+                fontSize: 12,
+                color: financeColors.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 18),
 

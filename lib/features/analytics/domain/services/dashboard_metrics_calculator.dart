@@ -104,6 +104,9 @@ abstract final class DashboardMetricsCalculator {
     final plannedBills = <PlannedBillItem>[];
 
     for (final account in accounts) {
+      // v1: never mix currencies in aggregates (no FX).
+      if (account.balance.currencyCode != primaryCurrency) continue;
+
       if (account.includeInNetWorth) {
         netWorthMinor += account.balance.minorUnits;
       }
@@ -155,6 +158,7 @@ abstract final class DashboardMetricsCalculator {
     TransactionEntity? largestExpenseTx;
 
     for (final tx in transactions) {
+      if (tx.amount.currencyCode != primaryCurrency) continue;
       final txUtc = tx.occurredAt.toUtc();
 
       final isCurrentMonth =
@@ -335,7 +339,7 @@ abstract final class DashboardMetricsCalculator {
 
     return (
       'Track your daily expenses and category budgets.',
-      'AI Coach will surface personalized savings opportunities.',
+      'Insights appear when you have budgets or savings activity.',
     );
   }
 }

@@ -266,7 +266,7 @@ class _LegendDot extends StatelessWidget {
 /// `PERFORMANCE MONITOR` card containing:
 /// 1. Tonal `This Month vs Last` box (`$14,240.00` + `+12.4%` badge + green progress bar)
 /// 2. `Budget Utilization` row (`82%` + red progress bar)
-/// 3. Embedded `AI COACH INSIGHT` box (`SurfaceCardTier.aiLayer` with red variance highlight)
+/// 3. Embedded spending insight box (`SurfaceCardTier.aiLayer` with variance highlight)
 class PerformanceMonitorCard extends StatelessWidget {
   const PerformanceMonitorCard({
     required this.summary,
@@ -381,7 +381,7 @@ class PerformanceMonitorCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // 3. Embedded AI COACH INSIGHT box
+          // 3. Embedded spending insight box
           SurfaceCard(
             tier: SurfaceCardTier.aiLayer,
             borderRadius: 14,
@@ -390,7 +390,7 @@ class PerformanceMonitorCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'AI COACH INSIGHT',
+                  'SPENDING INSIGHT',
                   style: AppTheme.labelMdStyle(
                     color: financeColors.aiAccent,
                   ),

@@ -8,7 +8,7 @@ import 'package:ispend/features/settings/presentation/widgets/settings_section_l
 class SettingsDataSyncSection extends StatelessWidget {
   const SettingsDataSyncSection({
     required this.settings,
-    required this.onSyncNow,
+    required this.onBackupNow,
     required this.onLocalRestore,
     required this.onExportCsv,
     required this.onExportPdf,
@@ -16,19 +16,19 @@ class SettingsDataSyncSection extends StatelessWidget {
   });
 
   final AppSettings settings;
-  final VoidCallback onSyncNow;
+  final VoidCallback onBackupNow;
   final VoidCallback onLocalRestore;
   final VoidCallback onExportCsv;
   final VoidCallback onExportPdf;
 
-  String get _lastSyncedLabel {
+  String get _lastBackupLabel {
     final at = settings.lastBackupAt;
-    if (at == null) return 'Never synced';
+    if (at == null) return 'Never backed up';
     final diff = DateTime.now().toUtc().difference(at.toUtc());
-    if (diff.inMinutes < 1) return 'Last synced: just now';
-    if (diff.inHours < 1) return 'Last synced: ${diff.inMinutes} min ago';
-    if (diff.inHours < 48) return 'Last synced: ${diff.inHours} hours ago';
-    return 'Last synced: ${DateFormat.yMMMd().format(at.toLocal())}';
+    if (diff.inMinutes < 1) return 'Last backup: just now';
+    if (diff.inHours < 1) return 'Last backup: ${diff.inMinutes} min ago';
+    if (diff.inHours < 48) return 'Last backup: ${diff.inHours} hours ago';
+    return 'Last backup: ${DateFormat.yMMMd().format(at.toLocal())}';
   }
 
   @override
@@ -38,87 +38,90 @@ class SettingsDataSyncSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SettingsSectionLabel('Data & Synchronization'),
+        const SettingsSectionLabel('Data & Backup'),
         SurfaceCard(
           padding: EdgeInsets.zero,
           child: Material(
             color: Colors.transparent,
             child: Column(
-            children: [
-              ListTile(
-                leading: Icon(Icons.cloud_outlined, color: financeColors.onSurface),
-                title: Text(
-                  'Cloud Backup',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
+              children: [
+                ListTile(
+                  leading: Icon(
+                    Icons.folder_outlined,
                     color: financeColors.onSurface,
                   ),
-                ),
-                subtitle: Text(
-                  _lastSyncedLabel,
-                  key: const Key('settings_last_synced_label'),
-                ),
-                trailing: FilledButton(
-                  key: const Key('settings_sync_now_button'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: financeColors.primaryNavy,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    minimumSize: const Size(0, 36),
+                  title: Text(
+                    'Local Backup',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: financeColors.onSurface,
+                    ),
                   ),
-                  onPressed: onSyncNow,
-                  child: const Text('Sync Now'),
-                ),
-              ),
-              Divider(height: 1, color: financeColors.outlineVariant),
-              ListTile(
-                leading: Icon(Icons.history, color: financeColors.onSurface),
-                title: Text(
-                  'Local Restore',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: financeColors.onSurface,
+                  subtitle: Text(
+                    _lastBackupLabel,
+                    key: const Key('settings_last_synced_label'),
+                  ),
+                  trailing: FilledButton(
+                    key: const Key('settings_sync_now_button'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: financeColors.primaryNavy,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    onPressed: onBackupNow,
+                    child: const Text('Backup Now'),
                   ),
                 ),
-                subtitle: const Text('Restore from device storage file'),
-                trailing: IconButton(
-                  key: const Key('settings_local_restore_button'),
-                  onPressed: onLocalRestore,
-                  icon: const Icon(Icons.upload_file_outlined),
+                Divider(height: 1, color: financeColors.outlineVariant),
+                ListTile(
+                  leading: Icon(Icons.history, color: financeColors.onSurface),
+                  title: Text(
+                    'Local Restore',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: financeColors.onSurface,
+                    ),
+                  ),
+                  subtitle: const Text('Restore from a backup file'),
+                  trailing: IconButton(
+                    key: const Key('settings_local_restore_button'),
+                    onPressed: onLocalRestore,
+                    icon: const Icon(Icons.upload_file_outlined),
+                  ),
                 ),
-              ),
-              Divider(height: 1, color: financeColors.outlineVariant),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Export Data',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: financeColors.onSurface,
+                Divider(height: 1, color: financeColors.outlineVariant),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Export Data',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: financeColors.onSurface,
+                          ),
                         ),
                       ),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('export_csv_button'),
-                      onPressed: onExportCsv,
-                      icon: const Icon(Icons.description_outlined, size: 16),
-                      label: const Text('CSV'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      key: const Key('export_pdf_button'),
-                      onPressed: onExportPdf,
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
-                      label: const Text('PDF'),
-                    ),
-                  ],
+                      OutlinedButton.icon(
+                        key: const Key('export_csv_button'),
+                        onPressed: onExportCsv,
+                        icon: const Icon(Icons.description_outlined, size: 16),
+                        label: const Text('CSV'),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        key: const Key('export_pdf_button'),
+                        onPressed: onExportPdf,
+                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                        label: const Text('PDF'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         ),
       ],

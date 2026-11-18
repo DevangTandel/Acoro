@@ -478,12 +478,17 @@ class GoalsAndWealthCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                StatusPillBadge(
-                  label:
-                      '+${metrics.investmentGrowthPercent.toStringAsFixed(1)}%',
-                  color: financeColors.income,
-                  icon: Icons.trending_up_rounded,
-                ),
+                if (metrics.investmentGrowthPercent != 0)
+                  StatusPillBadge(
+                    label:
+                        '${metrics.investmentGrowthPercent > 0 ? '+' : ''}${metrics.investmentGrowthPercent.toStringAsFixed(1)}%',
+                    color: metrics.investmentGrowthPercent >= 0
+                        ? financeColors.income
+                        : financeColors.expense,
+                    icon: metrics.investmentGrowthPercent >= 0
+                        ? Icons.trending_up_rounded
+                        : Icons.trending_down_rounded,
+                  ),
               ],
             ),
           ),

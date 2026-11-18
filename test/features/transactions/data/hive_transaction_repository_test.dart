@@ -129,6 +129,43 @@ void main() {
     expect(res.isFailure, isTrue);
   });
 
+  test('rejects transfer across different account currencies', () async {
+    await accountRepository.saveAccount(
+      Account(
+        id: 'acc_inr',
+        name: 'INR Wallet',
+        type: AccountType.wallet,
+        balance: Money.fromDecimalString('1000.00', currencyCode: 'INR'),
+        createdAt: DateTime.utc(2026, 10, 3),
+      ),
+    );
+
+    final crossCurrency = TransactionEntity(
+      id: 'tx_fx_transfer',
+      title: 'USD to INR',
+      type: TransactionType.transfer,
+      amount: Money.fromDecimalString('50.00'),
+      accountId: 'acc_checking',
+      destinationAccountId: 'acc_inr',
+      occurredAt: DateTime.utc(2026, 10, 15),
+      createdAt: DateTime.utc(2026, 10, 15),
+    );
+
+    final res = await transactionRepository.createTransaction(crossCurrency);
+    expect(res.isFailure, isTrue);
+    expect(
+      res.failureOrNull?.message,
+      contains('same currency'),
+    );
+
+    final checking =
+        (await accountRepository.getAccountById('acc_checking')).dataOrNull!;
+    final inr =
+        (await accountRepository.getAccountById('acc_inr')).dataOrNull!;
+    expect(checking.balance.minorUnits, 100000);
+    expect(inr.balance.minorUnits, 100000);
+  });
+
   test('supports non-USD account currency (EUR) without throwing currency mismatch error', () async {
     await accountRepository.saveAccount(
       Account(

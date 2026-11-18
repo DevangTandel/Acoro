@@ -1145,7 +1145,7 @@ void main() {
       expect(find.text('Planning & Bills'), findsOneWidget);
       expect(find.text('Budget Progress'), findsOneWidget);
       expect(find.text('Goals & Wealth'), findsOneWidget);
-      expect(find.text('AI COACH'), findsOneWidget);
+      expect(find.text('INSIGHTS'), findsOneWidget);
     });
 
     testWidgets('tablet shows extended rail and budgets chart pane', (

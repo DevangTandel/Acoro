@@ -178,6 +178,7 @@ abstract final class TrendsAnalyticsCalculator {
     final currentMonthMinorByCategory = <String, int>{};
 
     for (final tx in transactions) {
+      if (tx.amount.currencyCode != currency) continue;
       final txUtc = tx.occurredAt.toUtc();
 
       if (txUtc.year == now.year && txUtc.month == now.month) {
@@ -206,20 +207,18 @@ abstract final class TrendsAnalyticsCalculator {
         e.key: money(e.value),
     };
 
-    var momDeltaPercent = 12.4;
+    var momDeltaPercent = 0.0;
     if (prevMonthExpense.minorUnits > 0) {
       momDeltaPercent = ((currentMonthExpense.minorUnits -
                   prevMonthExpense.minorUnits) /
               prevMonthExpense.minorUnits) *
           100.0;
-    } else if (currentMonthExpense.isZero) {
-      momDeltaPercent = 0.0;
     }
 
     final monthComparisonProgress = currentMonthIncome.minorUnits > 0
         ? (currentMonthExpense.minorUnits / currentMonthIncome.minorUnits)
-            .clamp(0.15, 1.0)
-        : 0.68;
+            .clamp(0.0, 1.0)
+        : 0.0;
 
     // Budget Utilization
     var totalBudgetLimitMinor = 0;
@@ -265,35 +264,44 @@ abstract final class TrendsAnalyticsCalculator {
     final topCategoriesTotal = money(top3SumMinor);
     final compactLabel = formatCompactCurrency(topCategoriesTotal);
 
-    // 4. AI Coach Variance Insight
-    final topCategoryName = topCategories.isNotEmpty
-        ? topCategories.first.categoryName.toLowerCase()
-        : 'entertainment';
-    const variancePctText = '15% higher';
-    const recommendationText =
-        'than your 3-month average. Consider adjusting your weekend budget.';
+    // 4. Variance insight — only when prior-month spend exists (no invented %).
+    final String varianceCategory;
+    final String variancePctText;
+    final String recommendationText;
+    if (prevMonthExpense.minorUnits > 0) {
+      varianceCategory = 'overall';
+      final absPct = momDeltaPercent.abs().toStringAsFixed(0);
+      variancePctText =
+          momDeltaPercent >= 0 ? '$absPct% higher' : '$absPct% lower';
+      recommendationText = 'than last month.';
+    } else if (currentMonthExpense.isZero) {
+      varianceCategory = 'spending';
+      variancePctText = 'unchanged';
+      recommendationText = '— no expenses recorded this month.';
+    } else {
+      varianceCategory = 'spending';
+      variancePctText = 'new this month';
+      recommendationText = '— no prior month to compare yet.';
+    }
 
-    // 5. AI Projected Saving Plan
+    // 5. Projected saving plan — annualize real monthly net only (no fake baselines).
     final monthlyNetSavingsMinor =
         (currentMonthIncome.minorUnits - currentMonthExpense.minorUnits)
             .clamp(0, 999999999);
-    final projectedAnnualMinor = monthlyNetSavingsMinor > 0
-        ? (monthlyNetSavingsMinor * 2) // Extra projected annual optimization
-        : 340000; // $3,400.00 default baseline
-    final nextMonthTargetMinor = monthlyNetSavingsMinor > 0
-        ? monthlyNetSavingsMinor
-        : 500000; // $5,000.00 default target
-    final confidenceScore =
-        (94 - (budgetRatio > 0.9 ? 10 : 0)).clamp(70, 98);
+    final projectedAnnualMinor =
+        monthlyNetSavingsMinor > 0 ? monthlyNetSavingsMinor * 12 : 0;
+    final nextMonthTargetMinor = monthlyNetSavingsMinor;
+    final confidenceScore = monthlyNetSavingsMinor > 0
+        ? (70 + (budgetRatio < 0.8 ? 20 : 0) - (budgetRatio > 0.9 ? 15 : 0))
+            .clamp(0, 100)
+        : 0;
 
     // 6. Trend Indicators (Recent transactions with trajectory status)
-    final avgExpenseMinor = top3Entries.isNotEmpty
-        ? (currentMonthExpense.minorUnits ~/
-            transactions
-                .where((t) => t.type.isExpense)
-                .length
-                .clamp(1, 99999))
-        : 10000;
+    final expenseTxCount =
+        transactions.where((t) => t.type.isExpense).length;
+    final avgExpenseMinor = expenseTxCount > 0
+        ? currentMonthExpense.minorUnits ~/ expenseTxCount
+        : 0;
 
     final trendIndicators = <TrendIndicatorEntry>[
       for (final tx in transactions.take(5))
@@ -321,7 +329,7 @@ abstract final class TrendsAnalyticsCalculator {
       monthComparisonProgress: monthComparisonProgress,
       budgetUtilizationPercent: budgetPct,
       budgetUtilizationRatio: budgetRatio,
-      aiCoachVarianceCategory: topCategoryName,
+      aiCoachVarianceCategory: varianceCategory,
       aiCoachVariancePercentText: variancePctText,
       aiCoachRecommendationText: recommendationText,
       topCategoriesTotal: topCategoriesTotal,
@@ -357,6 +365,7 @@ abstract final class TrendsAnalyticsCalculator {
     final expenses = List<int>.filled(7, 0);
 
     for (final tx in transactions) {
+      if (tx.amount.currencyCode != currencyCode) continue;
       final txDay = DateTime.utc(
         tx.occurredAt.toUtc().year,
         tx.occurredAt.toUtc().month,
@@ -393,6 +402,7 @@ abstract final class TrendsAnalyticsCalculator {
       var inc = 0;
       var exp = 0;
       for (final tx in transactions) {
+        if (tx.amount.currencyCode != currencyCode) continue;
         final txUtc = tx.occurredAt.toUtc();
         if (txUtc.year == mDate.year && txUtc.month == mDate.month) {
           if (tx.type.isIncome) inc += tx.amount.minorUnits;
@@ -421,6 +431,7 @@ abstract final class TrendsAnalyticsCalculator {
       var inc = 0;
       var exp = 0;
       for (final tx in transactions) {
+        if (tx.amount.currencyCode != currencyCode) continue;
         if (tx.occurredAt.toUtc().year == targetYear) {
           if (tx.type.isIncome) inc += tx.amount.minorUnits;
           if (tx.type.isExpense) exp += tx.amount.minorUnits;

@@ -206,6 +206,19 @@ class HiveTransactionRepository implements TransactionRepository {
           field: 'destinationAccountId',
         );
       }
+      final sourceRaw = _dbService.accountsBox.get(tx.accountId);
+      final destRaw = _dbService.accountsBox.get(tx.destinationAccountId);
+      if (sourceRaw != null && destRaw != null) {
+        final source = Account.fromJson(Map<String, dynamic>.from(sourceRaw));
+        final dest = Account.fromJson(Map<String, dynamic>.from(destRaw));
+        if (source.balance.currencyCode != dest.balance.currencyCode) {
+          return const AppFailure.validation(
+            message:
+                'Transfers require the same currency on both accounts',
+            field: 'destinationAccountId',
+          );
+        }
+      }
     } else {
       if (tx.categoryId == null || tx.categoryId!.trim().isEmpty) {
         return const AppFailure.validation(
@@ -262,17 +275,20 @@ class HiveTransactionRepository implements TransactionRepository {
             message: 'Destination account not found',
           );
         }
+        if (sourceAccount.balance.currencyCode !=
+            destAccount.balance.currencyCode) {
+          return const AppFailure.validation(
+            message:
+                'Transfers require the same currency on both accounts',
+            field: 'destinationAccountId',
+          );
+        }
 
         stagedAccounts[sourceAccount.id] = sourceAccount.copyWith(
           balance: sourceAccount.balance - alignedSourceDelta,
         );
         stagedAccounts[destAccount.id] = destAccount.copyWith(
-          balance: destAccount.balance +
-              Money(
-                minorUnits: signedAmount.minorUnits,
-                currencyCode: destAccount.balance.currencyCode,
-                decimalDigits: destAccount.balance.decimalDigits,
-              ),
+          balance: destAccount.balance + alignedSourceDelta,
         );
         return null;
     }

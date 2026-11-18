@@ -160,7 +160,7 @@ class TopSpendingCategoriesCard extends StatelessWidget {
   }
 }
 
-/// `AI Projected Saving Plan` card with trajectory narrative and 2-column
+/// Projected saving plan card with trajectory narrative and 2-column
 /// tonal metric boxes (`Next Month Target` & `Confidence Score`).
 class AiProjectedSavingPlanCard extends StatelessWidget {
   const AiProjectedSavingPlanCard({
@@ -198,7 +198,7 @@ class AiProjectedSavingPlanCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'AI Projected Saving Plan',
+                  'Projected Saving Plan',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
@@ -210,36 +210,43 @@ class AiProjectedSavingPlanCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          RichText(
-            text: TextSpan(
+          if (summary.projectedAnnualExtraSavings.isZero)
+            Text(
+              'Not enough net savings this month yet to project a yearly total.',
               style: TextStyle(
                 fontSize: 12,
                 height: 1.45,
                 color: financeColors.onSurfaceVariant,
               ),
-              children: [
-                const TextSpan(
-                  text:
-                      'Based on your current trajectory, you are on track to save ',
+            )
+          else
+            RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.45,
+                  color: financeColors.onSurfaceVariant,
                 ),
-                TextSpan(
-                  text: summary.projectedAnnualExtraSavings.format(
-                    currencyCode: currencyCode,
+                children: [
+                  const TextSpan(
+                    text:
+                        'If this month\'s net savings continue, you are on track to save about ',
                   ),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: financeColors.income,
-                    backgroundColor:
-                        financeColors.income.withValues(alpha: 0.12),
+                  TextSpan(
+                    text: summary.projectedAnnualExtraSavings.format(
+                      currencyCode: currencyCode,
+                    ),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: financeColors.income,
+                      backgroundColor:
+                          financeColors.income.withValues(alpha: 0.12),
+                    ),
                   ),
-                ),
-                const TextSpan(
-                  text:
-                      ' more than last year by focusing on tax-deferred accounts.',
-                ),
-              ],
+                  const TextSpan(text: ' over the next year.'),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 16),
           Row(
             children: [

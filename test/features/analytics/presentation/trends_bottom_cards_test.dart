@@ -121,7 +121,7 @@ void main() {
       expect(find.text('25%'), findsOneWidget);
 
       // AiProjectedSavingPlanCard assertions
-      expect(find.text('AI Projected Saving Plan'), findsOneWidget);
+      expect(find.text('Projected Saving Plan'), findsOneWidget);
       expect(find.text(r'$5,000.00'), findsOneWidget);
       expect(find.text('94%'), findsOneWidget);
 

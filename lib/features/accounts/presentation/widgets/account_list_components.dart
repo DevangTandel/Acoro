@@ -7,13 +7,13 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/settings/presentation/settings_currency.dart';
 
 /// Top hero header matching the Accounts reference design:
-/// Uppercase `TOTAL NET WORTH`, large bold tabular amount (`$124,500.00`),
-/// and emerald green monthly change indicator (`+$2,450.00 (3.2%) this month`).
+/// Uppercase `TOTAL NET WORTH`, large bold tabular amount, and monthly
+/// change indicator (real cashflow delta — never a demo placeholder).
 class NetWorthHeroHeader extends StatelessWidget {
   const NetWorthHeroHeader({
     required this.totalNetWorth,
     this.monthlyChangeAmount,
-    this.monthlyChangePercent = 3.2,
+    this.monthlyChangePercent = 0,
     this.balanceKey,
     super.key,
   });

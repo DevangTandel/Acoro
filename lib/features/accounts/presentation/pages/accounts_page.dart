@@ -177,27 +177,26 @@ class _AccountsMasterPane extends StatelessWidget {
     final visibleLiabilities =
         state.liabilityAccounts.where(_matchesSearch).toList();
 
-    final netWorth = state.totalNetWorth;
     final primaryCurrency = context
             .watch<SettingsCubit?>()
             ?.state
             .settings
             .primaryCurrencyCode ??
         state.primaryCurrencyCode;
-    final monthlyDelta =
-        (monthlyNetCashflow != null && !monthlyNetCashflow!.isZero)
-            ? monthlyNetCashflow!
-            : Money.fromDecimalString(
-                '2450.00',
-                currencyCode: primaryCurrency,
-              );
+    final netWorth = state.totalNetWorthIn(primaryCurrency);
+    final hasMixedCurrencies =
+        state.hasAccountsOutsideCurrency(primaryCurrency);
+    final monthlyDelta = monthlyNetCashflow ??
+        Money.zero(currencyCode: primaryCurrency);
 
     final priorNetWorthMajor =
         (netWorth.majorAmount - monthlyDelta.majorAmount).abs();
-    final deltaPct = priorNetWorthMajor > 0
-        ? ((monthlyDelta.majorAmount / priorNetWorthMajor) * 100.0)
-            .clamp(-99.9, 999.9)
-        : 3.2;
+    final deltaPct = monthlyDelta.isZero
+        ? 0.0
+        : (priorNetWorthMajor > 0
+            ? ((monthlyDelta.majorAmount / priorNetWorthMajor) * 100.0)
+                .clamp(-99.9, 999.9)
+            : 0.0);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 84),
@@ -218,6 +217,21 @@ class _AccountsMasterPane extends StatelessWidget {
               ),
             ),
             onChanged: onSearchChanged,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (hasMixedCurrencies) ...[
+          SurfaceCard(
+            key: const Key('accounts_mixed_currency_banner'),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Text(
+              'Some accounts use a different currency than $primaryCurrency. '
+              'Totals only include $primaryCurrency accounts. '
+              'Transfers across currencies are blocked.',
+              style: textTheme.bodySmall?.copyWith(
+                color: financeColors.onSurfaceVariant,
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
         ],
@@ -267,7 +281,7 @@ class _AccountsMasterPane extends StatelessWidget {
           if (visibleAssets.isNotEmpty) ...[
             AccountGroupSection(
               title: 'Assets',
-              groupTotal: state.totalAssets,
+              groupTotal: state.totalAssetsIn(primaryCurrency),
               accounts: visibleAssets,
               selectedAccountId: state.selectedAccount?.id,
               onAccountTap: onSelectAccount,
@@ -277,7 +291,7 @@ class _AccountsMasterPane extends StatelessWidget {
           if (visibleLiabilities.isNotEmpty)
             AccountGroupSection(
               title: 'Liabilities',
-              groupTotal: state.signedTotalLiabilities,
+              groupTotal: state.signedTotalLiabilitiesIn(primaryCurrency),
               accounts: visibleLiabilities,
               selectedAccountId: state.selectedAccount?.id,
               onAccountTap: onSelectAccount,

@@ -63,7 +63,7 @@ void main() {
       expect(find.text('62.8%'), findsOneWidget);
       expect(find.text(r'$124,500.00'), findsOneWidget);
 
-      expect(find.text('AI COACH'), findsOneWidget);
+      expect(find.text('INSIGHTS'), findsOneWidget);
       expect(find.textContaining('15% less on Dining'), findsOneWidget);
       await tester.tap(find.byKey(const Key('ai_coach_view_insights_button')));
       expect(insightsTapped, isTrue);

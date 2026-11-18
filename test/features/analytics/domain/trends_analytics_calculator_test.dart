@@ -132,6 +132,33 @@ void main() {
       // Trend indicators
       expect(summary.trendIndicators.length, 4);
       expect(summary.trendIndicators.first.statusLabel, 'Recurring');
+
+      // No prior month → honest variance copy (not hardcoded 15%)
+      expect(summary.aiCoachVariancePercentText, 'new this month');
+      expect(summary.monthOverMonthDeltaPercent, 0.0);
+
+      // Net savings this month = 8400 - 4200 = 4200 → annualize ×12
+      expect(summary.projectedAnnualExtraSavings.minorUnits, 4200 * 100 * 12);
+      expect(summary.nextMonthTargetSavings.minorUnits, 4200 * 100);
+      expect(summary.confidenceScorePercent, greaterThan(0));
+    });
+
+    test('empty activity uses zeros — no fake MoM, projected, or confidence', () {
+      final summary = TrendsAnalyticsCalculator.compute(
+        period: TrendTimePeriod.monthly,
+        transactions: const [],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: refDate,
+      );
+
+      expect(summary.monthOverMonthDeltaPercent, 0.0);
+      expect(summary.monthComparisonProgress, 0.0);
+      expect(summary.projectedAnnualExtraSavings.isZero, isTrue);
+      expect(summary.nextMonthTargetSavings.isZero, isTrue);
+      expect(summary.confidenceScorePercent, 0);
+      expect(summary.aiCoachVariancePercentText, 'unchanged');
+      expect(summary.topCategories, isEmpty);
     });
 
     testWidgets('PlainTopBar renders Trend Button instead of Notification Bell and triggers callback', (tester) async {

@@ -67,11 +67,11 @@ class _SettingsPageState extends State<SettingsPage> {
       final info = await PackageInfo.fromPlatform();
       if (!mounted) return;
       setState(() {
-        _versionLabel = 'Version ${info.version} (Stable Build)';
+        _versionLabel = 'Version ${info.version}';
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _versionLabel = 'Version 1.0.0 (Stable Build)');
+      setState(() => _versionLabel = 'Version 1.0.0');
     }
   }
 
@@ -102,7 +102,7 @@ class _SettingsPageState extends State<SettingsPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _syncNow() async {
+  Future<void> _backupNow() async {
     final settingsCubit = context.read<SettingsCubit>();
     final result = await _backup.createBackup();
     if (!mounted) return;
@@ -255,7 +255,7 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 SettingsDataSyncSection(
                   settings: state.settings,
-                  onSyncNow: _syncNow,
+                  onBackupNow: _backupNow,
                   onLocalRestore: _localRestore,
                   onExportCsv: _exportCsv,
                   onExportPdf: _exportPdf,
