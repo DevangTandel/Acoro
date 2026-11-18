@@ -107,7 +107,7 @@ void main() {
       () => txRepo.watchTransactions(),
     ).thenAnswer((_) => Stream.value(const <TransactionEntity>[]));
     when(
-      () => backup.createBackup(),
+      () => backup.createBackup(passphrase: any(named: 'passphrase')),
     ).thenAnswer((_) async => Result.success(File('backup.ispendbak')));
     when(
       () => clearService.clearAllFinancialData(),
@@ -223,6 +223,31 @@ void main() {
           ),
         ),
       ),
+    ).called(1);
+  });
+
+  testWidgets('Backup Now prompts for passphrase then creates backup', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byKey(const Key('settings_sync_now_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Protect Backup'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('backup_passphrase_field')),
+      'secure-pass',
+    );
+    await tester.enterText(
+      find.byKey(const Key('backup_passphrase_confirm_field')),
+      'secure-pass',
+    );
+    await tester.tap(find.byKey(const Key('backup_passphrase_confirm_button')));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => backup.createBackup(passphrase: 'secure-pass'),
     ).called(1);
   });
 }

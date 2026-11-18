@@ -13,6 +13,7 @@
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:ispend/core/database/hive_database_service.dart' as _i905;
+import 'package:ispend/core/database/hive_encryption_key_store.dart' as _i98;
 import 'package:ispend/features/accounts/data/repositories/hive_account_repository.dart'
     as _i235;
 import 'package:ispend/features/accounts/domain/repositories/account_repository.dart'
@@ -59,11 +60,17 @@ extension GetItInjectableX on _i174.GetIt {
     _i526.EnvironmentFilter? environmentFilter,
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
-    gh.lazySingleton<_i905.HiveDatabaseService>(
-      () => _i905.HiveDatabaseService(),
-    );
     gh.lazySingleton<_i898.BiometricAuthService>(
       () => _i898.LocalBiometricAuthService(),
+    );
+    gh.lazySingleton<_i98.HiveEncryptionKeyStore>(
+      () => _i98.SecureHiveEncryptionKeyStore(),
+    );
+    gh.lazySingleton<_i779.DataExportService>(
+      () => _i779.DefaultDataExportService(),
+    );
+    gh.lazySingleton<_i905.HiveDatabaseService>(
+      () => _i905.HiveDatabaseService(gh<_i98.HiveEncryptionKeyStore>()),
     );
     gh.lazySingleton<_i503.BudgetRepository>(
       () => _i324.HiveBudgetRepository(gh<_i905.HiveDatabaseService>()),
@@ -76,9 +83,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i363.AccountRepository>(
       () => _i235.HiveAccountRepository(gh<_i905.HiveDatabaseService>()),
-    );
-    gh.lazySingleton<_i779.DataExportService>(
-      () => _i779.DefaultDataExportService(),
     );
     gh.lazySingleton<_i139.TransactionRepository>(
       () => _i584.HiveTransactionRepository(gh<_i905.HiveDatabaseService>()),

@@ -104,4 +104,60 @@ void main() {
       expect(captured.balance.minorUnits, 150050);
     },
   );
+
+  testWidgets(
+    'AccountFormDialog edit path shows read-only balance and preserves it on save',
+    (tester) async {
+      final existing = Account(
+        id: 'acc_edit',
+        name: 'Travel Wallet',
+        type: AccountType.wallet,
+        balance: Money.fromDecimalString('250.75'),
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
+      final accountBloc = AccountBloc(mockAccountRepo);
+      addTearDown(accountBloc.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: BlocProvider<AccountBloc>.value(
+            value: accountBloc,
+            child: AccountFormDialog(existingAccount: existing),
+          ),
+        ),
+      );
+
+      expect(find.text('Current Balance'), findsOneWidget);
+      expect(find.text(r'$250.75'), findsOneWidget);
+      expect(
+        find.text('Balances change through transactions only.'),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('account_balance_field')),
+          matching: find.byType(TextFormField),
+        ),
+        findsNothing,
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('account_name_field')),
+        'Holiday Wallet',
+      );
+      final saveButtonFinder = find.byKey(const Key('save_account_button'));
+      await tester.ensureVisible(saveButtonFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(saveButtonFinder);
+      await tester.pumpAndSettle();
+
+      final captured =
+          verify(() => mockAccountRepo.saveAccount(captureAny())).captured.single
+              as Account;
+      expect(captured.name, 'Holiday Wallet');
+      expect(captured.balance.minorUnits, existing.balance.minorUnits);
+      expect(captured.balance.currencyCode, existing.balance.currencyCode);
+    },
+  );
 }

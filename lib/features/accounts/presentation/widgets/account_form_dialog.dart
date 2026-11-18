@@ -120,10 +120,11 @@ class AccountFormDialog extends StatelessWidget {
 
 /// Core reusable `Add New Account` / `Edit Account` card matching the reference image:
 /// - Circular soft-blue bank icon badge (`#DCE9FF`)
-/// - Bold title `Add New Account` + subtitle `Connect your finances for a complete overview.`
-/// - 4 stacked fields (`Account Name`, `Account Type`, `Currency`, right-aligned `Initial Balance`)
+/// - Bold title + subtitle
+/// - Fields: `Account Name`, `Account Type`, locked `Currency`,
+///   editable `Initial Balance` (create) or read-only `Current Balance` (edit)
 /// - Conditional `Credit Limit` field when `Credit Card` is selected
-/// - Full-width `#000000` `Create Account` button
+/// - Full-width primary action button
 class AccountFormCardContent extends StatefulWidget {
   const AccountFormCardContent({this.existingAccount, super.key});
 
@@ -194,14 +195,6 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final effectiveType = _selectedType ?? AccountType.bankAccount;
-    final rawBalanceText = _balanceController.text.trim().isEmpty
-        ? '0.00'
-        : _balanceController.text.trim();
-
-    final balance = Money.fromDecimalString(
-      rawBalanceText,
-      currencyCode: _selectedCurrency,
-    );
 
     Money? creditLimit;
     if (effectiveType.isCreditCard &&
@@ -214,15 +207,23 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
 
     final bloc = context.read<AccountBloc>();
     if (widget.existingAccount != null) {
+      // Balance is ledger-owned — edits go through transactions only.
       final updated = widget.existingAccount!.copyWith(
         name: _nameController.text.trim(),
         type: effectiveType,
-        balance: balance,
+        balance: widget.existingAccount!.balance,
         creditLimit: effectiveType.isCreditCard ? creditLimit : null,
         iconKey: _iconForType(effectiveType),
       );
       bloc.add(AccountEvent.updated(updated));
     } else {
+      final rawBalanceText = _balanceController.text.trim().isEmpty
+          ? '0.00'
+          : _balanceController.text.trim();
+      final balance = Money.fromDecimalString(
+        rawBalanceText,
+        currencyCode: _selectedCurrency,
+      );
       bloc.add(
         AccountEvent.created(
           name: _nameController.text.trim(),
@@ -397,50 +398,84 @@ class _AccountFormCardContentState extends State<AccountFormCardContent> {
             ),
             const SizedBox(height: 18),
 
-            // 4. Initial Balance (right-aligned tabular/monospace)
+            // 4. Initial Balance (create) / read-only Current Balance (edit)
             _FieldLabel(
               label: isEditing ? 'Current Balance' : 'Initial Balance',
               color: financeColors.onSurface,
             ),
             const SizedBox(height: 6),
-            TextFormField(
-              key: const Key('account_balance_field'),
-              controller: _balanceController,
-              textAlign: TextAlign.end,
-              style: AppTheme.dataMonoStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: financeColors.onSurface,
-              ),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              decoration: _inputDecoration(
-                financeColors: financeColors,
-                hintText: '0.00',
-                prefixText: '${CurrencyOption.symbolFor(_selectedCurrency)} ',
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return null; // Defaults to 0.00
-                }
-                try {
-                  Money.fromDecimalString(
-                    value,
+            if (isEditing) ...[
+              Container(
+                key: const Key('account_balance_field'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: financeColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: financeColors.outlineVariant),
+                ),
+                child: Text(
+                  widget.existingAccount!.balance.format(
                     currencyCode: _selectedCurrency,
-                  );
-                  return null;
-                } catch (e) {
-                  final message = e.toString();
-                  if (message.contains('too large') ||
-                      message.contains('exceeds the limit')) {
-                    return 'Amount is too large';
+                  ),
+                  textAlign: TextAlign.end,
+                  style: AppTheme.dataMonoStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: financeColors.onSurface,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Balances change through transactions only.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: financeColors.onSurfaceVariant,
+                ),
+              ),
+            ] else
+              TextFormField(
+                key: const Key('account_balance_field'),
+                controller: _balanceController,
+                textAlign: TextAlign.end,
+                style: AppTheme.dataMonoStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: financeColors.onSurface,
+                ),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: _inputDecoration(
+                  financeColors: financeColors,
+                  hintText: '0.00',
+                  prefixText: '${CurrencyOption.symbolFor(_selectedCurrency)} ',
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return null; // Defaults to 0.00
                   }
-                  return 'Invalid decimal amount (e.g. 125.50)';
-                }
-              },
-            ),
+                  try {
+                    Money.fromDecimalString(
+                      value,
+                      currencyCode: _selectedCurrency,
+                    );
+                    return null;
+                  } catch (e) {
+                    final message = e.toString();
+                    if (message.contains('too large') ||
+                        message.contains('exceeds the limit')) {
+                      return 'Amount is too large';
+                    }
+                    return 'Invalid decimal amount (e.g. 125.50)';
+                  }
+                },
+              ),
 
             // Conditional Credit Limit for Credit Cards
             if (_selectedType != null && _selectedType!.isCreditCard) ...[

@@ -7,6 +7,7 @@ import 'package:ispend/core/di/injection.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
+import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/widgets/categories_management_sheet.dart';
 import 'package:ispend/features/settings/domain/services/biometric_auth_service.dart';
@@ -21,6 +22,7 @@ import 'package:ispend/features/settings/presentation/widgets/settings_data_sync
 import 'package:ispend/features/settings/presentation/widgets/settings_preferences_section.dart';
 import 'package:ispend/features/settings/presentation/widgets/settings_security_section.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
+import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -102,9 +104,19 @@ class _SettingsPageState extends State<SettingsPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<String?> _promptBackupPassphrase({required bool confirm}) {
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => _BackupPassphraseDialog(confirm: confirm),
+    );
+  }
+
   Future<void> _backupNow() async {
+    final passphrase = await _promptBackupPassphrase(confirm: true);
+    if (passphrase == null || !mounted) return;
+
     final settingsCubit = context.read<SettingsCubit>();
-    final result = await _backup.createBackup();
+    final result = await _backup.createBackup(passphrase: passphrase);
     if (!mounted) return;
     await result.fold(
       onSuccess: (file) async {
@@ -124,10 +136,24 @@ class _SettingsPageState extends State<SettingsPage> {
       allowMultiple: false,
     );
     final path = picked?.files.single.path;
-    if (path == null) return;
-    final result = await _backup.restoreBackup(File(path));
+    if (path == null || !mounted) return;
+
+    final passphrase = await _promptBackupPassphrase(confirm: false);
+    if (passphrase == null || !mounted) return;
+
+    final result = await _backup.restoreBackup(
+      File(path),
+      passphrase: passphrase,
+    );
+    if (!mounted) return;
     result.fold(
-      onSuccess: (_) => _snack('Restore complete'),
+      onSuccess: (_) {
+        context.read<SettingsCubit>().initialize();
+        context.read<AccountBloc>().add(const AccountEvent.started());
+        context.read<CategoryCubit>().initialize();
+        context.read<TransactionBloc>().add(const TransactionEvent.started());
+        _snack('Restore complete');
+      },
       onFailure: (f) => _snack(f.message),
     );
   }
@@ -294,6 +320,106 @@ class _SettingsPageState extends State<SettingsPage> {
           );
         },
       ),
+    );
+  }
+}
+
+class _BackupPassphraseDialog extends StatefulWidget {
+  const _BackupPassphraseDialog({required this.confirm});
+
+  final bool confirm;
+
+  @override
+  State<_BackupPassphraseDialog> createState() =>
+      _BackupPassphraseDialogState();
+}
+
+class _BackupPassphraseDialogState extends State<_BackupPassphraseDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _passphraseController;
+  late final TextEditingController _confirmController;
+
+  @override
+  void initState() {
+    super.initState();
+    _passphraseController = TextEditingController();
+    _confirmController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _passphraseController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.confirm ? 'Protect Backup' : 'Enter Passphrase'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.confirm
+                  ? 'Choose a passphrase (8+ characters). You will need it to restore on any device.'
+                  : 'Enter the passphrase used when this backup was created.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('backup_passphrase_field'),
+              controller: _passphraseController,
+              obscureText: true,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Passphrase',
+              ),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (text.length < 8) {
+                  return 'At least 8 characters';
+                }
+                return null;
+              },
+            ),
+            if (widget.confirm) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('backup_passphrase_confirm_field'),
+                controller: _confirmController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Confirm passphrase',
+                ),
+                validator: (value) {
+                  if ((value ?? '') != _passphraseController.text) {
+                    return 'Passphrases do not match';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('backup_passphrase_confirm_button'),
+          onPressed: () {
+            if (!(_formKey.currentState?.validate() ?? false)) return;
+            Navigator.of(context).pop(_passphraseController.text);
+          },
+          child: Text(widget.confirm ? 'Create Backup' : 'Restore'),
+        ),
+      ],
     );
   }
 }

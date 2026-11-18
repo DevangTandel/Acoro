@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ispend/core/domain/currency_option.dart';
-import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
@@ -12,8 +10,8 @@ import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 /// Full-screen `Edit Account` experience matching the reference screenshot:
 /// - Top bar: `✕` close button on left, `ACORO` title, `Save` action on right.
 /// - Header: `Edit Account` + `Update details or manage your account settings.`
-/// - Card 1: `Account Name` (with edit pencil icon), `Account Type` (with type icon),
-///   and `Current Balance` (`Available Balance` prefix + right-aligned tabular amount).
+/// - Card 1: `Account Name`, `Account Type`, and read-only `Current Balance`
+///   (ledger-owned; changes via transactions only).
 /// - Card 2: `Account Settings` (`Notifications • Alerts for large transactions` switch).
 /// - Card 3: `Danger Zone` (`Archive Account` soft-red button + `Delete Account` with confirmation).
 class EditAccountScreen extends StatefulWidget {
@@ -33,7 +31,6 @@ class EditAccountScreen extends StatefulWidget {
 class _EditAccountScreenState extends State<EditAccountScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _balanceController;
   late AccountType _selectedType;
   late bool _largeTransactionAlerts;
 
@@ -52,9 +49,6 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     super.initState();
     final acc = widget.account;
     _nameController = TextEditingController(text: acc.name);
-    _balanceController = TextEditingController(
-      text: acc.balance.toDecimalString(),
-    );
     _selectedType = _selectableTypes.contains(acc.type)
         ? acc.type
         : AccountType.investment;
@@ -64,30 +58,19 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _balanceController.dispose();
     super.dispose();
   }
 
   String get _currencyCode => widget.account.balance.currencyCode;
 
-  String get _currencySymbol => CurrencyOption.symbolFor(_currencyCode);
-
   void _handleSave() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final rawBalance = _balanceController.text
-        .trim()
-        .replaceAll(_currencySymbol, '')
-        .replaceAll(',', '');
-    final parsedBalance = Money.fromDecimalString(
-      rawBalance.isEmpty ? '0.00' : rawBalance,
-      currencyCode: _currencyCode,
-    );
-
+    // Balance is ledger-owned — edits go through transactions only.
     final updated = widget.account.copyWith(
       name: _nameController.text.trim(),
       type: _selectedType,
-      balance: parsedBalance,
+      balance: widget.account.balance,
       iconKey: _iconForType(_selectedType),
       largeTransactionAlerts: _largeTransactionAlerts,
     );
@@ -299,9 +282,10 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                       ),
                       const SizedBox(height: 6),
                       Container(
+                        key: const Key('edit_account_balance_field'),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
-                          vertical: 4,
+                          vertical: 12,
                         ),
                         decoration: BoxDecoration(
                           color: financeColors.surfaceContainerLow,
@@ -312,54 +296,35 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                         ),
                         child: Row(
                           children: [
-                            Text(
-                              'Available Balance',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: financeColors.onSurfaceVariant,
+                            Expanded(
+                              child: Text(
+                                'Available Balance',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: financeColors.onSurfaceVariant,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextFormField(
-                                key: const Key('edit_account_balance_field'),
-                                controller: _balanceController,
-                                textAlign: TextAlign.end,
-                                style: AppTheme.dataMonoStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: financeColors.onSurface,
-                                ),
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                  signed: true,
-                                ),
-                                decoration: InputDecoration(
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  prefixText: _currencySymbol,
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.trim().isEmpty) {
-                                    return 'Required';
-                                  }
-                                  try {
-                                    Money.fromDecimalString(
-                                      value
-                                          .replaceAll(_currencySymbol, '')
-                                          .replaceAll(',', ''),
-                                      currencyCode: _currencyCode,
-                                    );
-                                    return null;
-                                  } catch (_) {
-                                    return 'Invalid amount';
-                                  }
-                                },
+                            Text(
+                              widget.account.balance.format(
+                                currencyCode: _currencyCode,
+                              ),
+                              style: AppTheme.dataMonoStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: financeColors.onSurface,
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Balances change through transactions only.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: financeColors.onSurfaceVariant,
                         ),
                       ),
                     ],

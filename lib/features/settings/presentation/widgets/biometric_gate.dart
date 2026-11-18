@@ -6,6 +6,10 @@ import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart'
 import 'package:ispend/features/settings/presentation/cubit/settings_state.dart';
 
 /// Full-screen lock shown when biometric lock is enabled.
+///
+/// Re-locks when the app is backgrounded (`paused` / `hidden`) so returning
+/// from the switcher requires Unlock again. Skips re-lock while an auth
+/// prompt is in flight (system UI can briefly change lifecycle).
 class BiometricGate extends StatefulWidget {
   const BiometricGate({
     required this.child,
@@ -22,23 +26,57 @@ class BiometricGate extends StatefulWidget {
   State<BiometricGate> createState() => _BiometricGateState();
 }
 
-class _BiometricGateState extends State<BiometricGate> {
+class _BiometricGateState extends State<BiometricGate>
+    with WidgetsBindingObserver {
   bool _unlocked = false;
   bool _busy = false;
+
+  bool get _lockEnabled =>
+      context.read<SettingsCubit>().state.settings.biometricLockEnabled;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.skipInTests) {
       _unlocked = true;
       return;
     }
-    final enabled =
-        context.read<SettingsCubit>().state.settings.biometricLockEnabled;
+    final enabled = _lockEnabled;
     _unlocked = !enabled;
     if (enabled) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _tryUnlock(auto: true));
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (widget.skipInTests || !mounted) return;
+    if (!_lockEnabled) return;
+
+    switch (state) {
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+        // Don't re-lock while the system auth sheet is up.
+        if (_busy) return;
+        if (_unlocked) {
+          setState(() => _unlocked = false);
+        }
+      case AppLifecycleState.resumed:
+        // Stay on lock screen until the user unlocks (or auto prompt).
+        if (!_unlocked && !_busy) {
+          _tryUnlock(auto: true);
+        }
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+        break;
     }
   }
 
@@ -47,9 +85,7 @@ class _BiometricGateState extends State<BiometricGate> {
       setState(() => _unlocked = true);
       return;
     }
-    final enabled =
-        context.read<SettingsCubit>().state.settings.biometricLockEnabled;
-    if (!enabled) {
+    if (!_lockEnabled) {
       setState(() => _unlocked = true);
       return;
     }

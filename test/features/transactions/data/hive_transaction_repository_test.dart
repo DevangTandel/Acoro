@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ispend/core/database/hive_database_service.dart';
+import 'package:ispend/core/database/hive_encryption_key_store.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/accounts/data/repositories/hive_account_repository.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
@@ -16,7 +17,7 @@ void main() {
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('ispend_step4_tx_test_');
-    dbService = HiveDatabaseService();
+    dbService = HiveDatabaseService(InMemoryHiveEncryptionKeyStore());
     await dbService.init(testPath: tempDir.path);
     accountRepository = HiveAccountRepository(dbService);
     transactionRepository = HiveTransactionRepository(dbService);
@@ -112,6 +113,104 @@ void main() {
     expect(checking.balance.minorUnits, 100000);
     expect(savings.balance.minorUnits, 50000);
   });
+
+  test(
+    'deleting source account after transfer restores destination balance and removes related txs',
+    () async {
+      final transfer = TransactionEntity(
+        id: 'tx_transfer_del_src',
+        title: 'Move to Savings',
+        type: TransactionType.transfer,
+        amount: Money.fromDecimalString('300.00'),
+        accountId: 'acc_checking',
+        destinationAccountId: 'acc_savings',
+        occurredAt: DateTime.utc(2026, 10, 15),
+        createdAt: DateTime.utc(2026, 10, 15),
+      );
+      expect(
+        (await transactionRepository.createTransaction(transfer)).isSuccess,
+        isTrue,
+      );
+
+      final deleteRes = await accountRepository.deleteAccount('acc_checking');
+      expect(deleteRes.isSuccess, isTrue);
+
+      final checkingGone =
+          await accountRepository.getAccountById('acc_checking');
+      expect(checkingGone.isFailure, isTrue);
+
+      final savings =
+          (await accountRepository.getAccountById('acc_savings')).dataOrNull!;
+      expect(savings.balance.minorUnits, 50000); // back to $500
+
+      final txs = (await transactionRepository.getTransactions()).dataOrNull!;
+      expect(txs.any((t) => t.id == 'tx_transfer_del_src'), isFalse);
+    },
+  );
+
+  test(
+    'deleting destination account after transfer restores source balance',
+    () async {
+      final transfer = TransactionEntity(
+        id: 'tx_transfer_del_dest',
+        title: 'Move to Savings',
+        type: TransactionType.transfer,
+        amount: Money.fromDecimalString('200.00'),
+        accountId: 'acc_checking',
+        destinationAccountId: 'acc_savings',
+        occurredAt: DateTime.utc(2026, 10, 16),
+        createdAt: DateTime.utc(2026, 10, 16),
+      );
+      expect(
+        (await transactionRepository.createTransaction(transfer)).isSuccess,
+        isTrue,
+      );
+
+      final deleteRes = await accountRepository.deleteAccount('acc_savings');
+      expect(deleteRes.isSuccess, isTrue);
+
+      final checking =
+          (await accountRepository.getAccountById('acc_checking')).dataOrNull!;
+      expect(checking.balance.minorUnits, 100000); // back to $1000
+
+      final savingsGone =
+          await accountRepository.getAccountById('acc_savings');
+      expect(savingsGone.isFailure, isTrue);
+    },
+  );
+
+  test(
+    'deleting account with only its own expenses removes txs without touching other accounts',
+    () async {
+      final expense = TransactionEntity(
+        id: 'tx_expense_only',
+        title: 'Coffee',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('50.00'),
+        accountId: 'acc_checking',
+        categoryId: 'cat_food_dining',
+        occurredAt: DateTime.utc(2026, 10, 12),
+        createdAt: DateTime.utc(2026, 10, 12),
+      );
+      expect(
+        (await transactionRepository.createTransaction(expense)).isSuccess,
+        isTrue,
+      );
+
+      final savingsBefore =
+          (await accountRepository.getAccountById('acc_savings')).dataOrNull!;
+
+      final deleteRes = await accountRepository.deleteAccount('acc_checking');
+      expect(deleteRes.isSuccess, isTrue);
+
+      final savingsAfter =
+          (await accountRepository.getAccountById('acc_savings')).dataOrNull!;
+      expect(savingsAfter.balance.minorUnits, savingsBefore.balance.minorUnits);
+
+      final txs = (await transactionRepository.getTransactions()).dataOrNull!;
+      expect(txs.any((t) => t.id == 'tx_expense_only'), isFalse);
+    },
+  );
 
   test('rejects transfer when source and destination accounts are identical', () async {
     final invalidTransfer = TransactionEntity(

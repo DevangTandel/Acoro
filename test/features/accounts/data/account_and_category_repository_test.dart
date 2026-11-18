@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ispend/core/database/hive_database_service.dart';
+import 'package:ispend/core/database/hive_encryption_key_store.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/accounts/data/repositories/hive_account_repository.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/categories/data/repositories/hive_category_repository.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
 void main() {
   late Directory tempDir;
@@ -16,7 +18,7 @@ void main() {
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('ispend_step3_repo_test_');
-    dbService = HiveDatabaseService();
+    dbService = HiveDatabaseService(InMemoryHiveEncryptionKeyStore());
     await dbService.init(testPath: tempDir.path);
     categoryRepository = HiveCategoryRepository(dbService);
     accountRepository = HiveAccountRepository(dbService);
@@ -127,12 +129,18 @@ void main() {
       );
       await accountRepository.saveAccount(checking);
 
-      // Seed a transaction tied to acc_to_delete
-      await dbService.transactionsBox.put('tx_99', {
-        'id': 'tx_99',
-        'accountId': 'acc_to_delete',
-        'title': 'Sample Tx',
-      });
+      // Seed a full transaction tied to acc_to_delete
+      final sampleTx = TransactionEntity(
+        id: 'tx_99',
+        title: 'Sample Tx',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('25.00'),
+        accountId: 'acc_to_delete',
+        categoryId: 'cat_food_dining',
+        occurredAt: DateTime.utc(2026, 10, 30),
+        createdAt: DateTime.utc(2026, 10, 30),
+      );
+      await dbService.transactionsBox.put('tx_99', sampleTx.toJson());
       expect(dbService.transactionsBox.containsKey('tx_99'), isTrue);
 
       final delRes = await accountRepository.deleteAccount('acc_to_delete');

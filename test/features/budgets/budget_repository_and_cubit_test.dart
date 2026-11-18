@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ispend/core/database/hive_database_service.dart';
+import 'package:ispend/core/database/hive_encryption_key_store.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/budgets/data/repositories/hive_budget_repository.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
@@ -17,7 +18,7 @@ void main() {
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('ispend_step5_budget_test_');
-    dbService = HiveDatabaseService();
+    dbService = HiveDatabaseService(InMemoryHiveEncryptionKeyStore());
     await dbService.init(testPath: tempDir.path);
     budgetRepository = HiveBudgetRepository(dbService);
   });

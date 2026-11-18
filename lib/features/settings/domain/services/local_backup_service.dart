@@ -13,11 +13,20 @@ import 'package:ispend/core/error/result.dart';
 import 'package:ispend/features/settings/domain/entities/app_settings.dart';
 import 'package:ispend/features/settings/domain/repositories/settings_repository.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:pointycastle/export.dart';
 
 abstract interface class LocalBackupService {
-  Future<Result<File>> createBackup({Directory? overrideDirectory});
+  /// Creates a portable passphrase-protected `.ispendbak` (envelope v2).
+  Future<Result<File>> createBackup({
+    required String passphrase,
+    Directory? overrideDirectory,
+  });
 
-  Future<Result<void>> restoreBackup(File file);
+  /// Restores from a backup file.
+  ///
+  /// Envelope v2 requires [passphrase]. Legacy v1 files use the device-local
+  /// settings secret (same device only).
+  Future<Result<void>> restoreBackup(File file, {String? passphrase});
 }
 
 @LazySingleton(as: LocalBackupService)
@@ -27,27 +36,68 @@ class HiveLocalBackupService implements LocalBackupService {
   final HiveDatabaseService _dbService;
   final SettingsRepository _settingsRepository;
 
-  static const int schemaVersion = 1;
+  /// Snapshot payload schema (accounts/settings shape), independent of envelope.
+  static const int snapshotSchemaVersion = 1;
 
-  Future<String> _ensureBackupSecret() async {
+  static const int envelopeVersionV1 = 1;
+  static const int envelopeVersionV2 = 2;
+
+  static const String kdfPbkdf2Sha256 = 'pbkdf2-sha256';
+  static const int pbkdf2Iterations = 100000;
+  static const int saltByteLength = 16;
+  static const int derivedKeyLength = 32;
+  static const int minPassphraseLength = 8;
+
+  /// Legacy: device-bound secret for v1 envelopes only.
+  Future<String?> _legacyBackupSecretOrNull() async {
     final settingsResult = await _settingsRepository.getSettings();
     final current = settingsResult.dataOrNull ?? AppSettings.defaults;
-    if (current.backupSecretHex != null &&
-        current.backupSecretHex!.isNotEmpty) {
-      return current.backupSecretHex!;
-    }
-    final random = Random.secure();
-    final bytes = List<int>.generate(32, (_) => random.nextInt(256));
-    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-    await _settingsRepository.saveSettings(
-      current.copyWith(backupSecretHex: hex),
-    );
-    return hex;
+    final secret = current.backupSecretHex;
+    if (secret == null || secret.isEmpty) return null;
+    return secret;
   }
 
-  enc.Key _keyFromSecret(String secretHex) {
+  enc.Key _keyFromSecretHex(String secretHex) {
     final digest = sha256.convert(utf8.encode(secretHex));
     return enc.Key(Uint8List.fromList(digest.bytes));
+  }
+
+  Uint8List _randomBytes(int length) {
+    final random = Random.secure();
+    return Uint8List.fromList(
+      List<int>.generate(length, (_) => random.nextInt(256)),
+    );
+  }
+
+  Uint8List _deriveKeyFromPassphrase({
+    required String passphrase,
+    required Uint8List salt,
+    required int iterations,
+  }) {
+    final derivator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))
+      ..init(Pbkdf2Parameters(salt, iterations, derivedKeyLength));
+    return derivator.process(Uint8List.fromList(utf8.encode(passphrase)));
+  }
+
+  Result<void> _validatePassphrase(String passphrase) {
+    if (passphrase.length < minPassphraseLength) {
+      return const Result.failure(
+        AppFailure.validation(
+          message: 'Passphrase must be at least 8 characters',
+        ),
+      );
+    }
+    return const Result.success(null);
+  }
+
+  Map<String, dynamic> _sanitizeSettingsDump(Map<String, dynamic> settings) {
+    final out = <String, dynamic>{};
+    for (final entry in settings.entries) {
+      final value = Map<String, dynamic>.from(entry.value as Map);
+      value.remove('backupSecretHex');
+      out[entry.key] = value;
+    }
+    return out;
   }
 
   Map<String, dynamic> _snapshotBoxes() {
@@ -68,7 +118,7 @@ class HiveLocalBackupService implements LocalBackupService {
     }
 
     return {
-      'schemaVersion': schemaVersion,
+      'schemaVersion': snapshotSchemaVersion,
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'accounts': dump(
         _dbService.accountsBox.keys,
@@ -86,25 +136,86 @@ class HiveLocalBackupService implements LocalBackupService {
         _dbService.budgetsBox.keys,
         _dbService.budgetsBox.get,
       ),
-      'settings': dump(
-        _dbService.settingsBox.keys,
-        _dbService.settingsBox.get,
+      'settings': _sanitizeSettingsDump(
+        dump(
+          _dbService.settingsBox.keys,
+          _dbService.settingsBox.get,
+        ),
       ),
     };
   }
 
+  Future<void> _restoreBoxes(Map<String, dynamic> snapshot) async {
+    Future<void> restoreBox(
+      Box<Map<dynamic, dynamic>> box,
+      Map<String, dynamic>? data,
+    ) async {
+      await box.clear();
+      if (data == null) return;
+      for (final entry in data.entries) {
+        await box.put(
+          entry.key,
+          Map<dynamic, dynamic>.from(entry.value as Map),
+        );
+      }
+    }
+
+    await restoreBox(
+      _dbService.accountsBox,
+      (snapshot['accounts'] as Map?)?.cast<String, dynamic>(),
+    );
+    await restoreBox(
+      _dbService.categoriesBox,
+      (snapshot['categories'] as Map?)?.cast<String, dynamic>(),
+    );
+    await restoreBox(
+      _dbService.transactionsBox,
+      (snapshot['transactions'] as Map?)?.cast<String, dynamic>(),
+    );
+    await restoreBox(
+      _dbService.budgetsBox,
+      (snapshot['budgets'] as Map?)?.cast<String, dynamic>(),
+    );
+    await restoreBox(
+      _dbService.settingsBox,
+      (snapshot['settings'] as Map?)?.cast<String, dynamic>(),
+    );
+
+    // Never keep a device-bound secret from a restored snapshot.
+    final settings =
+        (await _settingsRepository.getSettings()).dataOrNull ??
+            AppSettings.defaults;
+    await _settingsRepository.saveSettings(
+      settings.copyWith(backupSecretHex: null),
+    );
+  }
+
   @override
-  Future<Result<File>> createBackup({Directory? overrideDirectory}) async {
+  Future<Result<File>> createBackup({
+    required String passphrase,
+    Directory? overrideDirectory,
+  }) async {
+    final validation = _validatePassphrase(passphrase);
+    if (validation.isFailure) return Result.failure(validation.failureOrNull!);
+
     try {
-      final secret = await _ensureBackupSecret();
-      final key = _keyFromSecret(secret);
+      final salt = _randomBytes(saltByteLength);
+      final keyBytes = _deriveKeyFromPassphrase(
+        passphrase: passphrase,
+        salt: salt,
+        iterations: pbkdf2Iterations,
+      );
+      final key = enc.Key(keyBytes);
       final iv = enc.IV.fromSecureRandom(16);
       final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.gcm));
       final plain = utf8.encode(jsonEncode(_snapshotBoxes()));
       final encrypted = encrypter.encryptBytes(plain, iv: iv);
 
       final payload = jsonEncode({
-        'v': schemaVersion,
+        'v': envelopeVersionV2,
+        'kdf': kdfPbkdf2Sha256,
+        'iterations': pbkdf2Iterations,
+        'salt': base64Encode(salt),
         'iv': base64Encode(iv.bytes),
         'data': encrypted.base64,
       });
@@ -114,13 +225,11 @@ class HiveLocalBackupService implements LocalBackupService {
       final file = File('${dir.path}/ispend_backup_$stamp.ispendbak');
       await file.writeAsString(payload);
 
-      final settings = (await _settingsRepository.getSettings()).dataOrNull ??
-          AppSettings.defaults;
+      final settings =
+          (await _settingsRepository.getSettings()).dataOrNull ??
+              AppSettings.defaults;
       await _settingsRepository.saveSettings(
-        settings.copyWith(
-          lastBackupAt: DateTime.now().toUtc(),
-          backupSecretHex: secret,
-        ),
+        settings.copyWith(lastBackupAt: DateTime.now().toUtc()),
       );
 
       return Result.success(file);
@@ -132,60 +241,79 @@ class HiveLocalBackupService implements LocalBackupService {
   }
 
   @override
-  Future<Result<void>> restoreBackup(File file) async {
+  Future<Result<void>> restoreBackup(File file, {String? passphrase}) async {
     try {
-      final secret = await _ensureBackupSecret();
-      final key = _keyFromSecret(secret);
       final raw = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      final version = raw['v'] as int? ?? envelopeVersionV1;
       final iv = enc.IV.fromBase64(raw['iv'] as String);
-      final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.gcm));
-      final decrypted = encrypter.decryptBytes(
-        enc.Encrypted.fromBase64(raw['data'] as String),
-        iv: iv,
-      );
-      final snapshot =
-          jsonDecode(utf8.decode(decrypted)) as Map<String, dynamic>;
-      if ((snapshot['schemaVersion'] as int?) != schemaVersion) {
+      final data = enc.Encrypted.fromBase64(raw['data'] as String);
+
+      late final enc.Key key;
+      if (version == envelopeVersionV2) {
+        final pass = passphrase?.trim() ?? '';
+        final validation = _validatePassphrase(pass);
+        if (validation.isFailure) {
+          return Result.failure(validation.failureOrNull!);
+        }
+        final saltB64 = raw['salt'] as String?;
+        final iterations = raw['iterations'] as int?;
+        final kdf = raw['kdf'] as String?;
+        if (saltB64 == null ||
+            iterations == null ||
+            iterations < 1 ||
+            kdf != kdfPbkdf2Sha256) {
+          return const Result.failure(
+            AppFailure.validation(message: 'Unsupported or corrupt backup file'),
+          );
+        }
+        final salt = Uint8List.fromList(base64Decode(saltB64));
+        key = enc.Key(
+          _deriveKeyFromPassphrase(
+            passphrase: pass,
+            salt: salt,
+            iterations: iterations,
+          ),
+        );
+      } else if (version == envelopeVersionV1) {
+        final secret = await _legacyBackupSecretOrNull();
+        if (secret == null) {
+          return const Result.failure(
+            AppFailure.validation(
+              message:
+                  'This is a legacy device-bound backup. Create a new Backup Now with a passphrase to move data between devices.',
+            ),
+          );
+        }
+        key = _keyFromSecretHex(secret);
+      } else {
         return const Result.failure(
           AppFailure.validation(message: 'Unsupported backup version'),
         );
       }
 
-      Future<void> restoreBox(
-        Box<Map<dynamic, dynamic>> box,
-        Map<String, dynamic>? data,
-      ) async {
-        await box.clear();
-        if (data == null) return;
-        for (final entry in data.entries) {
-          await box.put(
-            entry.key,
-            Map<dynamic, dynamic>.from(entry.value as Map),
-          );
-        }
+      final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.gcm));
+      late final List<int> decrypted;
+      try {
+        decrypted = encrypter.decryptBytes(data, iv: iv);
+      } catch (_) {
+        return Result.failure(
+          AppFailure.validation(
+            message: version == envelopeVersionV2
+                ? 'Wrong passphrase or corrupt backup'
+                : 'Restore failed. Check the backup file.',
+          ),
+        );
       }
 
-      await restoreBox(
-        _dbService.accountsBox,
-        (snapshot['accounts'] as Map?)?.cast<String, dynamic>(),
-      );
-      await restoreBox(
-        _dbService.categoriesBox,
-        (snapshot['categories'] as Map?)?.cast<String, dynamic>(),
-      );
-      await restoreBox(
-        _dbService.transactionsBox,
-        (snapshot['transactions'] as Map?)?.cast<String, dynamic>(),
-      );
-      await restoreBox(
-        _dbService.budgetsBox,
-        (snapshot['budgets'] as Map?)?.cast<String, dynamic>(),
-      );
-      await restoreBox(
-        _dbService.settingsBox,
-        (snapshot['settings'] as Map?)?.cast<String, dynamic>(),
-      );
+      final snapshot =
+          jsonDecode(utf8.decode(decrypted)) as Map<String, dynamic>;
+      if ((snapshot['schemaVersion'] as int?) != snapshotSchemaVersion) {
+        return const Result.failure(
+          AppFailure.validation(message: 'Unsupported backup version'),
+        );
+      }
 
+      await _restoreBoxes(snapshot);
       return const Result.success(null);
     } catch (error) {
       return Result.failure(

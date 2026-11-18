@@ -7,6 +7,8 @@ import 'package:ispend/core/error/app_failure.dart';
 import 'package:ispend/core/error/result.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/domain/repositories/account_repository.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:ispend/features/transactions/domain/services/transaction_balance_ledger.dart';
 
 @LazySingleton(as: AccountRepository)
 class HiveAccountRepository implements AccountRepository {
@@ -139,16 +141,47 @@ class HiveAccountRepository implements AccountRepository {
         );
       }
 
-      // Cascade delete all transactions associated with this account
+      // Collect related txs, reverse their ledger impact (so counterpart
+      // accounts are corrected), then cascade-delete txs + this account.
       final txBox = _dbService.transactionsBox;
+      final relatedTxs = <TransactionEntity>[];
       final txKeysToDelete = <dynamic>[];
       for (final entry in txBox.toMap().entries) {
         final raw = entry.value;
-        final srcId = raw['accountId']?.toString();
-        final destId = raw['destinationAccountId']?.toString();
+        if (raw is! Map) continue;
+        final map = _deepCastMap(raw);
+        final srcId = map['accountId']?.toString();
+        final destId = map['destinationAccountId']?.toString();
         if (srcId == accountId || destId == accountId) {
           txKeysToDelete.add(entry.key);
+          try {
+            relatedTxs.add(TransactionEntity.fromJson(map));
+          } catch (_) {
+            // Malformed legacy row: still cascade-delete the key, skip reverse.
+          }
         }
+      }
+
+      final stagedAccounts = <String, Account>{};
+      for (final tx in relatedTxs) {
+        final reverseFailure = TransactionBalanceLedger.applyImpact(
+          tx: tx,
+          isReversal: true,
+          stagedAccounts: stagedAccounts,
+          loadAccount: _loadAccountFromHive,
+        );
+        if (reverseFailure != null) {
+          return Result.failure(reverseFailure);
+        }
+      }
+
+      // Persist counterpart accounts only — the deleted account is removed next.
+      final counterparts = <String, Map<String, dynamic>>{
+        for (final entry in stagedAccounts.entries)
+          if (entry.key != accountId) entry.key: entry.value.toJson(),
+      };
+      if (counterparts.isNotEmpty) {
+        await _dbService.accountsBox.putAll(counterparts);
       }
 
       if (txKeysToDelete.isNotEmpty) {
@@ -165,6 +198,12 @@ class HiveAccountRepository implements AccountRepository {
         ),
       );
     }
+  }
+
+  Account? _loadAccountFromHive(String id) {
+    final raw = _dbService.accountsBox.get(id);
+    if (raw == null) return null;
+    return Account.fromJson(_deepCastMap(raw));
   }
 
   List<Account> _readAccounts({required bool includeArchived}) {

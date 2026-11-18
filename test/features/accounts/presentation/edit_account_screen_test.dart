@@ -72,7 +72,19 @@ void main() {
       expect(find.text('Main Checking'), findsOneWidget);
       expect(find.text('Checking'), findsOneWidget);
       expect(find.text('Available Balance'), findsOneWidget);
-      expect(find.text('12450.00'), findsOneWidget);
+      expect(find.text(r'$12,450.00'), findsOneWidget);
+      expect(
+        find.text('Balances change through transactions only.'),
+        findsOneWidget,
+      );
+      // Balance is read-only (Container, not TextFormField)
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('edit_account_balance_field')),
+          matching: find.byType(TextFormField),
+        ),
+        findsNothing,
+      );
 
       // Large-tx alerts card deferred for v1
       expect(find.text('Account Settings'), findsNothing);
@@ -107,6 +119,8 @@ void main() {
           verify(() => mockAccountRepo.saveAccount(captureAny())).captured.single
               as Account;
       expect(savedAccount.name, 'Primary Checking');
+      expect(savedAccount.balance.minorUnits, existingChecking.balance.minorUnits);
+      expect(savedAccount.balance.currencyCode, existingChecking.balance.currencyCode);
     },
   );
 

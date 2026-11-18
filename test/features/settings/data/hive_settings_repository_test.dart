@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ispend/core/database/hive_database_service.dart';
+import 'package:ispend/core/database/hive_encryption_key_store.dart';
 import 'package:ispend/features/settings/data/repositories/hive_settings_repository.dart';
 import 'package:ispend/features/settings/domain/entities/app_settings.dart';
 
@@ -12,7 +13,7 @@ void main() {
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('ispend_settings_repo_');
-    dbService = HiveDatabaseService();
+    dbService = HiveDatabaseService(InMemoryHiveEncryptionKeyStore());
     await dbService.init(testPath: tempDir.path);
     repository = HiveSettingsRepository(dbService);
   });

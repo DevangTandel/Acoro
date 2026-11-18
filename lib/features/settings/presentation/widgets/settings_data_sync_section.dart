@@ -83,7 +83,9 @@ class SettingsDataSyncSection extends StatelessWidget {
                       color: financeColors.onSurface,
                     ),
                   ),
-                  subtitle: const Text('Restore from a backup file'),
+                  subtitle: const Text(
+                    'Restore with your backup passphrase',
+                  ),
                   trailing: IconButton(
                     key: const Key('settings_local_restore_button'),
                     onPressed: onLocalRestore,

@@ -1,20 +1,39 @@
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:injectable/injectable.dart';
+import 'package:ispend/core/database/hive_encryption_key_store.dart';
 
-/// Centralized Hive box management.
-/// Supports both production Flutter initialization and isolated directory paths
-/// for fast, deterministic unit tests.
+/// Centralized Hive box management with AES-at-rest encryption.
+///
+/// Supports production Flutter initialization and isolated directory paths
+/// for fast, deterministic unit tests. Plain (pre-encryption) boxes are
+/// migrated once into encrypted boxes on first open.
 @lazySingleton
 class HiveDatabaseService {
+  HiveDatabaseService(this._keyStore);
+
+  final HiveEncryptionKeyStore _keyStore;
+
   static const String accountsBoxName = 'accounts_box';
   static const String categoriesBoxName = 'categories_box';
   static const String transactionsBoxName = 'transactions_box';
   static const String budgetsBoxName = 'budgets_box';
   static const String settingsBoxName = 'settings_box';
 
+  static const List<String> _allBoxNames = [
+    accountsBoxName,
+    categoriesBoxName,
+    transactionsBoxName,
+    budgetsBoxName,
+    settingsBoxName,
+  ];
+
   bool _isInitialized = false;
+  HiveAesCipher? _cipher;
 
   bool get isInitialized => _isInitialized;
+
+  /// True after [init] when boxes were opened with an encryption cipher.
+  bool get isEncryptedAtRest => _cipher != null;
 
   Future<void> init({String? testPath}) async {
     if (_isInitialized) return;
@@ -25,15 +44,53 @@ class HiveDatabaseService {
       await Hive.initFlutter();
     }
 
+    final key = await _keyStore.getOrCreateKey();
+    final cipher = HiveAesCipher(key);
+    _cipher = cipher;
+
     await Future.wait([
-      Hive.openBox<Map<dynamic, dynamic>>(accountsBoxName),
-      Hive.openBox<Map<dynamic, dynamic>>(categoriesBoxName),
-      Hive.openBox<Map<dynamic, dynamic>>(transactionsBoxName),
-      Hive.openBox<Map<dynamic, dynamic>>(budgetsBoxName),
-      Hive.openBox<Map<dynamic, dynamic>>(settingsBoxName),
+      for (final name in _allBoxNames) _openEncryptedBox(name, cipher),
     ]);
 
     _isInitialized = true;
+  }
+
+  /// Opens [name] with [cipher], migrating a legacy plain box when needed.
+  Future<Box<Map<dynamic, dynamic>>> _openEncryptedBox(
+    String name,
+    HiveAesCipher cipher,
+  ) async {
+    try {
+      return await Hive.openBox<Map<dynamic, dynamic>>(
+        name,
+        encryptionCipher: cipher,
+      );
+    } catch (_) {
+      // Likely a pre-2E plain box. Migrate contents into a fresh encrypted box.
+      if (!await Hive.boxExists(name)) {
+        rethrow;
+      }
+
+      final plain = await Hive.openBox<Map<dynamic, dynamic>>(name);
+      final snapshot = <dynamic, Map<dynamic, dynamic>>{};
+      for (final key in plain.keys) {
+        final value = plain.get(key);
+        if (value is Map) {
+          snapshot[key] = Map<dynamic, dynamic>.from(value);
+        }
+      }
+      await plain.close();
+      await Hive.deleteBoxFromDisk(name);
+
+      final encrypted = await Hive.openBox<Map<dynamic, dynamic>>(
+        name,
+        encryptionCipher: cipher,
+      );
+      for (final entry in snapshot.entries) {
+        await encrypted.put(entry.key, entry.value);
+      }
+      return encrypted;
+    }
   }
 
   Box<Map<dynamic, dynamic>> get accountsBox =>
@@ -65,6 +122,7 @@ class HiveDatabaseService {
   Future<void> close() async {
     if (!_isInitialized) return;
     await Hive.close();
+    _cipher = null;
     _isInitialized = false;
   }
 }

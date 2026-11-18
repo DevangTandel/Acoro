@@ -345,7 +345,10 @@ class _FakeBackupService implements LocalBackupService {
   DateTime? lastSynced;
 
   @override
-  Future<Result<File>> createBackup({Directory? overrideDirectory}) async {
+  Future<Result<File>> createBackup({
+    required String passphrase,
+    Directory? overrideDirectory,
+  }) async {
     lastSynced = DateTime.now().toUtc();
     final dir = overrideDirectory ?? Directory.systemTemp;
     final file = File('${dir.path}/fake_backup.ispendbak')
@@ -354,7 +357,7 @@ class _FakeBackupService implements LocalBackupService {
   }
 
   @override
-  Future<Result<void>> restoreBackup(File file) async =>
+  Future<Result<void>> restoreBackup(File file, {String? passphrase}) async =>
       const Result.success(null);
 }
 
@@ -1226,6 +1229,16 @@ void main() {
         find.byKey(const Key('settings_sync_now_button')),
       );
       await tester.tap(find.byKey(const Key('settings_sync_now_button')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('backup_passphrase_field')),
+        'test-pass',
+      );
+      await tester.enterText(
+        find.byKey(const Key('backup_passphrase_confirm_field')),
+        'test-pass',
+      );
+      await tester.tap(find.byKey(const Key('backup_passphrase_confirm_button')));
       await tester.pumpAndSettle();
       expect(backupService.lastSynced, isNotNull);
 

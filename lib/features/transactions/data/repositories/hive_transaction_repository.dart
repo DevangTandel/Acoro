@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:injectable/injectable.dart';
 import 'package:ispend/core/database/hive_database_service.dart';
-import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/error/app_failure.dart';
 import 'package:ispend/core/error/result.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/services/transaction_balance_ledger.dart';
 
 @LazySingleton(as: TransactionRepository)
 class HiveTransactionRepository implements TransactionRepository {
@@ -54,16 +54,16 @@ class HiveTransactionRepository implements TransactionRepository {
       final normalized = transaction.copyWith(title: transaction.title.trim());
       final accountsMap = <String, Account>{};
 
-      final deltaResult = _applyTransactionImpactToMap(
+      final deltaResult = TransactionBalanceLedger.applyImpact(
         tx: normalized,
         isReversal: false,
         stagedAccounts: accountsMap,
+        loadAccount: _loadAccountFromHive,
       );
       if (deltaResult != null) {
         return Result.failure(deltaResult);
       }
 
-      // Commit account balance updates and transaction record
       await _dbService.accountsBox.putAll({
         for (final entry in accountsMap.entries) entry.key: entry.value.toJson(),
       });
@@ -101,23 +101,23 @@ class HiveTransactionRepository implements TransactionRepository {
       final normalized =
           updatedTransaction.copyWith(title: updatedTransaction.title.trim());
 
-      // Stage all affected accounts in memory so reversing old and applying new
-      // composes cleanly even when the same account is involved in both.
       final stagedAccounts = <String, Account>{};
 
-      final reverseFailure = _applyTransactionImpactToMap(
+      final reverseFailure = TransactionBalanceLedger.applyImpact(
         tx: previousTx,
         isReversal: true,
         stagedAccounts: stagedAccounts,
+        loadAccount: _loadAccountFromHive,
       );
       if (reverseFailure != null) {
         return Result.failure(reverseFailure);
       }
 
-      final applyFailure = _applyTransactionImpactToMap(
+      final applyFailure = TransactionBalanceLedger.applyImpact(
         tx: normalized,
         isReversal: false,
         stagedAccounts: stagedAccounts,
+        loadAccount: _loadAccountFromHive,
       );
       if (applyFailure != null) {
         return Result.failure(applyFailure);
@@ -153,10 +153,11 @@ class HiveTransactionRepository implements TransactionRepository {
       final existingTx = TransactionEntity.fromJson(_deepCastMap(existingRaw));
       final stagedAccounts = <String, Account>{};
 
-      final reverseFailure = _applyTransactionImpactToMap(
+      final reverseFailure = TransactionBalanceLedger.applyImpact(
         tx: existingTx,
         isReversal: true,
         stagedAccounts: stagedAccounts,
+        loadAccount: _loadAccountFromHive,
       );
       if (reverseFailure != null) {
         return Result.failure(reverseFailure);
@@ -230,77 +231,7 @@ class HiveTransactionRepository implements TransactionRepository {
     return null;
   }
 
-  /// Applies (or reverses) the balance impact of [tx] into [stagedAccounts].
-  AppFailure? _applyTransactionImpactToMap({
-    required TransactionEntity tx,
-    required bool isReversal,
-    required Map<String, Account> stagedAccounts,
-  }) {
-    final sourceAccount = _resolveAccount(tx.accountId, stagedAccounts);
-    if (sourceAccount == null) {
-      return const AppFailure.notFound(message: 'Source account not found');
-    }
-
-    final signedAmount = isReversal ? -tx.amount : tx.amount;
-    final alignedSourceDelta = Money(
-      minorUnits: signedAmount.minorUnits,
-      currencyCode: sourceAccount.balance.currencyCode,
-      decimalDigits: sourceAccount.balance.decimalDigits,
-    );
-
-    switch (tx.type) {
-      case TransactionType.expense:
-        stagedAccounts[sourceAccount.id] = sourceAccount.copyWith(
-          balance: sourceAccount.balance - alignedSourceDelta,
-        );
-        return null;
-
-      case TransactionType.income:
-        stagedAccounts[sourceAccount.id] = sourceAccount.copyWith(
-          balance: sourceAccount.balance + alignedSourceDelta,
-        );
-        return null;
-
-      case TransactionType.transfer:
-        final destId = tx.destinationAccountId;
-        if (destId == null) {
-          return const AppFailure.validation(
-            message: 'Transfer is missing destination account',
-            field: 'destinationAccountId',
-          );
-        }
-        final destAccount = _resolveAccount(destId, stagedAccounts);
-        if (destAccount == null) {
-          return const AppFailure.notFound(
-            message: 'Destination account not found',
-          );
-        }
-        if (sourceAccount.balance.currencyCode !=
-            destAccount.balance.currencyCode) {
-          return const AppFailure.validation(
-            message:
-                'Transfers require the same currency on both accounts',
-            field: 'destinationAccountId',
-          );
-        }
-
-        stagedAccounts[sourceAccount.id] = sourceAccount.copyWith(
-          balance: sourceAccount.balance - alignedSourceDelta,
-        );
-        stagedAccounts[destAccount.id] = destAccount.copyWith(
-          balance: destAccount.balance + alignedSourceDelta,
-        );
-        return null;
-    }
-  }
-
-  Account? _resolveAccount(
-    String accountId,
-    Map<String, Account> stagedAccounts,
-  ) {
-    if (stagedAccounts.containsKey(accountId)) {
-      return stagedAccounts[accountId];
-    }
+  Account? _loadAccountFromHive(String accountId) {
     final raw = _dbService.accountsBox.get(accountId);
     if (raw == null) return null;
     return Account.fromJson(_deepCastMap(raw));

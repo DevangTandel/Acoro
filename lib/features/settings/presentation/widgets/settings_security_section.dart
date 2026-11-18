@@ -73,7 +73,7 @@ class SettingsSecuritySection extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Face ID / fingerprint gates opening the app. Your data stays on this device.',
+                                'Face ID / fingerprint gates opening the app. Local data is encrypted on this device.',
                                 style: TextStyle(
                                   fontSize: 12,
                                   height: 1.35,
