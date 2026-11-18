@@ -183,7 +183,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
       backgroundColor: financeColors.surface,
       appBar: PlainTopBar(
         title: 'Transaction',
-        showTrendButton: false,
         actions: [
           IconButton(
             key: const Key('tx_export_button'),

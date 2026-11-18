@@ -321,24 +321,30 @@ class _BudgetProgressRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          spacing: AppSpacing.sm,
           children: [
-            Text(
-              categoryName,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: financeColors.onSurface,
+            Expanded(
+              child: Text(
+                categoryName,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: financeColors.onSurface,
+                ),
               ),
             ),
-            const Spacer(),
-            Text(
-              '${item.spentAmount.format(currencyCode: currencyCode)} / '
-              '${item.budget.limitAmount.format(currencyCode: currencyCode)}',
-              style: AppTheme.dataMonoStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: financeColors.onSurfaceVariant,
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(
+                '${item.spentAmount.format(currencyCode: currencyCode)} / '
+                '${item.budget.limitAmount.format(currencyCode: currencyCode)}',
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.dataMonoStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: financeColors.onSurfaceVariant,
+                ),
               ),
             ),
           ],

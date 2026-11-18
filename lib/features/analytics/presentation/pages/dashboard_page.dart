@@ -50,10 +50,13 @@ class DashboardPage extends StatelessWidget {
     );
 
     final windowInfo = AdaptiveWindowInfo.of(context);
-    final primaryAccountName = _primaryAccountLabel(accountState.accounts);
 
     return Scaffold(
-      appBar: const PlainTopBar(title: 'Home', centerTitle: true),
+      appBar: const PlainTopBar(
+        title: 'Home',
+        centerTitle: true,
+        showTrendButton: true,
+      ),
       body: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
@@ -67,7 +70,6 @@ class DashboardPage extends StatelessWidget {
                   categoriesById: categoriesById,
                   accountsById: accountsById,
                   primaryCurrencyCode: primaryCurrencyCode,
-                  footerLabel: primaryAccountName,
                 ),
                 secondaryPane: _DashboardSecondaryPane(
                   metrics: metrics,
@@ -83,23 +85,9 @@ class DashboardPage extends StatelessWidget {
                 accountsById: accountsById,
                 recentTransactions: txState.allTransactions,
                 primaryCurrencyCode: primaryCurrencyCode,
-                footerLabel: primaryAccountName,
               ),
       ),
     );
-  }
-
-  static String? _primaryAccountLabel(List<Account> accounts) {
-    for (final account in accounts) {
-      if (account.isArchived) continue;
-      if (account.type == AccountType.bankAccount ||
-          account.type == AccountType.savings ||
-          account.type == AccountType.cash ||
-          account.type == AccountType.wallet) {
-        return account.name;
-      }
-    }
-    return accounts.where((a) => !a.isArchived).firstOrNull?.name;
   }
 }
 
@@ -111,7 +99,6 @@ class _DashboardSingleColumnView extends StatelessWidget {
     required this.accountsById,
     required this.recentTransactions,
     this.primaryCurrencyCode,
-    this.footerLabel,
   });
 
   final DashboardSummaryMetrics metrics;
@@ -120,7 +107,6 @@ class _DashboardSingleColumnView extends StatelessWidget {
   final Map<String, Account> accountsById;
   final List<TransactionEntity> recentTransactions;
   final String? primaryCurrencyCode;
-  final String? footerLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -132,12 +118,12 @@ class _DashboardSingleColumnView extends StatelessWidget {
         HeroBalanceOverviewCard(
           metrics: metrics,
           balanceKey: const Key('dashboard_net_worth_text'),
-          footerLabel: footerLabel,
         ),
         const SizedBox(height: AppSpacing.lg),
         MonthlySpendBarChartCard(
           transactions: recentTransactions,
           primaryCurrencyCode: primaryCurrencyCode,
+          onSeeTrendsTap: () => context.push(AppRoutes.trends),
         ),
         const SizedBox(height: AppSpacing.lg),
         RecentTransactionsCard(
@@ -169,7 +155,6 @@ class _DashboardPrimaryPane extends StatelessWidget {
     required this.categoriesById,
     required this.accountsById,
     this.primaryCurrencyCode,
-    this.footerLabel,
   });
 
   final DashboardSummaryMetrics metrics;
@@ -177,7 +162,6 @@ class _DashboardPrimaryPane extends StatelessWidget {
   final Map<String, Category> categoriesById;
   final Map<String, Account> accountsById;
   final String? primaryCurrencyCode;
-  final String? footerLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -186,12 +170,12 @@ class _DashboardPrimaryPane extends StatelessWidget {
         HeroBalanceOverviewCard(
           metrics: metrics,
           balanceKey: const Key('dashboard_net_worth_text'),
-          footerLabel: footerLabel,
         ),
         const SizedBox(height: AppSpacing.lg),
         MonthlySpendBarChartCard(
           transactions: recentTransactions,
           primaryCurrencyCode: primaryCurrencyCode,
+          onSeeTrendsTap: () => context.push(AppRoutes.trends),
         ),
         const SizedBox(height: AppSpacing.lg),
         RecentTransactionsCard(

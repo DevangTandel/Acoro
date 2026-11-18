@@ -3,16 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 
-/// Clean top header matching `DESIGN.md`:
-/// Circular profile avatar on the left (opens Settings), bold title,
-/// and a Trend Analysis button on the right.
+/// Clean top header: avatar (Settings) or back, title, optional labeled Analysis.
+/// Analysis is intended for Home only — keep [showTrendButton] false elsewhere.
 class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
   const PlainTopBar({
     required this.title,
     this.actions,
     this.showBackButton = false,
     this.onBackPressed,
-    this.showTrendButton = true,
+    this.showTrendButton = false,
     this.onTrendPressed,
     this.centerTitle = false,
     super.key,
@@ -95,19 +94,22 @@ class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
         ...?actions,
         if (showTrendButton)
           Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: IconButton(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton(
               key: const Key('top_bar_trend_button'),
-              tooltip: 'Trends & Analytics',
-              style: IconButton.styleFrom(
-                backgroundColor: financeColors.surfaceContainerLow,
-                foregroundColor: financeColors.onSurface,
-              ),
               onPressed: () => _handleTrendTap(context),
-              icon: Icon(
-                Icons.trending_up_rounded,
-                color: financeColors.onSurface,
-                size: 20,
+              style: TextButton.styleFrom(
+                foregroundColor: financeColors.brandPurple,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                minimumSize: const Size(0, 36),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Analysis',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

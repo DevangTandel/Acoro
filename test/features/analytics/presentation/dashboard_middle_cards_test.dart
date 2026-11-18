@@ -84,6 +84,7 @@ void main() {
         investmentGrowthPercent: 0.0,
         emergencyFundSaved: Money.fromDecimalString('8000.00'),
         emergencyFundTarget: Money.fromDecimalString('10000.00'),
+        activeAccountCount: 2,
       );
 
       await tester.pumpWidget(

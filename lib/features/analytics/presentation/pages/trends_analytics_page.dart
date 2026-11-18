@@ -81,7 +81,6 @@ class _TrendsAnalyticsPageState extends State<TrendsAnalyticsPage> {
       appBar: const PlainTopBar(
         title: 'Trends',
         showBackButton: true,
-        showTrendButton: false,
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(

@@ -25,6 +25,7 @@ void main() {
     investmentGrowthPercent: 4.2,
     emergencyFundSaved: Money.fromDecimalString('8000.00'),
     emergencyFundTarget: Money.fromDecimalString('10000.00'),
+    activeAccountCount: 3,
   );
 
   testWidgets(
@@ -42,7 +43,6 @@ void main() {
                   HeroBalanceOverviewCard(
                     metrics: sampleMetrics,
                     balanceKey: const Key('hero_balance'),
-                    footerLabel: 'Main Checking',
                   ),
                   AiCoachInsightCard(
                     headline: sampleMetrics.aiCoachHeadline,
@@ -60,7 +60,9 @@ void main() {
       expect(find.text('Total Balance'), findsOneWidget);
       expect(find.byKey(const Key('hero_balance_glass_card')), findsOneWidget);
       expect(find.text(r'$42,650.00'), findsOneWidget);
-      expect(find.text('Main Checking'), findsOneWidget);
+      expect(find.text('3 accounts'), findsOneWidget);
+      expect(find.text(r'+$5,279.55 this month'), findsOneWidget);
+      expect(find.textContaining('••••'), findsNothing);
 
       expect(find.text('INSIGHTS'), findsOneWidget);
       expect(find.textContaining('15% less on Dining'), findsOneWidget);

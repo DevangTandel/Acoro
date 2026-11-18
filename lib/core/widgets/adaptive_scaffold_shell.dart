@@ -52,18 +52,18 @@ class AdaptiveScaffoldShell extends StatelessWidget {
     ),
     AppDestination(
       label: 'Transaction',
-      icon: Icons.history_rounded,
-      selectedIcon: Icons.history_rounded,
+      icon: Icons.receipt,
+      selectedIcon: Icons.receipt,
     ),
     AppDestination(
       label: 'Accounts',
-      icon: Icons.account_balance_wallet_outlined,
-      selectedIcon: Icons.account_balance_wallet_rounded,
+      icon: Icons.account_balance,
+      selectedIcon: Icons.account_balance,
     ),
     AppDestination(
       label: 'Budgets',
-      icon: Icons.trending_up_outlined,
-      selectedIcon: Icons.trending_up_rounded,
+      icon: Icons.wallet,
+      selectedIcon: Icons.wallet,
     ),
   ];
 
@@ -165,7 +165,8 @@ class AdaptiveScaffoldShell extends StatelessWidget {
                         ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: floatingActionButton ??
+                        child:
+                            floatingActionButton ??
                             _buildCoralFab(
                               context: context,
                               key: const Key('quick_add_fab'),
@@ -270,6 +271,8 @@ class _BottomNavItem extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

@@ -84,21 +84,36 @@ class HeroBalanceOverviewCard extends StatelessWidget {
   const HeroBalanceOverviewCard({
     required this.metrics,
     this.balanceKey,
-    this.footerLabel,
     super.key,
   });
 
   final DashboardSummaryMetrics metrics;
   final Key? balanceKey;
 
-  /// Optional subtitle under the amount (e.g. primary account name).
-  final String? footerLabel;
+  static String _accountCountLabel(int count) {
+    if (count <= 0) return 'No accounts';
+    return count == 1 ? '1 account' : '$count accounts';
+  }
+
+  static String? _monthChangeLabel(
+    DashboardSummaryMetrics metrics,
+    String currencyCode,
+  ) {
+    if (!metrics.hasMonthlyActivity) return null;
+    final net = metrics.monthlyNetCashflow;
+    final amount = net.abs().format(currencyCode: currencyCode);
+    if (net.isPositive) return '+$amount this month';
+    if (net.isNegative) return '−$amount this month';
+    return '$amount this month';
+  }
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final currencyCode = context.watchPrimaryCurrencyCode();
     final hero = financeColors.heroCardDark;
+    final accountLabel = _accountCountLabel(metrics.activeAccountCount);
+    final monthLabel = _monthChangeLabel(metrics, currencyCode);
 
     return Container(
       key: const Key('hero_balance_glass_card'),
@@ -188,29 +203,28 @@ class HeroBalanceOverviewCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              Wrap(
+              Row(
                 spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '••••  ••••  ••••',
+                    accountLabel,
+                    key: const Key('hero_account_count_label'),
                     style: TextStyle(
-                      fontSize: 13,
-                      letterSpacing: 1.2,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.45),
+                      color: Colors.white.withValues(alpha: 0.55),
                     ),
                   ),
-                  if (footerLabel != null)
+                  if (monthLabel != null)
                     Text(
-                      footerLabel!,
+                      monthLabel,
+                      key: const Key('hero_month_change_label'),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.65),
+                        color: Colors.white.withValues(alpha: 0.7),
                       ),
                     ),
                 ],

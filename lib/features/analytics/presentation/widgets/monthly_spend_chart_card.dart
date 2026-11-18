@@ -11,12 +11,14 @@ class MonthlySpendBarChartCard extends StatefulWidget {
     required this.transactions,
     this.primaryCurrencyCode,
     this.referenceDate,
+    this.onSeeTrendsTap,
     super.key,
   });
 
   final List<TransactionEntity> transactions;
   final String? primaryCurrencyCode;
   final DateTime? referenceDate;
+  final VoidCallback? onSeeTrendsTap;
 
   @override
   State<MonthlySpendBarChartCard> createState() =>
@@ -66,7 +68,8 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
     for (final bar in bars) {
       if (bar.amountMajor > maxY) maxY = bar.amountMajor;
     }
-    final chartMaxY = maxY > 0 ? maxY * 1.15 : 100.0;
+    // Extra headroom so always-on bar labels don't clip the rod tops.
+    final chartMaxY = maxY > 0 ? maxY * 1.32 : 100.0;
 
     final activeMonth = _selectedYear == now.year ? now.month : null;
 
@@ -124,17 +127,47 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
                 ),
               );
 
-              if (constraints.maxWidth < 220) {
+              final titleStyle = TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: financeColors.onSurface,
+              );
+              final seeTrends = widget.onSeeTrendsTap == null
+                  ? null
+                  : InkWell(
+                      key: const Key('monthly_spend_see_trends'),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                      onTap: widget.onSeeTrendsTap,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          'See trends',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: financeColors.brandPurple,
+                          ),
+                        ),
+                      ),
+                    );
+
+              if (constraints.maxWidth < 280) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Analytics',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: financeColors.onSurface,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'Analytics',
+                          style: titleStyle,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const Spacer(),
+                        ?seeTrends,
+                      ],
                     ),
                     const SizedBox(height: 10),
                     yearChip,
@@ -144,16 +177,17 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
 
               return Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Analytics',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: financeColors.onSurface,
-                      ),
-                    ),
+                  Text(
+                    'Analytics',
+                    style: titleStyle,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                  const Spacer(),
+                  if (seeTrends != null) ...[
+                    const SizedBox(width: 8),
+                    seeTrends,
+                  ],
+                  const SizedBox(width: 8),
                   yearChip,
                 ],
               );
@@ -161,7 +195,7 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
           ),
           const SizedBox(height: 18),
           SizedBox(
-            height: 168,
+            height: 188,
             child: BarChart(
               BarChartData(
                 maxY: chartMaxY,
@@ -169,6 +203,38 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
                 alignment: BarChartAlignment.spaceAround,
                 borderData: FlBorderData(show: false),
                 gridData: const FlGridData(show: false),
+                barTouchData: BarTouchData(
+                  enabled: false,
+                  handleBuiltInTouches: false,
+                  touchTooltipData: BarTouchTooltipData(
+                    tooltipPadding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 2,
+                    ),
+                    tooltipMargin: 4,
+                    getTooltipColor: (_) => Colors.transparent,
+                    tooltipBorder: BorderSide.none,
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                      if (groupIndex < 0 || groupIndex >= bars.length) {
+                        return null;
+                      }
+                      final amount = bars[groupIndex].amountMajor;
+                      if (amount <= 0) return null;
+                      final isActive = bars[groupIndex].month == activeMonth;
+                      return BarTooltipItem(
+                        _compactBarLabel(amount),
+                        TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                          color: isActive
+                              ? financeColors.brandPurple
+                              : financeColors.onSurfaceVariant,
+                        ),
+                      );
+                    },
+                  ),
+                ),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
@@ -195,8 +261,9 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
                             bars[idx].label,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight:
-                                  isActive ? FontWeight.w800 : FontWeight.w500,
+                              fontWeight: isActive
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
                               color: isActive
                                   ? financeColors.brandPurple
                                   : financeColors.onSurfaceVariant,
@@ -211,6 +278,10 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
                   for (var i = 0; i < bars.length; i++)
                     BarChartGroupData(
                       x: i,
+                      // Always paint the value label (no tap required).
+                      showingTooltipIndicators: bars[i].amountMajor > 0
+                          ? const [0]
+                          : const [],
                       barRods: [
                         BarChartRodData(
                           toY: bars[i].amountMajor > 0
@@ -233,5 +304,20 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
         ],
       ),
     );
+  }
+
+  /// Compact fixed labels so 12 months stay readable (e.g. `1.2k`, `850`).
+  static String _compactBarLabel(double amount) {
+    if (amount >= 1000000) {
+      final value = amount / 1000000;
+      return value >= 10 ? '${value.round()}M' : '${value.toStringAsFixed(1)}M';
+    }
+    if (amount >= 1000) {
+      final value = amount / 1000;
+      return value >= 10 ? '${value.round()}k' : '${value.toStringAsFixed(1)}k';
+    }
+    return amount >= 100
+        ? amount.round().toString()
+        : amount.toStringAsFixed(0);
   }
 }

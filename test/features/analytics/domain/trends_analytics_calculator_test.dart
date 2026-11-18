@@ -161,7 +161,7 @@ void main() {
       expect(summary.topCategories, isEmpty);
     });
 
-    testWidgets('PlainTopBar renders Trend Button instead of Notification Bell and triggers callback', (tester) async {
+    testWidgets('PlainTopBar renders labeled Analysis action and triggers callback', (tester) async {
       var trendTapped = false;
 
       await tester.pumpWidget(
@@ -170,6 +170,7 @@ void main() {
           home: Scaffold(
             appBar: PlainTopBar(
               title: 'ACORO',
+              showTrendButton: true,
               onTrendPressed: () => trendTapped = true,
             ),
           ),
@@ -177,7 +178,9 @@ void main() {
       );
 
       expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
+      expect(find.byIcon(Icons.trending_up_rounded), findsNothing);
       expect(find.byKey(const Key('top_bar_trend_button')), findsOneWidget);
+      expect(find.text('Analysis'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('top_bar_trend_button')));
       expect(trendTapped, isTrue);

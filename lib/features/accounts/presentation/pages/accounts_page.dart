@@ -68,7 +68,6 @@ class _AccountsPageState extends State<AccountsPage> {
     return Scaffold(
       appBar: PlainTopBar(
         title: 'Accounts',
-        showTrendButton: false,
         actions: [
           IconButton(
             key: const Key('open_categories_sheet_button'),

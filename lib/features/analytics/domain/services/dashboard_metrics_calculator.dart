@@ -60,6 +60,7 @@ class DashboardSummaryMetrics {
     required this.investmentGrowthPercent,
     required this.emergencyFundSaved,
     required this.emergencyFundTarget,
+    required this.activeAccountCount,
   });
 
   final Money currentBalance;
@@ -85,6 +86,15 @@ class DashboardSummaryMetrics {
   final double investmentGrowthPercent;
   final Money emergencyFundSaved;
   final Money emergencyFundTarget;
+
+  /// Non-archived accounts in the primary currency that roll into totals.
+  final int activeAccountCount;
+
+  /// Income − expenses for the current calendar month (primary currency).
+  Money get monthlyNetCashflow => monthlyIncome - monthlyExpenses;
+
+  bool get hasMonthlyActivity =>
+      monthlyIncome.minorUnits != 0 || monthlyExpenses.minorUnits != 0;
 
   double get emergencyFundRatio {
     if (emergencyFundTarget.minorUnits <= 0) return 0.0;
@@ -115,11 +125,15 @@ abstract final class DashboardMetricsCalculator {
     var liquidMinor = 0;
     var netWorthMinor = 0;
     var investmentMinor = 0;
+    var activeAccountCount = 0;
     final plannedBills = <PlannedBillItem>[];
 
     for (final account in accounts) {
       // v1: never mix currencies in aggregates (no FX).
       if (account.balance.currencyCode != primaryCurrency) continue;
+      if (!account.isArchived) {
+        activeAccountCount++;
+      }
 
       if (account.includeInNetWorth) {
         netWorthMinor += account.balance.minorUnits;
@@ -286,6 +300,7 @@ abstract final class DashboardMetricsCalculator {
       investmentGrowthPercent: 0.0,
       emergencyFundSaved: emergencySaved,
       emergencyFundTarget: emergencyTarget,
+      activeAccountCount: activeAccountCount,
     );
   }
 

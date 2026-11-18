@@ -265,7 +265,6 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: const PlainTopBar(
         title: 'Settings',
         showBackButton: true,
-        showTrendButton: false,
       ),
       body: BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, state) {
