@@ -54,19 +54,14 @@ abstract final class AppShadows {
     ),
   ];
 
-  /// Soft elevation under the center quick-add FAB.
-  /// Uses neutral slate — colored coral shadows paint a square bleed on iOS.
+  /// Soft elevation under coral CTAs (Year chip, etc.).
+  /// Neutral slate only — colored coral shadows paint a square bleed on iOS.
   static List<BoxShadow> coralFab(Color coral) => const [
         BoxShadow(
-          color: Color.fromRGBO(15, 23, 42, 0.18),
-          blurRadius: 14,
-          offset: Offset(0, 6),
-          spreadRadius: -2,
-        ),
-        BoxShadow(
-          color: Color.fromRGBO(15, 23, 42, 0.08),
-          blurRadius: 4,
-          offset: Offset(0, 2),
+          color: Color.fromRGBO(15, 23, 42, 0.10),
+          blurRadius: 8,
+          offset: Offset(0, 3),
+          spreadRadius: -1,
         ),
       ];
 }

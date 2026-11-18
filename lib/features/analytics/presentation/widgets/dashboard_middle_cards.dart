@@ -12,11 +12,7 @@ import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart'
 
 /// Reusable bill/reminder card row used inside [PlanningAndBillsSection].
 class BillReminderTile extends StatelessWidget {
-  const BillReminderTile({
-    required this.item,
-    this.onTap,
-    super.key,
-  });
+  const BillReminderTile({required this.item, this.onTap, super.key});
 
   final PlannedBillItem item;
   final VoidCallback? onTap;
@@ -24,14 +20,12 @@ class BillReminderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context
-            .watch<SettingsCubit?>()
-            ?.state
-            .settings
-            .primaryCurrencyCode ??
+    final currencyCode =
+        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
         CurrencyOption.fallbackCode;
-    final accentColor =
-        item.isUrgent ? financeColors.expense : financeColors.onSurfaceVariant;
+    final accentColor = item.isUrgent
+        ? financeColors.expense
+        : financeColors.onSurfaceVariant;
 
     return SurfaceCard(
       padding: const EdgeInsets.symmetric(
@@ -299,10 +293,7 @@ class BudgetProgressSummaryCard extends StatelessWidget {
 }
 
 class _BudgetProgressRow extends StatelessWidget {
-  const _BudgetProgressRow({
-    required this.item,
-    required this.categoryName,
-  });
+  const _BudgetProgressRow({required this.item, required this.categoryName});
 
   final BudgetProgress item;
   final String categoryName;
@@ -310,32 +301,27 @@ class _BudgetProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context
-            .watch<SettingsCubit?>()
-            ?.state
-            .settings
-            .primaryCurrencyCode ??
+    final currencyCode =
+        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
         CurrencyOption.fallbackCode;
     final isOver = item.alertLevel.isExceeded;
     final barColor = isOver
         ? financeColors.expense
         : item.alertLevel.isWarning
-            ? financeColors.warning
-            : financeColors.income;
+        ? financeColors.warning
+        : financeColors.income;
 
     final overageAmount = isOver
-        ? (item.spentAmount - item.budget.limitAmount)
-            .format(currencyCode: currencyCode)
+        ? (item.spentAmount - item.budget.limitAmount).format(
+            currencyCode: currencyCode,
+          )
         : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
           spacing: AppSpacing.sm,
-          runSpacing: 2,
           children: [
             Text(
               categoryName,
@@ -345,6 +331,7 @@ class _BudgetProgressRow extends StatelessWidget {
                 color: financeColors.onSurface,
               ),
             ),
+            const Spacer(),
             Text(
               '${item.spentAmount.format(currencyCode: currencyCode)} / '
               '${item.budget.limitAmount.format(currencyCode: currencyCode)}',
@@ -406,8 +393,8 @@ class _MiniSpendingTrendSparkBars extends StatelessWidget {
                 color: i == 4
                     ? financeColors.expense.withValues(alpha: 0.65)
                     : i == 2
-                        ? financeColors.income
-                        : financeColors.income.withValues(alpha: 0.35),
+                    ? financeColors.income
+                    : financeColors.income.withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -421,21 +408,15 @@ class _MiniSpendingTrendSparkBars extends StatelessWidget {
 /// "Goals & Wealth" card with nested tonal `Investment Value` box (`+4.2%` pill)
 /// and `Emergency Fund` progress bar (`80% Reached`).
 class GoalsAndWealthCard extends StatelessWidget {
-  const GoalsAndWealthCard({
-    required this.metrics,
-    super.key,
-  });
+  const GoalsAndWealthCard({required this.metrics, super.key});
 
   final DashboardSummaryMetrics metrics;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context
-            .watch<SettingsCubit?>()
-            ?.state
-            .settings
-            .primaryCurrencyCode ??
+    final currencyCode =
+        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
         CurrencyOption.fallbackCode;
     final ratio = metrics.emergencyFundRatio;
     final pctReached = (ratio * 100).round();
@@ -469,7 +450,9 @@ class GoalsAndWealthCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      metrics.investmentValue.format(currencyCode: currencyCode),
+                      metrics.investmentValue.format(
+                        currencyCode: currencyCode,
+                      ),
                       style: AppTheme.dataMonoStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,

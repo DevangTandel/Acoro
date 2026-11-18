@@ -39,7 +39,7 @@ class NetWorthHeroHeader extends StatelessWidget {
         '$changeSign${effectiveChange.format(currencyCode: currencyCode)} ($pctStr%) this month';
 
     return SurfaceCard(
-      borderRadius: AppSpacing.radiusXl,
+      borderRadius: AppSpacing.radiusLg,
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

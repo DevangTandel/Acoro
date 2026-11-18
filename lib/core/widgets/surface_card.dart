@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 
 /// Elevation & Surface tier for the ACORO fresh theme:
-/// - [level1]: White card, soft shadow, large radius
+/// - [level1]: White card, soft shadow, medium radius (lists / analytics)
 /// - [tonalLow]: Nested soft-gray metric container
 /// - [aiLayer]: Accent-tinted insight container (legacy; prefer plain tonal)
+/// Heroes (glass balance, bank tiles) pass [borderRadius] = [AppSpacing.radiusXl].
 enum SurfaceCardTier {
   level1,
   tonalLow,
@@ -33,7 +34,7 @@ class SurfaceCard extends StatelessWidget {
 
     final effectiveRadius = borderRadius ??
         switch (tier) {
-          SurfaceCardTier.level1 => AppSpacing.radiusLg,
+          SurfaceCardTier.level1 => AppSpacing.radiusMd,
           SurfaceCardTier.tonalLow => AppSpacing.radiusSm,
           SurfaceCardTier.aiLayer => AppSpacing.radiusMd,
         };

@@ -72,7 +72,8 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
 
     return SurfaceCard(
       key: const Key('monthly_spend_chart_card'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      borderRadius: AppSpacing.radiusMd,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -89,38 +90,35 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
                       child: Text('Year - $year'),
                     ),
                 ],
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: financeColors.brandCoral,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                    boxShadow: AppShadows.coralFab(financeColors.brandCoral),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          constraints.maxWidth < 220
-                              ? '$_selectedYear'
-                              : 'Year - $_selectedYear',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                child: Material(
+                  color: financeColors.brandCoral,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                  elevation: 1,
+                  shadowColor: const Color.fromRGBO(15, 23, 42, 0.18),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            constraints.maxWidth < 220
+                                ? '$_selectedYear'
+                                : 'Year - $_selectedYear',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 2),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ],
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

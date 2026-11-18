@@ -26,13 +26,6 @@ import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
-  static String _greetingFor(DateTime now) {
-    final hour = now.hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
-  }
-
   @override
   Widget build(BuildContext context) {
     final accountState = context.watch<AccountBloc>().state;
@@ -60,7 +53,7 @@ class DashboardPage extends StatelessWidget {
     final primaryAccountName = _primaryAccountLabel(accountState.accounts);
 
     return Scaffold(
-      appBar: PlainTopBar(title: _greetingFor(DateTime.now())),
+      appBar: const PlainTopBar(title: 'Home', centerTitle: true),
       body: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,

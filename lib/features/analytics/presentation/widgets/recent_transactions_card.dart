@@ -8,7 +8,7 @@ import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
-/// "Transactions" section — soft spaced rows with large circular category avatars.
+/// "Transactions" section — dense soft rows with circular category avatars.
 class RecentTransactionsCard extends StatelessWidget {
   const RecentTransactionsCard({
     required this.transactions,
@@ -38,7 +38,7 @@ class RecentTransactionsCard extends StatelessWidget {
           actionLabel: 'See All',
           onActionTap: onSeeHistoryTap,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
@@ -53,7 +53,7 @@ class RecentTransactionsCard extends StatelessWidget {
           )
         else
           for (var i = 0; i < visible.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
+            if (i > 0) const SizedBox(height: 6),
             _RecentTransactionRow(
               tx: visible[i],
               category: visible[i].categoryId != null
@@ -93,14 +93,14 @@ class _RecentTransactionRow extends StatelessWidget {
     final amountColor = isIncome
         ? financeColors.income
         : isExpense
-            ? financeColors.onSurface
-            : financeColors.onSurface;
+        ? financeColors.onSurface
+        : financeColors.onSurface;
 
     final prefix = isIncome
         ? '+'
         : isExpense
-            ? '-'
-            : '⇄ ';
+        ? '-'
+        : '⇄ ';
 
     final subtitle = tx.type.isTransfer
         ? 'Transfer'
@@ -110,8 +110,9 @@ class _RecentTransactionRow extends StatelessWidget {
     final avatarColor = isIncome
         ? financeColors.income.withValues(alpha: 0.14)
         : financeColors.brandPurple.withValues(alpha: 0.12);
-    final iconColor =
-        isIncome ? financeColors.income : financeColors.brandPurple;
+    final iconColor = isIncome
+        ? financeColors.income
+        : financeColors.brandPurple;
 
     return Material(
       color: financeColors.surfaceContainerLowest,
@@ -120,15 +121,15 @@ class _RecentTransactionRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: avatarColor,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                 ),
                 child: Icon(
                   tx.type.isTransfer
@@ -136,12 +137,13 @@ class _RecentTransactionRow extends StatelessWidget {
                       : FinanceIconRegistry.fromKey(
                           category?.iconKey ?? 'category',
                         ),
-                  size: 22,
+                  size: 20,
                   color: iconColor,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
+                flex: 3,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -150,28 +152,31 @@ class _RecentTransactionRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
+                        height: 1.2,
                         color: financeColors.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       subtitle,
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
+                        height: 1.2,
                         color: financeColors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Flexible(
+              const Spacer(),
+              Expanded(
+                flex: 1,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -180,19 +185,21 @@ class _RecentTransactionRow extends StatelessWidget {
                         '$prefix${tx.amount.format(currencyCode: currencyCode)}',
                         maxLines: 1,
                         style: AppTheme.dataMonoStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: amountColor,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       dateLabel,
+                      textAlign: TextAlign.end,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10,
+                        height: 1.2,
                         color: financeColors.onSurfaceVariant,
                       ),
                     ),

@@ -41,8 +41,8 @@ class AdaptiveScaffoldShell extends StatelessWidget {
   /// Extra list padding below last item (bar itself is handled by Scaffold).
   static const double contentBottomInset = 24;
 
-  static const double _barHeight = 64;
-  static const double _fabSize = 56;
+  static const double _barHeight = 68;
+  static const double _fabSize = 48;
 
   static const List<AppDestination> destinations = [
     AppDestination(
@@ -95,28 +95,28 @@ class AdaptiveScaffoldShell extends StatelessWidget {
     required Key key,
     required String heroTag,
     double size = _fabSize,
+    bool elevated = false,
   }) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     return Hero(
       tag: heroTag,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: AppShadows.coralFab(financeColors.brandCoral),
-        ),
-        child: Material(
-          color: financeColors.brandCoral,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          elevation: 0,
-          child: InkWell(
-            key: key,
-            customBorder: const CircleBorder(),
-            onTap: () => _handleQuickAddTransaction(context),
-            child: const SizedBox.expand(
-              child: Icon(Icons.add_rounded, color: Colors.white, size: 28),
+      child: Material(
+        color: financeColors.brandCoral,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        elevation: elevated ? 2 : 0,
+        shadowColor: const Color.fromRGBO(15, 23, 42, 0.2),
+        child: InkWell(
+          key: key,
+          customBorder: const CircleBorder(),
+          onTap: () => _handleQuickAddTransaction(context),
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(
+              Icons.add_rounded,
+              color: Colors.white,
+              size: size * 0.5,
             ),
           ),
         ),
@@ -141,7 +141,7 @@ class AdaptiveScaffoldShell extends StatelessWidget {
             decoration: BoxDecoration(
               border: Border(
                 top: BorderSide(
-                  color: financeColors.outlineVariant.withValues(alpha: 0.7),
+                  color: financeColors.outlineVariant.withValues(alpha: 0.65),
                 ),
               ),
             ),
@@ -149,38 +149,41 @@ class AdaptiveScaffoldShell extends StatelessWidget {
               top: false,
               child: SizedBox(
                 height: _barHeight,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < 2; i++)
-                      Expanded(
-                        child: _BottomNavItem(
-                          destination: destinations[i],
-                          isSelected: currentIndex == i,
-                          selectedColor: financeColors.brandPurple,
-                          mutedColor: financeColors.onSurfaceVariant,
-                          onTap: () => onDestinationSelected(i),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: floatingActionButton ??
-                          _buildCoralFab(
-                            context: context,
-                            key: const Key('quick_add_fab'),
-                            heroTag: 'compact_quick_add',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < 2; i++)
+                        Expanded(
+                          child: _BottomNavItem(
+                            destination: destinations[i],
+                            isSelected: currentIndex == i,
+                            selectedColor: financeColors.brandPurple,
+                            mutedColor: financeColors.onSurfaceVariant,
+                            onTap: () => onDestinationSelected(i),
                           ),
-                    ),
-                    for (var i = 2; i < destinations.length; i++)
-                      Expanded(
-                        child: _BottomNavItem(
-                          destination: destinations[i],
-                          isSelected: currentIndex == i,
-                          selectedColor: financeColors.brandPurple,
-                          mutedColor: financeColors.onSurfaceVariant,
-                          onTap: () => onDestinationSelected(i),
                         ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: floatingActionButton ??
+                            _buildCoralFab(
+                              context: context,
+                              key: const Key('quick_add_fab'),
+                              heroTag: 'compact_quick_add',
+                            ),
                       ),
-                  ],
+                      for (var i = 2; i < destinations.length; i++)
+                        Expanded(
+                          child: _BottomNavItem(
+                            destination: destinations[i],
+                            isSelected: currentIndex == i,
+                            selectedColor: financeColors.brandPurple,
+                            mutedColor: financeColors.onSurfaceVariant,
+                            onTap: () => onDestinationSelected(i),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -224,7 +227,8 @@ class AdaptiveScaffoldShell extends StatelessWidget {
                   context: context,
                   key: const Key('quick_add_rail_fab'),
                   heroTag: 'rail_quick_add',
-                  size: 56,
+                  size: 52,
+                  elevated: true,
                 ),
               ),
               destinations: [
@@ -265,21 +269,22 @@ class _BottomNavItem extends StatelessWidget {
     final color = isSelected ? selectedColor : mutedColor;
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             isSelected ? destination.selectedIcon : destination.icon,
             color: color,
-            size: 24,
+            size: 26,
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             destination.label,
             overflow: TextOverflow.ellipsis,
             maxLines: 1,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: color,
             ),

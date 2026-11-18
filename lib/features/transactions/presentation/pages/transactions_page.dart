@@ -448,7 +448,7 @@ class _TransactionsMasterPane extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             for (final tx in entry.value)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: _HistoryTransactionCard(
                   transaction: tx,
                   category: tx.categoryId != null
@@ -662,12 +662,12 @@ class _HistoryTransactionCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: avatarColor,
                   shape: BoxShape.circle,
@@ -682,10 +682,10 @@ class _HistoryTransactionCard extends StatelessWidget {
                           category?.iconKey ?? 'category',
                         ),
                   color: iconColor,
-                  size: 22,
+                  size: 20,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -695,18 +695,20 @@ class _HistoryTransactionCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
+                        height: 1.2,
                         color: financeColors.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       subtitle,
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
+                        height: 1.2,
                         color: financeColors.onSurfaceVariant,
                       ),
                     ),
@@ -725,17 +727,18 @@ class _HistoryTransactionCard extends StatelessWidget {
                         amountText,
                         maxLines: 1,
                         style: AppTheme.dataMonoStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: amountColor,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       dateLabel,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10,
+                        height: 1.2,
                         color: financeColors.onSurfaceVariant,
                       ),
                     ),
@@ -818,7 +821,7 @@ class _ColoredSummaryBankCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         boxShadow: AppShadows.cardSoft,
       ),
       child: Column(
