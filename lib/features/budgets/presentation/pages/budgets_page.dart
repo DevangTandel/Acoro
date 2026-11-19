@@ -20,11 +20,19 @@ import 'package:ispend/features/categories/presentation/cubit/category_cubit.dar
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
-class BudgetsPage extends StatelessWidget {
+class BudgetsPage extends StatefulWidget {
   const BudgetsPage({super.key});
 
-  void _openBudgetDialog(
-    BuildContext context, {
+  @override
+  State<BudgetsPage> createState() => _BudgetsPageState();
+}
+
+class _BudgetsPageState extends State<BudgetsPage> {
+  int _previousMonthBudgetCount = 0;
+  int? _peekYear;
+  int? _peekMonth;
+
+  void _openBudgetDialog({
     required List<Category> expenseCategories,
     BudgetEntity? existingBudget,
   }) {
@@ -42,7 +50,7 @@ class BudgetsPage extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmDeleteBudget(BuildContext context, String id) async {
+  Future<void> _confirmDeleteBudget(String id) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -64,9 +72,53 @@ class BudgetsPage extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true && context.mounted) {
+    if (confirmed == true && mounted) {
       await context.read<BudgetCubit>().deleteBudget(id);
     }
+  }
+
+  Future<void> _refreshPreviousMonthCount(BudgetState budgetState) async {
+    if (_peekYear == budgetState.year && _peekMonth == budgetState.month) {
+      return;
+    }
+    _peekYear = budgetState.year;
+    _peekMonth = budgetState.month;
+    final count = await context.read<BudgetCubit>().countBudgetsInPreviousMonth();
+    if (!mounted) return;
+    setState(() => _previousMonthBudgetCount = count);
+  }
+
+  Future<void> _copyToNextMonth() async {
+    final cubit = context.read<BudgetCubit>();
+    final count = await cubit.copyCurrentMonthToNext();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (count == 0) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Nothing new to copy — next month already has these budgets.'),
+        ),
+      );
+      return;
+    }
+    messenger.showSnackBar(
+      SnackBar(content: Text('Copied $count budget${count == 1 ? '' : 's'} to next month')),
+    );
+  }
+
+  Future<void> _copyFromPreviousMonth() async {
+    final cubit = context.read<BudgetCubit>();
+    final count = await cubit.copyPreviousMonthIntoCurrent();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          count == 0
+              ? 'No budgets to copy from last month.'
+              : 'Copied $count budget${count == 1 ? '' : 's'} from last month',
+        ),
+      ),
+    );
   }
 
   @override
@@ -79,11 +131,30 @@ class BudgetsPage extends StatelessWidget {
       appBar: PlainTopBar(
         title: 'Budgets',
         actions: [
+          PopupMenuButton<String>(
+            key: const Key('budgets_overflow_menu'),
+            tooltip: 'Budget actions',
+            onSelected: (value) {
+              if (value == 'copy_next') _copyToNextMonth();
+              if (value == 'copy_prev') _copyFromPreviousMonth();
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                key: Key('budgets_copy_to_next_menu_item'),
+                value: 'copy_next',
+                child: Text('Copy to next month'),
+              ),
+              PopupMenuItem(
+                key: Key('budgets_copy_from_prev_menu_item'),
+                value: 'copy_prev',
+                child: Text('Copy from previous month'),
+              ),
+            ],
+          ),
           IconButton(
             key: const Key('set_budget_button'),
             tooltip: 'Set Budget',
             onPressed: () => _openBudgetDialog(
-              context,
               expenseCategories: expenseCategories,
             ),
             icon: const Icon(Icons.add_circle_outline_rounded),
@@ -92,7 +163,14 @@ class BudgetsPage extends StatelessWidget {
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        child: BlocBuilder<BudgetCubit, BudgetState>(
+        child: BlocConsumer<BudgetCubit, BudgetState>(
+          listenWhen: (prev, next) =>
+              prev.year != next.year ||
+              prev.month != next.month ||
+              prev.status != next.status,
+          listener: (context, budgetState) {
+            _refreshPreviousMonthCount(budgetState);
+          },
           builder: (context, budgetState) {
             final primaryCurrency = context
                     .watch<SettingsCubit?>()
@@ -117,16 +195,16 @@ class BudgetsPage extends StatelessWidget {
                   primaryCurrencyCode: primaryCurrency,
                 ),
                 expenseCategories: expenseCategories,
+                previousMonthBudgetCount: _previousMonthBudgetCount,
                 onEditBudget: (b) => _openBudgetDialog(
-                  context,
                   expenseCategories: expenseCategories,
                   existingBudget: b,
                 ),
-                onDeleteBudget: (id) => _confirmDeleteBudget(context, id),
+                onDeleteBudget: _confirmDeleteBudget,
                 onCreateBudget: () => _openBudgetDialog(
-                  context,
                   expenseCategories: expenseCategories,
                 ),
+                onCopyFromPreviousMonth: _copyFromPreviousMonth,
               ),
               secondaryPane: _BudgetsChartAnalyticsPane(
                 progressList: progressList,
@@ -147,9 +225,11 @@ class _BudgetsMasterPane extends StatelessWidget {
     required this.categoriesById,
     required this.totalSpent,
     required this.expenseCategories,
+    required this.previousMonthBudgetCount,
     required this.onEditBudget,
     required this.onDeleteBudget,
     required this.onCreateBudget,
+    required this.onCopyFromPreviousMonth,
   });
 
   final BudgetState budgetState;
@@ -157,9 +237,11 @@ class _BudgetsMasterPane extends StatelessWidget {
   final Map<String, Category> categoriesById;
   final Money totalSpent;
   final List<Category> expenseCategories;
+  final int previousMonthBudgetCount;
   final ValueChanged<BudgetEntity> onEditBudget;
   final ValueChanged<String> onDeleteBudget;
   final VoidCallback onCreateBudget;
+  final VoidCallback onCopyFromPreviousMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -241,6 +323,17 @@ class _BudgetsMasterPane extends StatelessWidget {
                   icon: const Icon(Icons.add),
                   label: const Text('Set a budget'),
                 ),
+                if (previousMonthBudgetCount > 0) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    key: const Key('budgets_copy_from_previous_button'),
+                    onPressed: onCopyFromPreviousMonth,
+                    icon: const Icon(Icons.copy_all_outlined),
+                    label: Text(
+                      'Copy $previousMonthBudgetCount from last month',
+                    ),
+                  ),
+                ],
               ],
             ),
           )

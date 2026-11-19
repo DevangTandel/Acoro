@@ -24,6 +24,7 @@ Manual gate before declaring dogfood / internal builds ready. Listing work stays
 - [ ] Recurring expense/income: More details → Repeat; relaunch creates due copies
 - [ ] Home Planning & Bills shows upcoming recurring within 7 days
 - [ ] OS notification permission; reminder morning of due day
+- [ ] Budgets: Copy to next month / Copy from previous month (empty CTA)
 
 ## Honesty
 - [ ] Analysis empty state when no transactions

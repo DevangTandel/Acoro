@@ -96,5 +96,74 @@ void main() {
         expect(progress.first.utilizationRatio, closeTo(0.85, 0.001));
       },
     );
+
+    blocTest<BudgetCubit, BudgetState>(
+      'copyCurrentMonthToNext rolls limits forward and skips existing',
+      build: () => BudgetCubit(budgetRepository),
+      act: (cubit) async {
+        await cubit.initialize(year: 2026, month: 10);
+        await Future<void>.delayed(Duration.zero);
+        await cubit.upsertBudget(
+          categoryId: 'cat_food',
+          limitAmount: Money.fromDecimalString('300.00'),
+        );
+        await cubit.upsertBudget(
+          categoryId: 'cat_rent',
+          limitAmount: Money.fromDecimalString('1200.00'),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        // Seed one Nov budget so food is skipped on copy.
+        await budgetRepository.saveBudget(
+          BudgetEntity.createId(
+            year: 2026,
+            month: 11,
+            categoryId: 'cat_food',
+            limitAmount: Money.fromDecimalString('50.00'),
+          ),
+        );
+
+        final copied = await cubit.copyCurrentMonthToNext();
+        expect(copied, 1);
+
+        await cubit.changeMonth(year: 2026, month: 11);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) {
+        expect(cubit.state.year, 2026);
+        expect(cubit.state.month, 11);
+        expect(cubit.state.budgets.length, 2);
+        final food = cubit.state.budgets.firstWhere((b) => b.categoryId == 'cat_food');
+        final rent = cubit.state.budgets.firstWhere((b) => b.categoryId == 'cat_rent');
+        expect(food.limitAmount.minorUnits, 5000); // existing not overwritten
+        expect(rent.limitAmount.minorUnits, 120000);
+      },
+    );
+
+    blocTest<BudgetCubit, BudgetState>(
+      'copyPreviousMonthIntoCurrent fills an empty month',
+      build: () => BudgetCubit(budgetRepository),
+      act: (cubit) async {
+        await cubit.initialize(year: 2026, month: 10);
+        await Future<void>.delayed(Duration.zero);
+        await cubit.upsertBudget(
+          categoryId: 'cat_food',
+          limitAmount: Money.fromDecimalString('220.00'),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        await cubit.changeMonth(year: 2026, month: 11);
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.state.budgets, isEmpty);
+
+        final copied = await cubit.copyPreviousMonthIntoCurrent();
+        expect(copied, 1);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (cubit) {
+        expect(cubit.state.budgets.single.categoryId, 'cat_food');
+        expect(cubit.state.budgets.single.limitAmount.minorUnits, 22000);
+      },
+    );
   });
 }
