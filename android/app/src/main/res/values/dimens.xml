@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Match Flutter AcoroSplashTokens.logoWidthFor on phones (~0.42 × short side, clamped). -->
+    <dimen name="splash_logo_width">180dp</dimen>
+    <dimen name="splash_logo_height">171dp</dimen>
+</resources>

@@ -50,7 +50,7 @@ class BudgetsPage extends StatelessWidget {
 
     return Scaffold(
       appBar: PlainTopBar(
-        title: 'Monthly Budgets',
+        title: 'Budgets',
         actions: [
           IconButton(
             key: const Key('set_budget_button'),

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 7"+ tablets / large fold unfolded — closer to Flutter clamp max 260. -->
+    <dimen name="splash_logo_width">240dp</dimen>
+    <dimen name="splash_logo_height">228dp</dimen>
+</resources>

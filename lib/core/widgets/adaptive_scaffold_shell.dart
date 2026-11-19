@@ -51,7 +51,7 @@ class AdaptiveScaffoldShell extends StatelessWidget {
       selectedIcon: Icons.grid_view_rounded,
     ),
     AppDestination(
-      label: 'Transaction',
+      label: 'Transactions',
       icon: Icons.receipt,
       selectedIcon: Icons.receipt,
     ),

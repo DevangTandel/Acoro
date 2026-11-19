@@ -76,8 +76,9 @@ class AccountFormScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
+        centerTitle: true,
         title: Text(
-          existingAccount != null ? 'Edit Account' : 'Add New Account',
+          existingAccount != null ? 'Edit Account' : 'Add Account',
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),

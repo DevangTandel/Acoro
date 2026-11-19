@@ -466,7 +466,8 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
         icon: const Icon(Icons.close_rounded),
         onPressed: () => Navigator.of(context).maybePop(),
       ),
-      title: const Text('ACORO'),
+      title: const Text('Edit Account'),
+      centerTitle: true,
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 8),

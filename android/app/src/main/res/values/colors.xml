@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ACORO launch / window fill — matches branding splash green. -->
+    <color name="splash_background">#053026</color>
+</resources>

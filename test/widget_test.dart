@@ -160,6 +160,7 @@ void main() {
       ],
       child: ISpendApp(
         skipBiometricGate: true,
+        skipLaunchSplash: true,
         routerConfig: createAppRouter(initialLocation: initialLocation),
       ),
     );
@@ -247,7 +248,7 @@ void main() {
 
           await tester.tap(find.text('Budgets'));
           await tester.pumpAndSettle();
-          expect(find.text('Monthly Budgets'), findsOneWidget);
+          expect(find.text('Budgets'), findsWidgets);
           expect(find.text('Warning (80%+)'), findsOneWidget);
         },
       );
@@ -280,7 +281,7 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('Budget Progress'), findsOneWidget);
-          expect(find.text('Transactions'), findsOneWidget);
+          expect(find.text('Transactions'), findsWidgets);
           expect(find.text('Credit & loans'), findsNothing);
           expect(find.text('Goals & Wealth'), findsNothing);
         },

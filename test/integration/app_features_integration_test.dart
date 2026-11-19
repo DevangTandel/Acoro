@@ -622,6 +622,7 @@ void main() {
       ],
       child: ISpendApp(
         skipBiometricGate: true,
+        skipLaunchSplash: true,
         routerConfig: createAppRouter(initialLocation: initialLocation),
       ),
     );
@@ -951,7 +952,7 @@ void main() {
         expect(store.transactions.any((t) => t.title == 'Grocery Run'), isTrue);
 
         // Transactions tab + search (IndexedStack keeps Dashboard mounted too)
-        await tester.tap(find.text('Transaction'));
+        await tester.tap(find.text('Transactions'));
         await tester.pumpAndSettle();
         expect(plainText('Grocery Run'), findsWidgets);
         expect(plainText('Espresso'), findsWidgets);
@@ -1066,7 +1067,7 @@ void main() {
       await tester.pumpWidget(buildApp(initialLocation: AppRoutes.budgets));
       await tester.pumpAndSettle();
 
-      expect(find.text('Monthly Budgets'), findsOneWidget);
+      expect(find.text('Budgets'), findsWidgets);
       expect(find.text('Food'), findsWidgets);
 
       await tester.tap(find.byKey(const Key('set_budget_button')));
@@ -1099,7 +1100,7 @@ void main() {
 
       expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
 
-      await tester.tap(find.text('Transaction'));
+      await tester.tap(find.text('Transactions'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('tx_search_field')), findsOneWidget);
 
@@ -1109,7 +1110,7 @@ void main() {
 
       await tester.tap(find.text('Budgets'));
       await tester.pumpAndSettle();
-      expect(find.text('Monthly Budgets'), findsOneWidget);
+      expect(find.text('Budgets'), findsWidgets);
 
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();

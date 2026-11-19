@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 
-/// Clean top header: avatar (Settings) or back, title, optional labeled Analysis.
-/// Analysis is intended for Home only — keep [showTrendButton] false elsewhere.
+/// Shared top bar for main tabs + pushed screens.
+///
+/// Titles are **left-aligned** (with leading avatar/back) for consistency across
+/// Home / Transactions / Accounts / Budgets / Settings / Trends.
+/// Analysis is Home-only — keep [showTrendButton] false elsewhere.
 class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
   const PlainTopBar({
     required this.title,
@@ -13,7 +16,7 @@ class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.onBackPressed,
     this.showTrendButton = false,
     this.onTrendPressed,
-    this.centerTitle = false,
+    this.centerTitle = true,
     super.key,
   });
 
@@ -23,6 +26,8 @@ class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onBackPressed;
   final bool showTrendButton;
   final VoidCallback? onTrendPressed;
+
+  /// Prefer `false` on main tabs. Secondary full-screens may center.
   final bool centerTitle;
 
   @override
@@ -106,10 +111,7 @@ class PlainTopBar extends StatelessWidget implements PreferredSizeWidget {
               ),
               child: const Text(
                 'Analysis',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               ),
             ),
           ),

@@ -182,7 +182,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return Scaffold(
       backgroundColor: financeColors.surface,
       appBar: PlainTopBar(
-        title: 'Transaction',
+        title: 'Transactions',
         actions: [
           IconButton(
             key: const Key('tx_export_button'),
@@ -194,21 +194,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
             onPressed: () => context.push(AppRoutes.settings),
             icon: const Icon(Icons.download_outlined, size: 20),
           ),
-          IconButton(
-            key: const Key('add_transaction_button'),
-            tooltip: 'Add Transaction',
-            style: IconButton.styleFrom(
-              backgroundColor: financeColors.surfaceContainerLow,
-              foregroundColor: financeColors.onSurface,
-            ),
-            onPressed: () => _openTransactionForm(
-              context,
-              accounts: accountState.accounts,
-              categories: categoryState.categories,
-            ),
-            icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-          ),
-          const SizedBox(width: 8),
         ],
       ),
       body: Padding(

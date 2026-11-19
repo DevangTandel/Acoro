@@ -5,6 +5,7 @@ import 'package:ispend/core/database/hive_database_service.dart';
 import 'package:ispend/core/di/injection.dart';
 import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/app_launch_splash.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
@@ -48,11 +49,15 @@ class ISpendApp extends StatefulWidget {
   const ISpendApp({
     this.routerConfig,
     this.skipBiometricGate = false,
+    this.skipLaunchSplash = false,
     super.key,
   });
 
   final GoRouter? routerConfig;
   final bool skipBiometricGate;
+
+  /// Tests skip the branded Flutter splash overlay for speed/stability.
+  final bool skipLaunchSplash;
 
   @override
   State<ISpendApp> createState() => _ISpendAppState();
@@ -60,6 +65,7 @@ class ISpendApp extends StatefulWidget {
 
 class _ISpendAppState extends State<ISpendApp> {
   late final GoRouter _router = widget.routerConfig ?? createAppRouter();
+  late bool _showLaunchSplash = !widget.skipLaunchSplash;
 
   @override
   Widget build(BuildContext context) {
@@ -71,11 +77,29 @@ class _ISpendAppState extends State<ISpendApp> {
       themeMode: ThemeMode.light,
       routerConfig: _router,
       builder: (context, child) {
-        final content = child ?? const SizedBox.shrink();
-        if (widget.skipBiometricGate) return content;
-        return BiometricGate(
-          authService: getIt<BiometricAuthService>(),
-          child: content,
+        Widget content = child ?? const SizedBox.shrink();
+        if (!widget.skipBiometricGate) {
+          content = BiometricGate(
+            authService: getIt<BiometricAuthService>(),
+            child: content,
+          );
+        }
+
+        if (!_showLaunchSplash) return content;
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            content,
+            Positioned.fill(
+              child: AppLaunchSplash(
+                onFinished: () {
+                  if (!mounted) return;
+                  setState(() => _showLaunchSplash = false);
+                },
+              ),
+            ),
+          ],
         );
       },
     );

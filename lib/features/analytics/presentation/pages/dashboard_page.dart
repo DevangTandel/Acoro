@@ -54,7 +54,6 @@ class DashboardPage extends StatelessWidget {
     return Scaffold(
       appBar: const PlainTopBar(
         title: 'Home',
-        centerTitle: true,
         showTrendButton: true,
       ),
       body: Padding(

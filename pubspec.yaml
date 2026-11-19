@@ -85,10 +85,13 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  assets:
+    - assets/branding/generated/acoro_splash_logo_transparent.png
+    - assets/branding/generated/acoro_mark_transparent.png
+    - assets/branding/acoro_logo_mark.png
+    - assets/branding/acoro_app_icon.jpg
+    - assets/branding/acoro_launch_splash_portrait.jpg
+    - assets/branding/acoro_launch_splash_hills.jpg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

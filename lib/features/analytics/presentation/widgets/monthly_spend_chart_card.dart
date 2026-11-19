@@ -144,7 +144,7 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
                           vertical: 2,
                         ),
                         child: Text(
-                          'See trends',
+                          'Analysis',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -154,18 +154,19 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
                       ),
                     );
 
-              if (constraints.maxWidth < 280) {
+              if (constraints.maxWidth < 340) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Text(
-                          'Analytics',
-                          style: titleStyle,
-                          overflow: TextOverflow.ellipsis,
+                        Expanded(
+                          child: Text(
+                            'Analytics',
+                            style: titleStyle,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        const Spacer(),
                         ?seeTrends,
                       ],
                     ),
@@ -177,12 +178,13 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
 
               return Row(
                 children: [
-                  Text(
-                    'Analytics',
-                    style: titleStyle,
-                    overflow: TextOverflow.ellipsis,
+                  Expanded(
+                    child: Text(
+                      'Analytics',
+                      style: titleStyle,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  const Spacer(),
                   if (seeTrends != null) ...[
                     const SizedBox(width: 8),
                     seeTrends,

@@ -79,7 +79,7 @@ class _TrendsAnalyticsPageState extends State<TrendsAnalyticsPage> {
 
     return Scaffold(
       appBar: const PlainTopBar(
-        title: 'Trends',
+        title: 'Analysis',
         showBackButton: true,
       ),
       body: Padding(
