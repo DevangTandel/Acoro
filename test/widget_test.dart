@@ -149,6 +149,12 @@ void main() {
         ),
       ]),
     );
+    when(
+      () => mockBudgetRepo.getBudgetsForMonth(
+        year: any(named: 'year'),
+        month: any(named: 'month'),
+      ),
+    ).thenAnswer((_) async => const Result.success(<BudgetEntity>[]));
   });
 
   Widget buildTestableApp({String initialLocation = AppRoutes.dashboard}) {
