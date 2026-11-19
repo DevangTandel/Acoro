@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:injectable/injectable.dart';
 import 'package:ispend/core/database/hive_database_service.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/error/app_failure.dart';
 import 'package:ispend/core/error/result.dart';
 import 'package:ispend/features/settings/domain/entities/app_settings.dart';
@@ -71,10 +73,13 @@ class HiveSettingsRepository implements SettingsRepository {
   Future<Result<void>> seedDefaultsIfNeeded() async {
     try {
       if (!_dbService.settingsBox.containsKey(settingsKey)) {
-        await _dbService.settingsBox.put(
-          settingsKey,
-          AppSettings.defaults.toJson(),
+        final localeName =
+            PlatformDispatcher.instance.locale.toLanguageTag();
+        final currency = CurrencyOption.guessFromLocaleName(localeName);
+        final seeded = AppSettings.defaults.copyWith(
+          primaryCurrencyCode: currency,
         );
+        await _dbService.settingsBox.put(settingsKey, seeded.toJson());
       }
       return const Result.success(null);
     } catch (error) {

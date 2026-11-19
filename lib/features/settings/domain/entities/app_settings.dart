@@ -11,6 +11,8 @@ abstract class AppSettings with _$AppSettings {
     @Default('USD') String primaryCurrencyCode,
     @Default(false) bool biometricLockEnabled,
     @Default(false) bool hasCompletedFirstRun,
+    /// When true, app uses [ThemeMode.dark]; otherwise light.
+    @Default(false) bool darkModeEnabled,
     DateTime? lastBackupAt,
     String? backupSecretHex,
   }) = _AppSettings;

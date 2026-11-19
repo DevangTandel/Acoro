@@ -265,7 +265,7 @@ class _AccountsMasterPane extends StatelessWidget {
           balanceKey: const Key('net_worth_amount_text'),
         ),
         const SizedBox(height: AppSpacing.lg),
-        if (state.accounts.isEmpty)
+        if (state.activeAccounts.isEmpty && state.archivedAccounts.isEmpty)
           SurfaceCard(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
@@ -319,6 +319,16 @@ class _AccountsMasterPane extends StatelessWidget {
               selectedAccountId: state.selectedAccount?.id,
               onAccountTap: onSelectAccount,
             ),
+          if (state.archivedAccounts.where(_matchesSearch).isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            AccountGroupSection(
+              title: 'Archived',
+              groupTotal: Money.zero(currencyCode: primaryCurrency),
+              accounts: state.archivedAccounts.where(_matchesSearch).toList(),
+              selectedAccountId: state.selectedAccount?.id,
+              onAccountTap: onSelectAccount,
+            ),
+          ],
         ],
       ],
     );

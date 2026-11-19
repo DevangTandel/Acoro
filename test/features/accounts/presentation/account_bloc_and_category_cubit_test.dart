@@ -60,6 +60,13 @@ void main() {
     blocTest<AccountBloc, AccountState>(
       'emits loading then loaded with accounts and calculates Net Worth, Assets, Liabilities',
       build: () {
+        when(
+          () => mockAccountRepository.watchAccounts(
+            includeArchived: any(named: 'includeArchived'),
+          ),
+        ).thenAnswer(
+          (_) => Stream.value([sampleChecking, sampleCreditCard]),
+        );
         when(() => mockAccountRepository.watchAccounts()).thenAnswer(
           (_) => Stream.value([sampleChecking, sampleCreditCard]),
         );

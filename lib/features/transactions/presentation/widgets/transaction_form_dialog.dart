@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -266,6 +267,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (tag == null || tag.isEmpty) return;
     if (_tags.contains(tag)) return;
     setState(() => _tags = [..._tags, tag]);
+  }
+
+  Future<void> _pickReceipt() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['jpg', 'jpeg', 'png', 'pdf', 'heic', 'webp'],
+    );
+    final path = result?.files.single.path;
+    if (path == null || path.isEmpty) return;
+    setState(() => _receiptPath = path);
   }
 
   Future<void> _pickAccount({required bool destination}) async {
@@ -751,16 +762,39 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         ],
                         const SizedBox(height: AppSpacing.md),
                       ],
-                      // Receipt capture deferred until fully wired.
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: _ActionChipButton(
-                          key: const Key('tx_add_tag_button'),
-                          icon: Icons.sell_outlined,
-                          label: 'Add Tag',
-                          onTap: _addTag,
+                        child: Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            _ActionChipButton(
+                              key: const Key('tx_add_receipt_button'),
+                              icon: Icons.attach_file_outlined,
+                              label: _receiptPath == null
+                                  ? 'Add Receipt'
+                                  : 'Replace Receipt',
+                              onTap: _pickReceipt,
+                            ),
+                            _ActionChipButton(
+                              key: const Key('tx_add_tag_button'),
+                              icon: Icons.sell_outlined,
+                              label: 'Add Tag',
+                              onTap: _addTag,
+                            ),
+                          ],
                         ),
                       ),
+                      if (_receiptPath != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        InputChip(
+                          key: const Key('tx_receipt_chip'),
+                          label: Text(
+                            _receiptPath!.split(RegExp(r'[/\\]')).last,
+                          ),
+                          onDeleted: () => setState(() => _receiptPath = null),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.sm),
                       Wrap(
                         runSpacing: AppSpacing.sm,

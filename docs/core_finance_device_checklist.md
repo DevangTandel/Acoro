@@ -25,6 +25,8 @@ Manual gate before declaring dogfood / internal builds ready. Listing work stays
 - [ ] Home Planning & Bills shows upcoming recurring within 7 days
 - [ ] OS notification permission; reminder morning of due day
 - [ ] Budgets: Copy to next month / Copy from previous month (empty CTA)
+- [ ] Unarchive account from Edit; Adjust balance posts ledger correction
+- [ ] Settings: dark mode, CSV import, CSV plaintext warning, backup age reminder
 
 ## Honesty
 - [ ] Analysis empty state when no transactions

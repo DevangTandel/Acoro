@@ -16,6 +16,7 @@ import 'package:ispend/features/categories/presentation/cubit/category_cubit.dar
 import 'package:ispend/features/settings/domain/services/biometric_auth_service.dart';
 import 'package:ispend/features/settings/domain/services/local_backup_service.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_state.dart';
 import 'package:ispend/features/settings/presentation/pages/startup_recovery_page.dart';
 import 'package:ispend/features/settings/presentation/widgets/biometric_gate.dart';
 import 'package:ispend/features/settings/presentation/widgets/first_run_gate.dart';
@@ -177,43 +178,51 @@ class _ISpendAppState extends State<ISpendApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'ACORO',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
-      routerConfig: _router,
-      builder: (context, child) {
-        Widget content = child ?? const SizedBox.shrink();
-        if (!widget.skipFirstRunGate) {
-          content = FirstRunGate(
-            authService: getIt<BiometricAuthService>(),
-            child: content,
-          );
-        }
-        if (!widget.skipBiometricGate) {
-          content = BiometricGate(
-            authService: getIt<BiometricAuthService>(),
-            child: content,
-          );
-        }
+    return BlocBuilder<SettingsCubit, SettingsState>(
+      buildWhen: (prev, next) =>
+          prev.settings.darkModeEnabled != next.settings.darkModeEnabled,
+      builder: (context, settingsState) {
+        return MaterialApp.router(
+          title: 'ACORO',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: settingsState.settings.darkModeEnabled
+              ? ThemeMode.dark
+              : ThemeMode.light,
+          routerConfig: _router,
+          builder: (context, child) {
+            Widget content = child ?? const SizedBox.shrink();
+            if (!widget.skipFirstRunGate) {
+              content = FirstRunGate(
+                authService: getIt<BiometricAuthService>(),
+                child: content,
+              );
+            }
+            if (!widget.skipBiometricGate) {
+              content = BiometricGate(
+                authService: getIt<BiometricAuthService>(),
+                child: content,
+              );
+            }
 
-        if (!_showLaunchSplash) return content;
+            if (!_showLaunchSplash) return content;
 
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            content,
-            Positioned.fill(
-              child: AppLaunchSplash(
-                onFinished: () {
-                  if (!mounted) return;
-                  setState(() => _showLaunchSplash = false);
-                },
-              ),
-            ),
-          ],
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                content,
+                Positioned.fill(
+                  child: AppLaunchSplash(
+                    onFinished: () {
+                      if (!mounted) return;
+                      setState(() => _showLaunchSplash = false);
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );

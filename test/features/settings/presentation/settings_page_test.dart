@@ -90,6 +90,11 @@ void main() {
       (i) async => Result.success(i.positionalArguments.first as AppSettings),
     );
     when(
+      () => accountRepo.watchAccounts(
+        includeArchived: any(named: 'includeArchived'),
+      ),
+    ).thenAnswer((_) => Stream.value(const <Account>[]));
+    when(
       () => accountRepo.watchAccounts(),
     ).thenAnswer((_) => Stream.value(const <Account>[]));
     when(
@@ -268,6 +273,21 @@ void main() {
   testWidgets('primary currency change warns when accounts mismatch', (
     tester,
   ) async {
+    when(
+      () => accountRepo.watchAccounts(
+        includeArchived: any(named: 'includeArchived'),
+      ),
+    ).thenAnswer(
+      (_) => Stream.value([
+        Account(
+          id: 'a1',
+          name: 'Cash',
+          type: AccountType.cash,
+          balance: Money.fromDecimalString('10.00', currencyCode: 'USD'),
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+      ]),
+    );
     when(() => accountRepo.watchAccounts()).thenAnswer(
       (_) => Stream.value([
         Account(

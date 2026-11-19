@@ -84,6 +84,23 @@ class SettingsCubit extends Cubit<SettingsState> {
     );
   }
 
+  Future<bool> setDarkModeEnabled(bool enabled) async {
+    final updated = state.settings.copyWith(darkModeEnabled: enabled);
+    final result = await _repository.saveSettings(updated);
+    return result.fold(
+      onSuccess: (_) => true,
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: SettingsStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+        return false;
+      },
+    );
+  }
+
   Future<bool> markBackupCompleted(DateTime at) async {
     final updated = state.settings.copyWith(lastBackupAt: at);
     final result = await _repository.saveSettings(updated);

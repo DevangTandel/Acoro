@@ -157,6 +157,19 @@ class _FakeAccountRepository implements AccountRepository {
   }
 
   @override
+  Future<Result<void>> unarchiveAccount(String accountId) async {
+    final index = _store.accounts.indexWhere((a) => a.id == accountId);
+    if (index < 0) {
+      return const Result.failure(
+        AppFailure.notFound(message: 'Account not found'),
+      );
+    }
+    _store.accounts[index] = _store.accounts[index].copyWith(isArchived: false);
+    _store.emitAccounts();
+    return const Result.success(null);
+  }
+
+  @override
   Future<Result<void>> deleteAccount(String accountId) async {
     _store.accounts.removeWhere((a) => a.id == accountId);
     _store.transactions.removeWhere((t) => t.accountId == accountId);
@@ -1243,6 +1256,8 @@ void main() {
 
       await tester.ensureVisible(find.byKey(const Key('export_csv_button')));
       await tester.tap(find.byKey(const Key('export_csv_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_export_csv_button')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('export_pdf_button')));
       await tester.pumpAndSettle();

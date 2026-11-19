@@ -18,6 +18,8 @@ abstract interface class AccountRepository {
 
   Future<Result<void>> archiveAccount(String accountId);
 
+  Future<Result<void>> unarchiveAccount(String accountId);
+
   /// Permanently deletes the account and removes all transactions associated with it.
   Future<Result<void>> deleteAccount(String accountId);
 }

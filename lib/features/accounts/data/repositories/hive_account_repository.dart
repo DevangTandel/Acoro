@@ -133,6 +133,22 @@ class HiveAccountRepository implements AccountRepository {
   }
 
   @override
+  Future<Result<void>> unarchiveAccount(String accountId) async {
+    final existingResult = await getAccountById(accountId);
+    return existingResult.fold(
+      onFailure: Result.failure,
+      onSuccess: (existing) async {
+        final restored = existing.copyWith(isArchived: false);
+        final saveResult = await saveAccount(restored);
+        return saveResult.fold(
+          onSuccess: (_) => const Result.success(null),
+          onFailure: Result.failure,
+        );
+      },
+    );
+  }
+
+  @override
   Future<Result<void>> deleteAccount(String accountId) async {
     try {
       if (!_dbService.accountsBox.containsKey(accountId)) {

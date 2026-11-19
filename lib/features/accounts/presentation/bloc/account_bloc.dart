@@ -14,6 +14,7 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     on<AccountCreated>(_onCreated);
     on<AccountUpdated>(_onUpdated);
     on<AccountArchived>(_onArchived);
+    on<AccountUnarchived>(_onUnarchived);
     on<AccountDeleted>(_onDeleted);
   }
 
@@ -27,7 +28,7 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     emit(state.copyWith(status: AccountStatus.loading, errorMessage: null));
 
     await emit.forEach<List<Account>>(
-      _repository.watchAccounts(),
+      _repository.watchAccounts(includeArchived: true),
       onData: (accounts) => state.copyWith(
         status: AccountStatus.loaded,
         accounts: accounts,
@@ -105,6 +106,22 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     Emitter<AccountState> emit,
   ) async {
     final result = await _repository.archiveAccount(event.accountId);
+    result.fold(
+      onSuccess: (_) => emit(state.copyWith(errorMessage: null)),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: AccountStatus.failure,
+          errorMessage: failure.message,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onUnarchived(
+    AccountUnarchived event,
+    Emitter<AccountState> emit,
+  ) async {
+    final result = await _repository.unarchiveAccount(event.accountId);
     result.fold(
       onSuccess: (_) => emit(state.copyWith(errorMessage: null)),
       onFailure: (failure) => emit(

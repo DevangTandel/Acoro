@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
+import 'package:ispend/features/accounts/domain/services/account_balance_adjustment.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
+import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
+import 'package:uuid/uuid.dart';
 
 /// Full-screen `Edit Account` experience matching the reference screenshot:
 /// - Top bar: `✕` close button on left, `ACORO` title, `Save` action on right.
@@ -84,6 +91,115 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
         .read<AccountBloc>()
         .add(AccountEvent.archived(widget.account.id));
     Navigator.of(context).pop();
+  }
+
+  void _handleUnarchive() {
+    context
+        .read<AccountBloc>()
+        .add(AccountEvent.unarchived(widget.account.id));
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _handleAdjustBalance() async {
+    final controller = TextEditingController(
+      text: widget.account.balance.majorAmount.toStringAsFixed(2),
+    );
+    final targetText = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Adjust balance'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Posts an income/expense adjustment so the ledger matches '
+              'your statement. Current: '
+              '${widget.account.balance.format(currencyCode: _currencyCode)}',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('adjust_balance_amount_field'),
+              controller: controller,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^-?\d*\.?\d{0,2}')),
+              ],
+              decoration: InputDecoration(
+                labelText: 'New balance ($_currencyCode)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('confirm_adjust_balance_button'),
+            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+            child: const Text('Adjust'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (targetText == null || targetText.isEmpty || !mounted) return;
+
+    try {
+      final target = Money.fromDecimalString(
+        targetText,
+        currencyCode: _currencyCode,
+      );
+      final tx = AccountBalanceAdjustment.buildTransaction(
+        account: widget.account,
+        targetBalance: target,
+        transactionId: 'tx_${const Uuid().v4()}',
+      );
+      if (tx == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Balance is already correct')),
+        );
+        return;
+      }
+      final txBloc = context.read<TransactionBloc?>();
+      if (txBloc == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Transactions are unavailable')),
+        );
+        return;
+      }
+      txBloc.add(
+        TransactionEvent.created(
+          title: tx.title,
+          type: tx.type,
+          amount: tx.amount,
+          accountId: tx.accountId,
+          note: tx.note,
+          tags: tx.tags,
+          occurredAt: tx.occurredAt,
+        ),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Adjusted to ${target.format(currencyCode: _currencyCode)}',
+          ),
+        ),
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Invalid amount: $e')),
+      );
+    }
   }
 
   Future<void> _handleDeleteWithConfirmation() async {
@@ -321,11 +437,18 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Balances change through transactions only.',
+                        'Use Adjust balance to post a ledger correction.',
                         style: TextStyle(
                           fontSize: 12,
                           color: financeColors.onSurfaceVariant,
                         ),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        key: const Key('adjust_balance_button'),
+                        onPressed: _handleAdjustBalance,
+                        icon: const Icon(Icons.tune_rounded, size: 18),
+                        label: const Text('Adjust balance'),
                       ),
                     ],
                   ),
@@ -368,7 +491,9 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Archive Account',
+                          widget.account.isArchived
+                              ? 'Restore Account'
+                              : 'Archive Account',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -377,7 +502,9 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Hide from main views, keep historical data.',
+                          widget.account.isArchived
+                              ? 'Bring this account back into Assets / Liabilities.'
+                              : 'Hide from main views, keep historical data.',
                           style: TextStyle(
                             fontSize: 11,
                             color: financeColors.onSurfaceVariant,
@@ -387,7 +514,11 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                         SizedBox(
                           height: 44,
                           child: OutlinedButton.icon(
-                            key: const Key('archive_account_button'),
+                            key: Key(
+                              widget.account.isArchived
+                                  ? 'unarchive_account_button'
+                                  : 'archive_account_button',
+                            ),
                             style: OutlinedButton.styleFrom(
                               backgroundColor: financeColors.expenseContainer,
                               foregroundColor: financeColors.onExpenseContainer,
@@ -399,11 +530,20 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            onPressed: _handleArchive,
-                            icon: const Icon(Icons.archive_outlined, size: 18),
-                            label: const Text(
-                              'Archive Account',
-                              style: TextStyle(
+                            onPressed: widget.account.isArchived
+                                ? _handleUnarchive
+                                : _handleArchive,
+                            icon: Icon(
+                              widget.account.isArchived
+                                  ? Icons.unarchive_outlined
+                                  : Icons.archive_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              widget.account.isArchived
+                                  ? 'Unarchive Account'
+                                  : 'Archive Account',
+                              style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),

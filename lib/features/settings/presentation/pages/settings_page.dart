@@ -12,6 +12,7 @@ import 'package:ispend/features/categories/presentation/cubit/category_cubit.dar
 import 'package:ispend/features/categories/presentation/widgets/categories_management_sheet.dart';
 import 'package:ispend/features/settings/domain/services/biometric_auth_service.dart';
 import 'package:ispend/features/settings/domain/services/clear_financial_data_service.dart';
+import 'package:ispend/features/settings/domain/services/csv_transaction_import.dart';
 import 'package:ispend/features/settings/domain/services/data_export_service.dart';
 import 'package:ispend/features/settings/domain/services/local_backup_service.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
@@ -182,6 +183,29 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _exportCsv() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Export unencrypted CSV?'),
+        content: const Text(
+          'CSV exports are plain text — anyone with the file can read your '
+          'transaction details. Prefer encrypted Backup for private copies.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('confirm_export_csv_button'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Export CSV'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     final accounts = context.read<AccountBloc>().state.accounts;
     final categories = context.read<CategoryCubit>().state.categories;
     final txs = context.read<TransactionBloc>().state.allTransactions;
@@ -199,6 +223,81 @@ class _SettingsPageState extends State<SettingsPage> {
         if (mounted) _snack(f.message);
       },
     );
+  }
+
+  Future<void> _importCsv() async {
+    final pick = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['csv'],
+      withData: true,
+    );
+    if (pick == null || pick.files.isEmpty || !mounted) return;
+    final file = pick.files.first;
+    final bytes = file.bytes;
+    final raw = bytes != null
+        ? String.fromCharCodes(bytes)
+        : (file.path == null ? null : await File(file.path!).readAsString());
+    if (raw == null || !mounted) {
+      _snack('Could not read CSV file');
+      return;
+    }
+
+    final accounts = context.read<AccountBloc>().state.accounts;
+    final categories = context.read<CategoryCubit>().state.categories;
+    final plan = CsvTransactionImport.parse(
+      csv: raw,
+      accounts: accounts,
+      categories: categories,
+    );
+    if (plan.okCount == 0) {
+      _snack(
+        plan.errorCount == 0
+            ? 'CSV was empty'
+            : 'Import failed — ${plan.errorCount} row error(s)',
+      );
+      return;
+    }
+
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import CSV?'),
+        content: Text(
+          'Ready to import ${plan.okCount} transaction(s)'
+          '${plan.errorCount > 0 ? ' (${plan.errorCount} row(s) skipped)' : ''}. '
+          'Account and category names must already exist.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('confirm_import_csv_button'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true || !mounted) return;
+
+    final txBloc = context.read<TransactionBloc>();
+    for (final tx in plan.transactions) {
+      txBloc.add(
+        TransactionEvent.created(
+          title: tx.title,
+          type: tx.type,
+          amount: tx.amount,
+          accountId: tx.accountId,
+          categoryId: tx.categoryId,
+          note: tx.note,
+          tags: tx.tags,
+          occurredAt: tx.occurredAt,
+        ),
+      );
+    }
+    _snack('Imported ${plan.okCount} transaction(s)');
   }
 
   Future<void> _exportPdf() async {
@@ -291,6 +390,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   onLocalRestore: _localRestore,
                   onExportCsv: _exportCsv,
                   onExportPdf: _exportPdf,
+                  onImportCsv: _importCsv,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 SettingsSecuritySection(
@@ -301,12 +401,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 SettingsPreferencesSection(
                   primaryCurrencyCode: state.settings.primaryCurrencyCode,
                   activeCategoriesCount: categoryCount,
+                  darkModeEnabled: state.settings.darkModeEnabled,
                   onPrimaryCurrencyTap: () => showPrimaryCurrencySheet(
                     context,
                     selectedCode: state.settings.primaryCurrencyCode,
                   ),
                   onManageCategoriesTap: () =>
                       showCategoriesManagementSheet(context),
+                  onDarkModeChanged: (enabled) {
+                    context.read<SettingsCubit>().setDarkModeEnabled(enabled);
+                  },
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 SettingsDangerZone(onDeleteAll: _deleteAll),

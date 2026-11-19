@@ -12,6 +12,7 @@ class SettingsDataSyncSection extends StatelessWidget {
     required this.onLocalRestore,
     required this.onExportCsv,
     required this.onExportPdf,
+    required this.onImportCsv,
     super.key,
   });
 
@@ -20,14 +21,24 @@ class SettingsDataSyncSection extends StatelessWidget {
   final VoidCallback onLocalRestore;
   final VoidCallback onExportCsv;
   final VoidCallback onExportPdf;
+  final VoidCallback onImportCsv;
+
+  bool get _backupIsStale {
+    final at = settings.lastBackupAt;
+    if (at == null) return true;
+    return DateTime.now().toUtc().difference(at.toUtc()).inDays >= 7;
+  }
 
   String get _lastBackupLabel {
     final at = settings.lastBackupAt;
-    if (at == null) return 'Never backed up';
+    if (at == null) return 'Never backed up — create one soon';
     final diff = DateTime.now().toUtc().difference(at.toUtc());
     if (diff.inMinutes < 1) return 'Last backup: just now';
     if (diff.inHours < 1) return 'Last backup: ${diff.inMinutes} min ago';
     if (diff.inHours < 48) return 'Last backup: ${diff.inHours} hours ago';
+    if (diff.inDays >= 7) {
+      return 'Last backup: ${DateFormat.yMMMd().format(at.toLocal())} (over a week ago)';
+    }
     return 'Last backup: ${DateFormat.yMMMd().format(at.toLocal())}';
   }
 
@@ -60,6 +71,11 @@ class SettingsDataSyncSection extends StatelessWidget {
                   subtitle: Text(
                     _lastBackupLabel,
                     key: const Key('settings_last_synced_label'),
+                    style: TextStyle(
+                      color: _backupIsStale
+                          ? financeColors.expense
+                          : financeColors.onSurfaceVariant,
+                    ),
                   ),
                   trailing: FilledButton(
                     key: const Key('settings_sync_now_button'),
@@ -78,6 +94,21 @@ class SettingsDataSyncSection extends StatelessWidget {
                     child: const Text('Backup Now'),
                   ),
                 ),
+                if (_backupIsStale) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Text(
+                      key: const Key('settings_backup_age_reminder'),
+                      'Your encrypted backup is missing or older than 7 days. '
+                      'Tap Backup Now to protect recent changes.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.35,
+                        color: financeColors.expense,
+                      ),
+                    ),
+                  ),
+                ],
                 Divider(height: 1, color: financeColors.outlineVariant),
                 ListTile(
                   leading: Icon(
@@ -103,29 +134,46 @@ class SettingsDataSyncSection extends StatelessWidget {
                 Divider(height: 1, color: financeColors.outlineVariant),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: Text(
-                          'Export Data',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: financeColors.onSurface,
-                          ),
+                      Text(
+                        'Export / Import',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: financeColors.onSurface,
                         ),
                       ),
-                      OutlinedButton.icon(
-                        key: const Key('export_csv_button'),
-                        onPressed: onExportCsv,
-                        icon: const Icon(Icons.description_outlined, size: 16),
-                        label: const Text('CSV'),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        key: const Key('export_pdf_button'),
-                        onPressed: onExportPdf,
-                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
-                        label: const Text('PDF'),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            key: const Key('export_csv_button'),
+                            onPressed: onExportCsv,
+                            icon: const Icon(
+                              Icons.description_outlined,
+                              size: 16,
+                            ),
+                            label: const Text('CSV'),
+                          ),
+                          OutlinedButton.icon(
+                            key: const Key('export_pdf_button'),
+                            onPressed: onExportPdf,
+                            icon: const Icon(
+                              Icons.picture_as_pdf_outlined,
+                              size: 16,
+                            ),
+                            label: const Text('PDF'),
+                          ),
+                          OutlinedButton.icon(
+                            key: const Key('import_csv_button'),
+                            onPressed: onImportCsv,
+                            icon: const Icon(Icons.download_outlined, size: 16),
+                            label: const Text('Import'),
+                          ),
+                        ],
                       ),
                     ],
                   ),

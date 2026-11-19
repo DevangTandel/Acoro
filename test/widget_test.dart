@@ -98,6 +98,11 @@ void main() {
     );
 
     when(
+      () => mockAccountRepo.watchAccounts(
+        includeArchived: any(named: 'includeArchived'),
+      ),
+    ).thenAnswer((_) => Stream.value(sampleAccounts));
+    when(
       () => mockAccountRepo.watchAccounts(),
     ).thenAnswer((_) => Stream.value(sampleAccounts));
     when(

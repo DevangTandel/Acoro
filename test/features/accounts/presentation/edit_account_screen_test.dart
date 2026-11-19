@@ -37,6 +37,9 @@ void main() {
     when(() => mockAccountRepo.archiveAccount(any())).thenAnswer(
       (_) async => const Result.success(null),
     );
+    when(() => mockAccountRepo.unarchiveAccount(any())).thenAnswer(
+      (_) async => const Result.success(null),
+    );
     when(() => mockAccountRepo.deleteAccount(any())).thenAnswer(
       (_) async => const Result.success(null),
     );
@@ -73,7 +76,7 @@ void main() {
       expect(find.text('Available Balance'), findsOneWidget);
       expect(find.text(r'$12,450.00'), findsOneWidget);
       expect(
-        find.text('Balances change through transactions only.'),
+        find.text('Use Adjust balance to post a ledger correction.'),
         findsOneWidget,
       );
       // Balance is read-only (Container, not TextFormField)

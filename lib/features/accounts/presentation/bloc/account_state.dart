@@ -25,6 +25,9 @@ abstract class AccountState with _$AccountState {
         if (account.id == selectedAccountId) return account;
       }
     }
+    for (final account in activeAccounts) {
+      return account;
+    }
     return accounts.first;
   }
 
@@ -33,22 +36,28 @@ abstract class AccountState with _$AccountState {
       ? accounts.first.balance.currencyCode
       : CurrencyOption.fallbackCode;
 
-  /// True when any account currency differs from [currencyCode].
+  /// True when any active account currency differs from [currencyCode].
   bool hasAccountsOutsideCurrency(String currencyCode) =>
-      accounts.any((a) => a.balance.currencyCode != currencyCode);
+      activeAccounts.any((a) => a.balance.currencyCode != currencyCode);
 
-  /// Accounts grouped under the "Assets" section.
+  List<Account> get activeAccounts =>
+      accounts.where((a) => !a.isArchived).toList();
+
+  List<Account> get archivedAccounts =>
+      accounts.where((a) => a.isArchived).toList();
+
+  /// Accounts grouped under the "Assets" section (active only).
   List<Account> get assetAccounts =>
-      accounts.where((a) => !a.isLiability).toList();
+      activeAccounts.where((a) => !a.isLiability).toList();
 
-  /// Accounts grouped under the "Liabilities" section.
+  /// Accounts grouped under the "Liabilities" section (active only).
   List<Account> get liabilityAccounts =>
-      accounts.where((a) => a.isLiability).toList();
+      activeAccounts.where((a) => a.isLiability).toList();
 
-  /// Net worth using only accounts in [currencyCode] (no FX mixing).
+  /// Net worth using only active accounts in [currencyCode] (no FX mixing).
   Money totalNetWorthIn(String currencyCode) {
     var minorSum = 0;
-    for (final account in accounts) {
+    for (final account in activeAccounts) {
       if (!account.includeInNetWorth) continue;
       if (account.balance.currencyCode != currencyCode) continue;
       minorSum += account.balance.minorUnits;

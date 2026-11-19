@@ -24,5 +24,7 @@ sealed class AccountEvent with _$AccountEvent {
 
   const factory AccountEvent.archived(String accountId) = AccountArchived;
 
+  const factory AccountEvent.unarchived(String accountId) = AccountUnarchived;
+
   const factory AccountEvent.deleted(String accountId) = AccountDeleted;
 }
