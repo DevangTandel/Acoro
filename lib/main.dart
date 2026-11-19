@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:ispend/core/database/hive_database_service.dart';
 import 'package:ispend/core/di/injection.dart';
 import 'package:ispend/core/router/app_router.dart';
@@ -11,15 +14,31 @@ import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/domain/services/biometric_auth_service.dart';
+import 'package:ispend/features/settings/domain/services/local_backup_service.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:ispend/features/settings/presentation/pages/startup_recovery_page.dart';
 import 'package:ispend/features/settings/presentation/widgets/biometric_gate.dart';
+import 'package:ispend/features/settings/presentation/widgets/first_run_gate.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await configureDependencies();
-  await getIt<HiveDatabaseService>().init();
+  await _bootstrap();
+}
+
+Future<void> _bootstrap() async {
+  try {
+    await configureDependencies();
+    await getIt<HiveDatabaseService>().init();
+    _runMainApp();
+  } catch (error, stack) {
+    debugPrint('Startup failed: $error\n$stack');
+    _runRecoveryApp(error);
+  }
+}
+
+void _runMainApp() {
   runApp(
     MultiBlocProvider(
       providers: [
@@ -45,16 +64,93 @@ Future<void> main() async {
   );
 }
 
+void _runRecoveryApp(Object error) {
+  runApp(
+    MaterialApp(
+      title: 'ACORO',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      home: StartupRecoveryPage(
+        errorMessage: error.toString(),
+        onRetry: () async {
+          await _retryBootstrap();
+        },
+        onWipeLocalData: () async {
+          await _wipeThenBootstrap();
+        },
+        onRestoreBackup: (file, passphrase) async {
+          return _restoreThenBootstrap(file, passphrase);
+        },
+      ),
+    ),
+  );
+}
+
+Future<void> _ensureDependencies() async {
+  try {
+    await configureDependencies();
+  } catch (_) {
+    // Already configured from the first attempt.
+  }
+}
+
+Future<void> _ensureHivePath() async {
+  try {
+    await Hive.initFlutter();
+  } catch (_) {
+    // Already initialized.
+  }
+}
+
+Future<void> _retryBootstrap() async {
+  await _ensureDependencies();
+  await getIt<HiveDatabaseService>().init();
+  _runMainApp();
+}
+
+Future<void> _wipeThenBootstrap() async {
+  await _ensureDependencies();
+  await _ensureHivePath();
+  await getIt<HiveDatabaseService>().wipeLocalData();
+  await getIt<HiveDatabaseService>().init();
+  _runMainApp();
+}
+
+Future<String?> _restoreThenBootstrap(File file, String passphrase) async {
+  try {
+    await _ensureDependencies();
+    await _ensureHivePath();
+    final db = getIt<HiveDatabaseService>();
+    await db.wipeLocalData();
+    await db.init();
+    final result = await getIt<LocalBackupService>().restoreBackup(
+      file,
+      passphrase: passphrase,
+    );
+    return await result.fold(
+      onSuccess: (_) async {
+        _runMainApp();
+        return null;
+      },
+      onFailure: (f) async => f.message,
+    );
+  } catch (e) {
+    return e.toString();
+  }
+}
+
 class ISpendApp extends StatefulWidget {
   const ISpendApp({
     this.routerConfig,
     this.skipBiometricGate = false,
+    this.skipFirstRunGate = false,
     this.skipLaunchSplash = false,
     super.key,
   });
 
   final GoRouter? routerConfig;
   final bool skipBiometricGate;
+  final bool skipFirstRunGate;
 
   /// Tests skip the branded Flutter splash overlay for speed/stability.
   final bool skipLaunchSplash;
@@ -78,6 +174,12 @@ class _ISpendAppState extends State<ISpendApp> {
       routerConfig: _router,
       builder: (context, child) {
         Widget content = child ?? const SizedBox.shrink();
+        if (!widget.skipFirstRunGate) {
+          content = FirstRunGate(
+            authService: getIt<BiometricAuthService>(),
+            child: content,
+          );
+        }
         if (!widget.skipBiometricGate) {
           content = BiometricGate(
             authService: getIt<BiometricAuthService>(),

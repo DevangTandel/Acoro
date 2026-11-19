@@ -76,7 +76,7 @@ void main() {
       },
       verify: (cubit) {
         expect(cubit.state.budgets.length, 1);
-        expect(cubit.state.totalMonthlyBudgetLimit.minorUnits, 40000);
+        expect(cubit.state.totalMonthlyBudgetLimit().minorUnits, 40000);
 
         final sampleTransactions = [
           TransactionEntity(

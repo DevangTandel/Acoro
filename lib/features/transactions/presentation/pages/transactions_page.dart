@@ -171,7 +171,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final budgetState = context.watch<BudgetCubit>().state;
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final txState = context.watch<TransactionBloc>().state;
-    final budgetProgress = budgetState.computeProgress(txState.allTransactions);
+    final primaryCurrency = context
+        .watch<SettingsCubit?>()
+        ?.state
+        .settings
+        .primaryCurrencyCode;
+    final budgetProgress = budgetState.computeProgress(
+      txState.allTransactions,
+      primaryCurrencyCode: primaryCurrency,
+    );
     budgetProgress.sort(
       (a, b) => b.utilizationRatio.compareTo(a.utilizationRatio),
     );
@@ -225,6 +233,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
               }
             },
             onBudgetTap: () => context.go(AppRoutes.budgets),
+            onAddTransaction: () => _openTransactionForm(
+              context,
+              accounts: accountState.accounts,
+              categories: categoryState.categories,
+            ),
           ),
           secondaryPane: _TransactionDetailInspectorPane(
             selectedTransaction: txState.selectedTransaction,
@@ -261,6 +274,7 @@ class _TransactionsMasterPane extends StatelessWidget {
     required this.onSelectTransaction,
     this.highlightBudget,
     this.onBudgetTap,
+    this.onAddTransaction,
   });
 
   final TransactionState txState;
@@ -276,6 +290,7 @@ class _TransactionsMasterPane extends StatelessWidget {
   final VoidCallback onToggleLast30Days;
   final ValueChanged<TransactionEntity> onSelectTransaction;
   final VoidCallback? onBudgetTap;
+  final VoidCallback? onAddTransaction;
 
   @override
   Widget build(BuildContext context) {
@@ -412,15 +427,47 @@ class _TransactionsMasterPane extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         if (transactions.isEmpty)
           SurfaceCard(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'No transactions match the current filter.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: financeColors.mutedText,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.receipt_long_outlined,
+                  size: 40,
+                  color: financeColors.onSurface,
                 ),
-                textAlign: TextAlign.center,
-              ),
+                const SizedBox(height: 12),
+                Text(
+                  txState.allTransactions.isEmpty
+                      ? 'No transactions yet'
+                      : 'No matches',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  txState.allTransactions.isEmpty
+                      ? 'Log an income, expense, or transfer to start your history.'
+                      : 'No transactions match the current filter.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: financeColors.mutedText,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                if (txState.allTransactions.isEmpty &&
+                    onAddTransaction != null) ...[
+                  const SizedBox(height: 16),
+                  FilledButton.tonalIcon(
+                    key: const Key('tx_empty_add_button'),
+                    onPressed: accountState.accounts.isEmpty
+                        ? null
+                        : onAddTransaction,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add transaction'),
+                  ),
+                ],
+              ],
             ),
           )
         else ...[

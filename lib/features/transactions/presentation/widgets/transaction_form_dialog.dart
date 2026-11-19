@@ -1,4 +1,3 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -241,16 +240,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         picked.minute,
       );
     });
-  }
-
-  Future<void> _pickReceipt() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.any,
-      allowMultiple: false,
-    );
-    final path = result?.files.single.path;
-    if (path == null) return;
-    setState(() => _receiptPath = path);
   }
 
   Future<void> _addTag() async {
@@ -713,28 +702,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      Row(
-                        spacing: AppSpacing.sm,
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          _ActionChipButton(
-                            key: const Key('tx_add_receipt_button'),
-                            icon: Icons.attach_file_rounded,
-                            label: _receiptPath == null
-                                ? 'Add Receipt'
-                                : _receiptPath!.split(RegExp(r'[/\\]')).last,
-                            onTap: _pickReceipt,
-                            onClear: _receiptPath == null
-                                ? null
-                                : () => setState(() => _receiptPath = null),
-                          ),
-                          _ActionChipButton(
-                            key: const Key('tx_add_tag_button'),
-                            icon: Icons.sell_outlined,
-                            label: 'Add Tag',
-                            onTap: _addTag,
-                          ),
-                        ],
+                      // Receipt capture deferred until fully wired.
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: _ActionChipButton(
+                          key: const Key('tx_add_tag_button'),
+                          icon: Icons.sell_outlined,
+                          label: 'Add Tag',
+                          onTap: _addTag,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Wrap(
@@ -1060,14 +1036,12 @@ class _ActionChipButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.onClear,
     super.key,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final VoidCallback? onClear;
 
   static const double _chipHeight = 32;
 
@@ -1104,17 +1078,6 @@ class _ActionChipButton extends StatelessWidget {
                   ),
                 ),
               ),
-              if (onClear != null) ...[
-                const SizedBox(width: 4),
-                GestureDetector(
-                  onTap: onClear,
-                  child: Icon(
-                    Icons.close,
-                    size: 14,
-                    color: financeColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
             ],
           ),
         ),

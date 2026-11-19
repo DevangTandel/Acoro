@@ -144,9 +144,9 @@ void main() {
         expect(metrics.emergencyFundRatio, 1.0);
         expect(metrics.plannedBills.first.dueLabel, 'Payment due');
 
-        // AI Coach insight highlights safe budget savings
-        expect(metrics.aiCoachHeadline, contains('40% less on Dining'));
-        expect(metrics.aiCoachHighlight, contains(r'$400.00 extra'));
+        // Insight highlights remaining budget (not period-over-period)
+        expect(metrics.aiCoachHeadline, contains('40% of your Dining budget remains'));
+        expect(metrics.aiCoachHighlight, contains(r'$400.00 left'));
       },
     );
 

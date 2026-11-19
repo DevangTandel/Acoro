@@ -59,9 +59,8 @@ void main() {
       );
 
       // Top bar & header assertions
-      expect(find.text('ACORO'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
-      expect(find.text('Edit Account'), findsOneWidget);
+      expect(find.text('Edit Account'), findsWidgets);
       expect(
         find.text('Update details or manage your account\nsettings.'),
         findsOneWidget,

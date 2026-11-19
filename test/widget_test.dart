@@ -160,6 +160,7 @@ void main() {
       ],
       child: ISpendApp(
         skipBiometricGate: true,
+        skipFirstRunGate: true,
         skipLaunchSplash: true,
         routerConfig: createAppRouter(initialLocation: initialLocation),
       ),

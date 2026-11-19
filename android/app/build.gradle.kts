@@ -43,3 +43,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Required by FlutterFragmentActivity + local_auth biometric prompts.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

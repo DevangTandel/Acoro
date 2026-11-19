@@ -13,7 +13,7 @@ void main() {
     savingsRatePercent: 62.8,
     netWorth: Money.fromDecimalString('124500.00'),
     financialHealthScore: 88,
-    aiCoachHeadline: "You've spent 15% less on Dining.",
+    aiCoachHeadline: '15% of your Dining budget remains.',
     aiCoachHighlight: r'On track to save $400 extra.',
     todayNetCashflow: Money.fromDecimalString('-45.20'),
     todayTransactionCount: 3,
@@ -65,7 +65,7 @@ void main() {
       expect(find.textContaining('••••'), findsNothing);
 
       expect(find.text('INSIGHTS'), findsOneWidget);
-      expect(find.textContaining('15% less on Dining'), findsOneWidget);
+      expect(find.textContaining('15% of your Dining budget remains'), findsOneWidget);
       await tester.tap(find.byKey(const Key('ai_coach_view_insights_button')));
       expect(insightsTapped, isTrue);
 

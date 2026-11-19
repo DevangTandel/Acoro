@@ -138,6 +138,29 @@ class _SettingsPageState extends State<SettingsPage> {
     final path = picked?.files.single.path;
     if (path == null || !mounted) return;
 
+    final replaceOk = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Restore backup?'),
+        content: const Text(
+          'This replaces all current data on this device with the backup. '
+          'Accounts, transactions, budgets, and settings will be overwritten.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('settings_restore_confirm_button'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Replace all data'),
+          ),
+        ],
+      ),
+    );
+    if (replaceOk != true || !mounted) return;
+
     final passphrase = await _promptBackupPassphrase(confirm: false);
     if (passphrase == null || !mounted) return;
 
@@ -304,6 +327,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: AppSpacing.lg),
                 SettingsDangerZone(onDeleteAll: _deleteAll),
                 const SizedBox(height: AppSpacing.lg),
+                Text(
+                  'ACORO is a personal tracker, not financial advice.',
+                  key: const Key('settings_not_financial_advice'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: financeColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 Center(
                   child: Text(
                     _versionLabel,
@@ -364,8 +398,10 @@ class _BackupPassphraseDialogState extends State<_BackupPassphraseDialog> {
           children: [
             Text(
               widget.confirm
-                  ? 'Choose a passphrase (8+ characters). You will need it to restore on any device.'
-                  : 'Enter the passphrase used when this backup was created.',
+                  ? 'Choose a passphrase (8+ characters). Store it somewhere safe — '
+                      'we cannot recover a lost passphrase.'
+                  : 'Enter the passphrase used when this backup was created. '
+                      'We cannot recover a lost passphrase.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),

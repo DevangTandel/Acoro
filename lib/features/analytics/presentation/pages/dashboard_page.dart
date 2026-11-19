@@ -36,6 +36,7 @@ class DashboardPage extends StatelessWidget {
 
     final budgetProgressList = budgetState.computeProgress(
       txState.allTransactions,
+      primaryCurrencyCode: settingsState?.settings.primaryCurrencyCode,
     );
     final categoriesById = {for (final c in categoryState.categories) c.id: c};
     final accountsById = {for (final a in accountState.accounts) a.id: a};

@@ -8,6 +8,9 @@ import 'package:injectable/injectable.dart';
 /// Provides the 32-byte AES key used to encrypt Hive boxes at rest.
 abstract interface class HiveEncryptionKeyStore {
   Future<Uint8List> getOrCreateKey();
+
+  /// Removes the stored key (used by startup wipe / recovery).
+  Future<void> clearKey();
 }
 
 /// In-memory key store for unit tests (and callers that inject a fixed key).
@@ -19,6 +22,11 @@ class InMemoryHiveEncryptionKeyStore implements HiveEncryptionKeyStore {
   @override
   Future<Uint8List> getOrCreateKey() async {
     return _seed ??= Uint8List.fromList(Hive.generateSecureKey());
+  }
+
+  @override
+  Future<void> clearKey() async {
+    _seed = null;
   }
 }
 
@@ -46,5 +54,10 @@ class SecureHiveEncryptionKeyStore implements HiveEncryptionKeyStore {
     final generated = Uint8List.fromList(Hive.generateSecureKey());
     await _storage.write(key: storageKey, value: base64Encode(generated));
     return generated;
+  }
+
+  @override
+  Future<void> clearKey() async {
+    await _storage.delete(key: storageKey);
   }
 }

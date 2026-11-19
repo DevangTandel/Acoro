@@ -101,6 +101,23 @@ class SettingsCubit extends Cubit<SettingsState> {
     );
   }
 
+  Future<bool> markFirstRunCompleted() async {
+    final updated = state.settings.copyWith(hasCompletedFirstRun: true);
+    final result = await _repository.saveSettings(updated);
+    return result.fold(
+      onSuccess: (_) => true,
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: SettingsStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+        return false;
+      },
+    );
+  }
+
   Future<bool> saveSettings(AppSettings settings) async {
     final result = await _repository.saveSettings(settings);
     return result.fold(

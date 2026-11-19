@@ -44,8 +44,10 @@ class _TrendsAnalyticsPageState extends State<TrendsAnalyticsPage> {
         .settings
         .primaryCurrencyCode;
 
-    final budgetProgressList =
-        budgetState.computeProgress(txState.allTransactions);
+    final budgetProgressList = budgetState.computeProgress(
+      txState.allTransactions,
+      primaryCurrencyCode: settingsCode,
+    );
 
     final summary = TrendsAnalyticsCalculator.compute(
       period: _selectedPeriod,
@@ -101,34 +103,97 @@ class _TrendsAnalyticsPageState extends State<TrendsAnalyticsPage> {
             ),
             const SizedBox(height: 2),
             Text(
-              'Income, expenses, and top categories',
+              txState.allTransactions.isEmpty
+                  ? 'Charts stay empty until you log activity'
+                  : 'Income, expenses, and top categories',
               style: TextStyle(
                 fontSize: 12,
                 color: financeColors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 12),
-            TrendPeriodSelector(
-              selectedPeriod: _selectedPeriod,
-              onPeriodChanged: (period) {
-                setState(() => _selectedPeriod = period);
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Expanded(
-              child: windowInfo.showTwoPanes
-                  ? AdaptiveSplitView(
-                      primaryPane: ListView(
+            if (txState.allTransactions.isEmpty)
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.insights_outlined,
+                          size: 44,
+                          color: financeColors.onSurface,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No activity to analyze yet',
+                          key: const Key('analysis_empty_title'),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: financeColors.onSurface,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Add transactions on Home or Transactions. '
+                          'Analysis will show real totals — never invented activity.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            color: financeColors.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              TrendPeriodSelector(
+                selectedPeriod: _selectedPeriod,
+                onPeriodChanged: (period) {
+                  setState(() => _selectedPeriod = period);
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Expanded(
+                child: windowInfo.showTwoPanes
+                    ? AdaptiveSplitView(
+                        primaryPane: ListView(
+                          children: [
+                            spendStatus,
+                            const SizedBox(height: AppSpacing.md),
+                            donut,
+                            const SizedBox(height: AppSpacing.md),
+                            cashFlow,
+                          ],
+                        ),
+                        secondaryPane: ListView(
+                          children: [
+                            performance,
+                            const SizedBox(height: AppSpacing.md),
+                            projection,
+                            const SizedBox(height: AppSpacing.md),
+                            TextButton(
+                              onPressed: () => _openDetailedLog(context),
+                              child: const Text('View transactions'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.only(bottom: 32),
                         children: [
                           spendStatus,
                           const SizedBox(height: AppSpacing.md),
                           donut,
                           const SizedBox(height: AppSpacing.md),
                           cashFlow,
-                        ],
-                      ),
-                      secondaryPane: ListView(
-                        children: [
+                          const SizedBox(height: AppSpacing.md),
                           performance,
                           const SizedBox(height: AppSpacing.md),
                           projection,
@@ -139,27 +204,8 @@ class _TrendsAnalyticsPageState extends State<TrendsAnalyticsPage> {
                           ),
                         ],
                       ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.only(bottom: 32),
-                      children: [
-                        spendStatus,
-                        const SizedBox(height: AppSpacing.md),
-                        donut,
-                        const SizedBox(height: AppSpacing.md),
-                        cashFlow,
-                        const SizedBox(height: AppSpacing.md),
-                        performance,
-                        const SizedBox(height: AppSpacing.md),
-                        projection,
-                        const SizedBox(height: AppSpacing.md),
-                        TextButton(
-                          onPressed: () => _openDetailedLog(context),
-                          child: const Text('View transactions'),
-                        ),
-                      ],
-                    ),
-            ),
+              ),
+            ],
           ],
         ),
       ),

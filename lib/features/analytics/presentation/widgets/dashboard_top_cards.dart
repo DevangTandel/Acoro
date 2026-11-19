@@ -207,24 +207,30 @@ class HeroBalanceOverviewCard extends StatelessWidget {
                 spacing: 8,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    accountLabel,
-                    key: const Key('hero_account_count_label'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.55),
-                    ),
-                  ),
-                  if (monthLabel != null)
-                    Text(
-                      monthLabel,
-                      key: const Key('hero_month_change_label'),
+                  Flexible(
+                    child: Text(
+                      accountLabel,
+                      key: const Key('hero_account_count_label'),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.7),
+                        color: Colors.white.withValues(alpha: 0.55),
+                      ),
+                    ),
+                  ),
+                  if (monthLabel != null)
+                    Flexible(
+                      child: Text(
+                        monthLabel,
+                        key: const Key('hero_month_change_label'),
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
                       ),
                     ),
                 ],

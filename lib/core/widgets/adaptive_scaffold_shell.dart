@@ -79,6 +79,11 @@ class AdaptiveScaffoldShell extends StatelessWidget {
     final accounts = accountBloc.state.accounts;
     if (accounts.isEmpty) {
       onDestinationSelected(2);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Add an account before logging a transaction'),
+        ),
+      );
       return;
     }
 

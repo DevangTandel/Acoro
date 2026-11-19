@@ -10,6 +10,7 @@ abstract class AppSettings with _$AppSettings {
   const factory AppSettings({
     @Default('USD') String primaryCurrencyCode,
     @Default(false) bool biometricLockEnabled,
+    @Default(false) bool hasCompletedFirstRun,
     DateTime? lastBackupAt,
     String? backupSecretHex,
   }) = _AppSettings;

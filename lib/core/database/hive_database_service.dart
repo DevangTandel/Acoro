@@ -119,6 +119,33 @@ class HiveDatabaseService {
     ]);
   }
 
+  /// Closes Hive, deletes all finance boxes from disk, and clears the AES key.
+  ///
+  /// Safe to call when [init] failed mid-way — used by startup recovery wipe.
+  Future<void> wipeLocalData() async {
+    try {
+      if (_isInitialized) {
+        await Hive.close();
+      }
+    } catch (_) {
+      // Best-effort close before deleting.
+    }
+    _cipher = null;
+    _isInitialized = false;
+
+    for (final name in _allBoxNames) {
+      try {
+        if (await Hive.boxExists(name)) {
+          await Hive.deleteBoxFromDisk(name);
+        }
+      } catch (_) {
+        // Continue wiping remaining boxes.
+      }
+    }
+
+    await _keyStore.clearKey();
+  }
+
   Future<void> close() async {
     if (!_isInitialized) return;
     await Hive.close();

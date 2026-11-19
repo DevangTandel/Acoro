@@ -129,7 +129,8 @@ void main() {
       expect(find.text('Goals & Wealth'), findsOneWidget);
       expect(find.text(r'$65,240.50'), findsOneWidget);
       expect(find.text('+0.0%'), findsNothing);
-      expect(find.text('80% Reached'), findsOneWidget);
+      expect(find.text('Cash buffer (est.)'), findsOneWidget);
+      expect(find.text('80% of estimate'), findsOneWidget);
     },
   );
 }

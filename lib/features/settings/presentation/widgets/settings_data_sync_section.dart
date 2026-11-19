@@ -92,7 +92,7 @@ class SettingsDataSyncSection extends StatelessWidget {
                     ),
                   ),
                   subtitle: const Text(
-                    'Restore with your backup passphrase',
+                    'Replaces all current data — keep your passphrase safe',
                   ),
                   trailing: IconButton(
                     key: const Key('settings_local_restore_button'),

@@ -21,11 +21,22 @@ abstract class BudgetState with _$BudgetState {
   }) = _BudgetState;
 
   /// Computes per-category [BudgetProgress] against the provided transactions.
-  List<BudgetProgress> computeProgress(List<TransactionEntity> allTransactions) {
+  ///
+  /// When [primaryCurrencyCode] is set, only budgets and expenses in that
+  /// currency are included (same rule as Home aggregates).
+  List<BudgetProgress> computeProgress(
+    List<TransactionEntity> allTransactions, {
+    String? primaryCurrencyCode,
+  }) {
+    final currencyFilter = primaryCurrencyCode;
     final monthlyExpensesMinorByCategory = <String, int>{};
 
     for (final tx in allTransactions) {
       if (!tx.type.isExpense || tx.categoryId == null) continue;
+      if (currencyFilter != null &&
+          tx.amount.currencyCode != currencyFilter) {
+        continue;
+      }
       if (tx.occurredAt.year == year && tx.occurredAt.month == month) {
         monthlyExpensesMinorByCategory[tx.categoryId!] =
             (monthlyExpensesMinorByCategory[tx.categoryId!] ?? 0) +
@@ -35,34 +46,49 @@ abstract class BudgetState with _$BudgetState {
 
     return [
       for (final budget in budgets)
-        BudgetProgress(
-          budget: budget,
-          spentAmount: Money(
-            minorUnits: monthlyExpensesMinorByCategory[budget.categoryId] ?? 0,
-            currencyCode: budget.limitAmount.currencyCode,
-            decimalDigits: budget.limitAmount.decimalDigits,
+        if (currencyFilter == null ||
+            budget.limitAmount.currencyCode == currencyFilter)
+          BudgetProgress(
+            budget: budget,
+            spentAmount: Money(
+              minorUnits:
+                  monthlyExpensesMinorByCategory[budget.categoryId] ?? 0,
+              currencyCode: budget.limitAmount.currencyCode,
+              decimalDigits: budget.limitAmount.decimalDigits,
+            ),
           ),
-        ),
     ];
   }
 
-  Money get totalMonthlyBudgetLimit {
-    final currency = budgets.isNotEmpty
-        ? budgets.first.limitAmount.currencyCode
-        : CurrencyOption.fallbackCode;
+  Money totalMonthlyBudgetLimit({String? primaryCurrencyCode}) {
+    final filtered = primaryCurrencyCode == null
+        ? budgets
+        : budgets
+            .where((b) => b.limitAmount.currencyCode == primaryCurrencyCode)
+            .toList();
+    final currency = filtered.isNotEmpty
+        ? filtered.first.limitAmount.currencyCode
+        : (primaryCurrencyCode ?? CurrencyOption.fallbackCode);
     var minorSum = 0;
-    for (final b in budgets) {
+    for (final b in filtered) {
       minorSum += b.limitAmount.minorUnits;
     }
     return Money(minorUnits: minorSum, currencyCode: currency);
   }
 
-  Money computeTotalBudgetedSpent(List<TransactionEntity> allTransactions) {
-    final currency = budgets.isNotEmpty
-        ? budgets.first.limitAmount.currencyCode
-        : CurrencyOption.fallbackCode;
+  Money computeTotalBudgetedSpent(
+    List<TransactionEntity> allTransactions, {
+    String? primaryCurrencyCode,
+  }) {
+    final progressList = computeProgress(
+      allTransactions,
+      primaryCurrencyCode: primaryCurrencyCode,
+    );
+    final currency = progressList.isNotEmpty
+        ? progressList.first.spentAmount.currencyCode
+        : (primaryCurrencyCode ?? CurrencyOption.fallbackCode);
     var minorSum = 0;
-    for (final progress in computeProgress(allTransactions)) {
+    for (final progress in progressList) {
       minorSum += progress.spentAmount.minorUnits;
     }
     return Money(minorUnits: minorSum, currencyCode: currency);

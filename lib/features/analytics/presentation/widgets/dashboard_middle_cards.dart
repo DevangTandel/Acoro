@@ -481,13 +481,23 @@ class GoalsAndWealthCard extends StatelessWidget {
               ],
             ),
           ),
+          if (metrics.emergencyFundTarget.isPositive) ...[
           const SizedBox(height: 14),
           Text(
-            'Emergency Fund',
+            'Cash buffer (est.)',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: financeColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Heuristic: liquid cash vs ~3× this month\'s expenses — not a goal you set.',
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.35,
+              color: financeColors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 6),
@@ -527,7 +537,7 @@ class GoalsAndWealthCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: Text(
-              '$pctReached% Reached',
+              '$pctReached% of estimate',
               style: AppTheme.dataMonoStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -535,6 +545,7 @@ class GoalsAndWealthCard extends StatelessWidget {
               ),
             ),
           ),
+          ],
         ],
       ),
     );

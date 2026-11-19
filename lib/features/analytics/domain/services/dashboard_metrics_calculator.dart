@@ -399,11 +399,11 @@ abstract final class DashboardMetricsCalculator {
       final catName =
           categoriesById[item.budget.categoryId]?.name ?? 'this category';
       if (item.alertLevel.isSafe && item.remainingAmount.isPositive) {
-        final pctLess =
+        final pctLeft =
             ((1.0 - item.utilizationRatio) * 100).round().clamp(0, 100);
         return (
-          'You\'ve spent $pctLess% less on $catName.',
-          'On track to save ${item.remainingAmount.format(currencyCode: currencyCode)} extra.',
+          '$pctLeft% of your $catName budget remains.',
+          '${item.remainingAmount.format(currencyCode: currencyCode)} left this month.',
         );
       }
       if (item.alertLevel.isExceeded) {

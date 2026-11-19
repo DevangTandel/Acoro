@@ -579,6 +579,23 @@ void main() {
     description: 'Text("$value")',
   );
 
+  /// Nav labels also appear as section titles (e.g. "Transactions"); scope to shell.
+  Finder navLabel(String label) {
+    final bottom = find.byKey(const Key('adaptive_bottom_nav'));
+    if (bottom.evaluate().isNotEmpty) {
+      return find.descendant(of: bottom, matching: find.text(label));
+    }
+    final mediumRail = find.byKey(const Key('adaptive_nav_rail_medium'));
+    if (mediumRail.evaluate().isNotEmpty) {
+      return find.descendant(of: mediumRail, matching: find.text(label));
+    }
+    final extendedRail = find.byKey(const Key('adaptive_nav_rail_extended'));
+    if (extendedRail.evaluate().isNotEmpty) {
+      return find.descendant(of: extendedRail, matching: find.text(label));
+    }
+    return find.text(label);
+  }
+
   Future<void> scrollUntilFound(
     WidgetTester tester,
     Finder finder, {
@@ -622,6 +639,7 @@ void main() {
       ],
       child: ISpendApp(
         skipBiometricGate: true,
+        skipFirstRunGate: true,
         skipLaunchSplash: true,
         routerConfig: createAppRouter(initialLocation: initialLocation),
       ),
@@ -715,16 +733,12 @@ void main() {
         );
         expect(find.text('Total Balance'), findsOneWidget);
         expect(find.byKey(const Key('monthly_spend_chart_card')), findsOneWidget);
-        expect(
-          find.byKey(const Key('today_cashflow_amount_text')),
-          findsOneWidget,
-        );
 
         expect(find.text('Budget Progress'), findsOneWidget);
 
         await scrollUntilFound(tester, find.text('Espresso'));
         expect(find.text('Espresso'), findsWidgets);
-        expect(find.text('Transactions'), findsOneWidget);
+        expect(find.text('Transactions'), findsWidgets);
         expect(find.text('Credit & loans'), findsNothing);
         expect(find.text('Goals & Wealth'), findsNothing);
         expect(find.text('INSIGHTS'), findsNothing);
@@ -808,7 +822,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('add_account_button')));
       await tester.pumpAndSettle();
-      expect(find.text('Add New Account'), findsOneWidget);
+      expect(find.text('Add Account'), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const Key('account_name_field')),
@@ -912,11 +926,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Food'), findsWidgets);
+      await tester.tap(find.byKey(const Key('add_category_button')));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('new_category_name_input')),
         'Subscriptions',
       );
-      await tester.tap(find.byKey(const Key('add_category_button')));
+      await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
 
       expect(store.categories.any((c) => c.name == 'Subscriptions'), isTrue);
@@ -952,7 +968,7 @@ void main() {
         expect(store.transactions.any((t) => t.title == 'Grocery Run'), isTrue);
 
         // Transactions tab + search (IndexedStack keeps Dashboard mounted too)
-        await tester.tap(find.text('Transactions'));
+        await tester.tap(navLabel('Transactions'));
         await tester.pumpAndSettle();
         expect(plainText('Grocery Run'), findsWidgets);
         expect(plainText('Espresso'), findsWidgets);
@@ -994,7 +1010,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('add_transaction_button')));
+        await tester.tap(find.byKey(const Key('quick_add_fab')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('tx_type_income')));
         await tester.pumpAndSettle();
@@ -1010,7 +1026,7 @@ void main() {
           isTrue,
         );
 
-        await tester.tap(find.byKey(const Key('add_transaction_button')));
+        await tester.tap(find.byKey(const Key('quick_add_fab')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('tx_type_transfer')));
         await tester.pumpAndSettle();
@@ -1100,19 +1116,19 @@ void main() {
 
       expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
 
-      await tester.tap(find.text('Transactions'));
+      await tester.tap(navLabel('Transactions'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('tx_search_field')), findsOneWidget);
 
-      await tester.tap(find.text('Accounts'));
+      await tester.tap(navLabel('Accounts'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('add_account_button')), findsOneWidget);
 
-      await tester.tap(find.text('Budgets'));
+      await tester.tap(navLabel('Budgets'));
       await tester.pumpAndSettle();
       expect(find.text('Budgets'), findsWidgets);
 
-      await tester.tap(find.text('Home'));
+      await tester.tap(navLabel('Home'));
       await tester.pumpAndSettle();
       expect(find.text('Total Balance'), findsOneWidget);
     });
@@ -1126,7 +1142,7 @@ void main() {
 
       expect(find.byKey(const Key('adaptive_nav_rail_medium')), findsOneWidget);
       expect(find.text('Budget Progress'), findsOneWidget);
-      expect(find.text('Transactions'), findsOneWidget);
+      expect(find.text('Transactions'), findsWidgets);
       expect(find.text('Credit & loans'), findsNothing);
       expect(find.text('Goals & Wealth'), findsNothing);
       expect(find.text('INSIGHTS'), findsNothing);

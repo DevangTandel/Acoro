@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppSettings {
 
- String get primaryCurrencyCode; bool get biometricLockEnabled; DateTime? get lastBackupAt; String? get backupSecretHex;
+ String get primaryCurrencyCode; bool get biometricLockEnabled; bool get hasCompletedFirstRun; DateTime? get lastBackupAt; String? get backupSecretHex;
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $AppSettingsCopyWith<AppSettings> get copyWith => _$AppSettingsCopyWithImpl<AppS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.primaryCurrencyCode, primaryCurrencyCode) || other.primaryCurrencyCode == primaryCurrencyCode)&&(identical(other.biometricLockEnabled, biometricLockEnabled) || other.biometricLockEnabled == biometricLockEnabled)&&(identical(other.lastBackupAt, lastBackupAt) || other.lastBackupAt == lastBackupAt)&&(identical(other.backupSecretHex, backupSecretHex) || other.backupSecretHex == backupSecretHex));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.primaryCurrencyCode, primaryCurrencyCode) || other.primaryCurrencyCode == primaryCurrencyCode)&&(identical(other.biometricLockEnabled, biometricLockEnabled) || other.biometricLockEnabled == biometricLockEnabled)&&(identical(other.hasCompletedFirstRun, hasCompletedFirstRun) || other.hasCompletedFirstRun == hasCompletedFirstRun)&&(identical(other.lastBackupAt, lastBackupAt) || other.lastBackupAt == lastBackupAt)&&(identical(other.backupSecretHex, backupSecretHex) || other.backupSecretHex == backupSecretHex));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,primaryCurrencyCode,biometricLockEnabled,lastBackupAt,backupSecretHex);
+int get hashCode => Object.hash(runtimeType,primaryCurrencyCode,biometricLockEnabled,hasCompletedFirstRun,lastBackupAt,backupSecretHex);
 
 @override
 String toString() {
-  return 'AppSettings(primaryCurrencyCode: $primaryCurrencyCode, biometricLockEnabled: $biometricLockEnabled, lastBackupAt: $lastBackupAt, backupSecretHex: $backupSecretHex)';
+  return 'AppSettings(primaryCurrencyCode: $primaryCurrencyCode, biometricLockEnabled: $biometricLockEnabled, hasCompletedFirstRun: $hasCompletedFirstRun, lastBackupAt: $lastBackupAt, backupSecretHex: $backupSecretHex)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $AppSettingsCopyWith<$Res>  {
   factory $AppSettingsCopyWith(AppSettings value, $Res Function(AppSettings) _then) = _$AppSettingsCopyWithImpl;
 @useResult
 $Res call({
- String primaryCurrencyCode, bool biometricLockEnabled, DateTime? lastBackupAt, String? backupSecretHex
+ String primaryCurrencyCode, bool biometricLockEnabled, bool hasCompletedFirstRun, DateTime? lastBackupAt, String? backupSecretHex
 });
 
 
@@ -65,10 +65,11 @@ class _$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? primaryCurrencyCode = null,Object? biometricLockEnabled = null,Object? lastBackupAt = freezed,Object? backupSecretHex = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? primaryCurrencyCode = null,Object? biometricLockEnabled = null,Object? hasCompletedFirstRun = null,Object? lastBackupAt = freezed,Object? backupSecretHex = freezed,}) {
   return _then(_self.copyWith(
 primaryCurrencyCode: null == primaryCurrencyCode ? _self.primaryCurrencyCode : primaryCurrencyCode // ignore: cast_nullable_to_non_nullable
 as String,biometricLockEnabled: null == biometricLockEnabled ? _self.biometricLockEnabled : biometricLockEnabled // ignore: cast_nullable_to_non_nullable
+as bool,hasCompletedFirstRun: null == hasCompletedFirstRun ? _self.hasCompletedFirstRun : hasCompletedFirstRun // ignore: cast_nullable_to_non_nullable
 as bool,lastBackupAt: freezed == lastBackupAt ? _self.lastBackupAt : lastBackupAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,backupSecretHex: freezed == backupSecretHex ? _self.backupSecretHex : backupSecretHex // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -156,10 +157,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String primaryCurrencyCode,  bool biometricLockEnabled,  DateTime? lastBackupAt,  String? backupSecretHex)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String primaryCurrencyCode,  bool biometricLockEnabled,  bool hasCompletedFirstRun,  DateTime? lastBackupAt,  String? backupSecretHex)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.lastBackupAt,_that.backupSecretHex);case _:
+return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.hasCompletedFirstRun,_that.lastBackupAt,_that.backupSecretHex);case _:
   return orElse();
 
 }
@@ -177,10 +178,10 @@ return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.lastB
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String primaryCurrencyCode,  bool biometricLockEnabled,  DateTime? lastBackupAt,  String? backupSecretHex)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String primaryCurrencyCode,  bool biometricLockEnabled,  bool hasCompletedFirstRun,  DateTime? lastBackupAt,  String? backupSecretHex)  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings():
-return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.lastBackupAt,_that.backupSecretHex);case _:
+return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.hasCompletedFirstRun,_that.lastBackupAt,_that.backupSecretHex);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +198,10 @@ return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.lastB
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String primaryCurrencyCode,  bool biometricLockEnabled,  DateTime? lastBackupAt,  String? backupSecretHex)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String primaryCurrencyCode,  bool biometricLockEnabled,  bool hasCompletedFirstRun,  DateTime? lastBackupAt,  String? backupSecretHex)?  $default,) {final _that = this;
 switch (_that) {
 case _AppSettings() when $default != null:
-return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.lastBackupAt,_that.backupSecretHex);case _:
+return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.hasCompletedFirstRun,_that.lastBackupAt,_that.backupSecretHex);case _:
   return null;
 
 }
@@ -212,11 +213,12 @@ return $default(_that.primaryCurrencyCode,_that.biometricLockEnabled,_that.lastB
 @JsonSerializable()
 
 class _AppSettings extends AppSettings {
-  const _AppSettings({this.primaryCurrencyCode = 'USD', this.biometricLockEnabled = false, this.lastBackupAt, this.backupSecretHex}): super._();
+  const _AppSettings({this.primaryCurrencyCode = 'USD', this.biometricLockEnabled = false, this.hasCompletedFirstRun = false, this.lastBackupAt, this.backupSecretHex}): super._();
   factory _AppSettings.fromJson(Map<String, dynamic> json) => _$AppSettingsFromJson(json);
 
 @override@JsonKey() final  String primaryCurrencyCode;
 @override@JsonKey() final  bool biometricLockEnabled;
+@override@JsonKey() final  bool hasCompletedFirstRun;
 @override final  DateTime? lastBackupAt;
 @override final  String? backupSecretHex;
 
@@ -233,16 +235,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.primaryCurrencyCode, primaryCurrencyCode) || other.primaryCurrencyCode == primaryCurrencyCode)&&(identical(other.biometricLockEnabled, biometricLockEnabled) || other.biometricLockEnabled == biometricLockEnabled)&&(identical(other.lastBackupAt, lastBackupAt) || other.lastBackupAt == lastBackupAt)&&(identical(other.backupSecretHex, backupSecretHex) || other.backupSecretHex == backupSecretHex));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.primaryCurrencyCode, primaryCurrencyCode) || other.primaryCurrencyCode == primaryCurrencyCode)&&(identical(other.biometricLockEnabled, biometricLockEnabled) || other.biometricLockEnabled == biometricLockEnabled)&&(identical(other.hasCompletedFirstRun, hasCompletedFirstRun) || other.hasCompletedFirstRun == hasCompletedFirstRun)&&(identical(other.lastBackupAt, lastBackupAt) || other.lastBackupAt == lastBackupAt)&&(identical(other.backupSecretHex, backupSecretHex) || other.backupSecretHex == backupSecretHex));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,primaryCurrencyCode,biometricLockEnabled,lastBackupAt,backupSecretHex);
+int get hashCode => Object.hash(runtimeType,primaryCurrencyCode,biometricLockEnabled,hasCompletedFirstRun,lastBackupAt,backupSecretHex);
 
 @override
 String toString() {
-  return 'AppSettings(primaryCurrencyCode: $primaryCurrencyCode, biometricLockEnabled: $biometricLockEnabled, lastBackupAt: $lastBackupAt, backupSecretHex: $backupSecretHex)';
+  return 'AppSettings(primaryCurrencyCode: $primaryCurrencyCode, biometricLockEnabled: $biometricLockEnabled, hasCompletedFirstRun: $hasCompletedFirstRun, lastBackupAt: $lastBackupAt, backupSecretHex: $backupSecretHex)';
 }
 
 
@@ -253,7 +255,7 @@ abstract mixin class _$AppSettingsCopyWith<$Res> implements $AppSettingsCopyWith
   factory _$AppSettingsCopyWith(_AppSettings value, $Res Function(_AppSettings) _then) = __$AppSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- String primaryCurrencyCode, bool biometricLockEnabled, DateTime? lastBackupAt, String? backupSecretHex
+ String primaryCurrencyCode, bool biometricLockEnabled, bool hasCompletedFirstRun, DateTime? lastBackupAt, String? backupSecretHex
 });
 
 
@@ -270,10 +272,11 @@ class __$AppSettingsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? primaryCurrencyCode = null,Object? biometricLockEnabled = null,Object? lastBackupAt = freezed,Object? backupSecretHex = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? primaryCurrencyCode = null,Object? biometricLockEnabled = null,Object? hasCompletedFirstRun = null,Object? lastBackupAt = freezed,Object? backupSecretHex = freezed,}) {
   return _then(_AppSettings(
 primaryCurrencyCode: null == primaryCurrencyCode ? _self.primaryCurrencyCode : primaryCurrencyCode // ignore: cast_nullable_to_non_nullable
 as String,biometricLockEnabled: null == biometricLockEnabled ? _self.biometricLockEnabled : biometricLockEnabled // ignore: cast_nullable_to_non_nullable
+as bool,hasCompletedFirstRun: null == hasCompletedFirstRun ? _self.hasCompletedFirstRun : hasCompletedFirstRun // ignore: cast_nullable_to_non_nullable
 as bool,lastBackupAt: freezed == lastBackupAt ? _self.lastBackupAt : lastBackupAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,backupSecretHex: freezed == backupSecretHex ? _self.backupSecretHex : backupSecretHex // ignore: cast_nullable_to_non_nullable
 as String?,

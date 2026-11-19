@@ -10,6 +10,9 @@ import 'package:ispend/features/settings/presentation/cubit/settings_state.dart'
 /// Re-locks when the app is backgrounded (`paused` / `hidden`) so returning
 /// from the switcher requires Unlock again. Skips re-lock while an auth
 /// prompt is in flight (system UI can briefly change lifecycle).
+///
+/// If the device later loses biometric / credential support while lock is on,
+/// offers a one-time escape to disable lock so the user is never bricked.
 class BiometricGate extends StatefulWidget {
   const BiometricGate({
     required this.child,
@@ -30,6 +33,7 @@ class _BiometricGateState extends State<BiometricGate>
     with WidgetsBindingObserver {
   bool _unlocked = false;
   bool _busy = false;
+  bool _deviceSupported = true;
 
   bool get _lockEnabled =>
       context.read<SettingsCubit>().state.settings.biometricLockEnabled;
@@ -45,8 +49,11 @@ class _BiometricGateState extends State<BiometricGate>
     final enabled = _lockEnabled;
     _unlocked = !enabled;
     if (enabled) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _tryUnlock(auto: true));
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _refreshSupport();
+        if (!mounted) return;
+        await _tryUnlock(auto: true);
+      });
     }
   }
 
@@ -54,6 +61,12 @@ class _BiometricGateState extends State<BiometricGate>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  Future<void> _refreshSupport() async {
+    final supported = await widget.authService.isDeviceSupported();
+    if (!mounted) return;
+    setState(() => _deviceSupported = supported);
   }
 
   @override
@@ -72,7 +85,11 @@ class _BiometricGateState extends State<BiometricGate>
       case AppLifecycleState.resumed:
         // Stay on lock screen until the user unlocks (or auto prompt).
         if (!_unlocked && !_busy) {
-          _tryUnlock(auto: true);
+          _refreshSupport().then((_) {
+            if (mounted && !_unlocked && !_busy) {
+              _tryUnlock(auto: true);
+            }
+          });
         }
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
@@ -91,12 +108,50 @@ class _BiometricGateState extends State<BiometricGate>
     }
     if (_busy) return;
     setState(() => _busy = true);
+    await _refreshSupport();
     final ok = await widget.authService.authenticate();
     if (!mounted) return;
     setState(() {
       _busy = false;
       _unlocked = ok;
     });
+  }
+
+  Future<void> _disableLockEscape() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Turn off app lock?'),
+        content: const Text(
+          'This device no longer supports biometric or screen-lock authentication. '
+          'You can turn off ACORO lock so you are not locked out. '
+          'Re-enable lock later from Settings when device security is available.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('biometric_disable_lock_confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Turn off lock'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    // Prefer device credential when still possible; otherwise force-disable.
+    final authenticated = await widget.authService.authenticate(
+      reason: 'Confirm to turn off ACORO lock',
+    );
+    if (!mounted) return;
+    if (authenticated || !_deviceSupported) {
+      await context.read<SettingsCubit>().setBiometricLock(false);
+      if (!mounted) return;
+      setState(() => _unlocked = true);
+    }
   }
 
   @override
@@ -113,15 +168,27 @@ class _BiometricGateState extends State<BiometricGate>
           _tryUnlock(auto: true);
         }
       },
-      child: _unlocked ? widget.child : _LockScreen(onUnlock: _tryUnlock),
+      child: _unlocked
+          ? widget.child
+          : _LockScreen(
+              onUnlock: _tryUnlock,
+              showDisableEscape: !_deviceSupported,
+              onDisableLock: _disableLockEscape,
+            ),
     );
   }
 }
 
 class _LockScreen extends StatelessWidget {
-  const _LockScreen({required this.onUnlock});
+  const _LockScreen({
+    required this.onUnlock,
+    required this.showDisableEscape,
+    required this.onDisableLock,
+  });
 
   final VoidCallback onUnlock;
+  final bool showDisableEscape;
+  final VoidCallback onDisableLock;
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +213,10 @@ class _LockScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Authenticate to continue',
+                showDisableEscape
+                    ? 'Device lock is unavailable on this device'
+                    : 'Authenticate to continue',
+                textAlign: TextAlign.center,
                 style: TextStyle(color: financeColors.onSurfaceVariant),
               ),
               const SizedBox(height: 24),
@@ -156,6 +226,14 @@ class _LockScreen extends StatelessWidget {
                 icon: const Icon(Icons.fingerprint),
                 label: const Text('Unlock'),
               ),
+              if (showDisableEscape) ...[
+                const SizedBox(height: 12),
+                TextButton(
+                  key: const Key('biometric_disable_lock_button'),
+                  onPressed: onDisableLock,
+                  child: const Text('Turn off lock'),
+                ),
+              ],
             ],
           ),
         ),

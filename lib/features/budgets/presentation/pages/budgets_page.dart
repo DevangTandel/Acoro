@@ -42,6 +42,33 @@ class BudgetsPage extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmDeleteBudget(BuildContext context, String id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete budget?'),
+        content: const Text(
+          'This removes the spending limit for this category. '
+          'Past transactions are not affected.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('confirm_delete_budget_button'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await context.read<BudgetCubit>().deleteBudget(id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final categoryState = context.watch<CategoryCubit>().state;
@@ -67,8 +94,15 @@ class BudgetsPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: BlocBuilder<BudgetCubit, BudgetState>(
           builder: (context, budgetState) {
-            final progressList =
-                budgetState.computeProgress(txState.allTransactions);
+            final primaryCurrency = context
+                    .watch<SettingsCubit?>()
+                    ?.state
+                    .settings
+                    .primaryCurrencyCode;
+            final progressList = budgetState.computeProgress(
+              txState.allTransactions,
+              primaryCurrencyCode: primaryCurrency,
+            );
             final categoriesById = {
               for (final c in categoryState.categories) c.id: c,
             };
@@ -78,15 +112,21 @@ class BudgetsPage extends StatelessWidget {
                 budgetState: budgetState,
                 progressList: progressList,
                 categoriesById: categoriesById,
-                totalSpent: budgetState
-                    .computeTotalBudgetedSpent(txState.allTransactions),
+                totalSpent: budgetState.computeTotalBudgetedSpent(
+                  txState.allTransactions,
+                  primaryCurrencyCode: primaryCurrency,
+                ),
+                expenseCategories: expenseCategories,
                 onEditBudget: (b) => _openBudgetDialog(
                   context,
                   expenseCategories: expenseCategories,
                   existingBudget: b,
                 ),
-                onDeleteBudget: (id) =>
-                    context.read<BudgetCubit>().deleteBudget(id),
+                onDeleteBudget: (id) => _confirmDeleteBudget(context, id),
+                onCreateBudget: () => _openBudgetDialog(
+                  context,
+                  expenseCategories: expenseCategories,
+                ),
               ),
               secondaryPane: _BudgetsChartAnalyticsPane(
                 progressList: progressList,
@@ -106,16 +146,20 @@ class _BudgetsMasterPane extends StatelessWidget {
     required this.progressList,
     required this.categoriesById,
     required this.totalSpent,
+    required this.expenseCategories,
     required this.onEditBudget,
     required this.onDeleteBudget,
+    required this.onCreateBudget,
   });
 
   final BudgetState budgetState;
   final List<BudgetProgress> progressList;
   final Map<String, Category> categoriesById;
   final Money totalSpent;
+  final List<Category> expenseCategories;
   final ValueChanged<BudgetEntity> onEditBudget;
   final ValueChanged<String> onDeleteBudget;
+  final VoidCallback onCreateBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +174,8 @@ class _BudgetsMasterPane extends StatelessWidget {
     final selectedMonthDate =
         DateTime.utc(budgetState.year, budgetState.month, 24);
     final monthLabel = DateFormat('MMMM yyyy').format(selectedMonthDate);
-    final totalLimit = budgetState.totalMonthlyBudgetLimit;
+    final totalLimit =
+        budgetState.totalMonthlyBudgetLimit(primaryCurrencyCode: currencyCode);
     final overallRatio = totalLimit.minorUnits > 0
         ? (totalSpent.minorUnits / totalLimit.minorUnits).clamp(0.0, 1.0)
         : 0.0;
@@ -165,12 +210,38 @@ class _BudgetsMasterPane extends StatelessWidget {
         if (progressList.isEmpty)
           SurfaceCard(
             padding: const EdgeInsets.all(24),
-            child: Text(
-              'No category budgets set for $monthLabel.\nTap + to add spending limits.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: financeColors.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.pie_chart_outline_rounded,
+                  size: 40,
+                  color: financeColors.onSurface,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'No budgets yet',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Set a spending limit for $monthLabel to track progress.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: financeColors.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.tonalIcon(
+                  key: const Key('budgets_empty_set_budget_button'),
+                  onPressed:
+                      expenseCategories.isEmpty ? null : onCreateBudget,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Set a budget'),
+                ),
+              ],
             ),
           )
         else

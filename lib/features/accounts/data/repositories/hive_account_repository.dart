@@ -148,7 +148,6 @@ class HiveAccountRepository implements AccountRepository {
       final txKeysToDelete = <dynamic>[];
       for (final entry in txBox.toMap().entries) {
         final raw = entry.value;
-        if (raw is! Map) continue;
         final map = _deepCastMap(raw);
         final srcId = map['accountId']?.toString();
         final destId = map['destinationAccountId']?.toString();
