@@ -357,7 +357,11 @@ class _FakeBackupService implements LocalBackupService {
   }
 
   @override
-  Future<Result<void>> restoreBackup(File file, {String? passphrase}) async =>
+  Future<Result<void>> restoreBackup(
+    File file, {
+    String? passphrase,
+    Directory? overrideDirectory,
+  }) async =>
       const Result.success(null);
 }
 
@@ -368,7 +372,9 @@ class _FakeClearDataService implements ClearFinancialDataService {
   final _FakeSettingsRepository _settingsRepo;
 
   @override
-  Future<Result<void>> clearAllFinancialData() async {
+  Future<Result<void>> clearAllFinancialData({
+    Directory? documentsDirectory,
+  }) async {
     _store.accounts.clear();
     _store.transactions.clear();
     _store.budgets.clear();
@@ -1196,6 +1202,10 @@ void main() {
       await tester.ensureVisible(eur);
       await tester.tap(eur);
       await tester.pumpAndSettle();
+      // Existing USD accounts → impact warning must be confirmed.
+      expect(find.text('Change primary currency?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm_primary_currency_change')));
+      await tester.pumpAndSettle();
       expect(settingsRepo.settings.primaryCurrencyCode, 'EUR');
 
       final categoriesRow = find.byKey(
@@ -1235,6 +1245,11 @@ void main() {
         find.byKey(const Key('delete_all_data_button')),
       );
       await tester.tap(find.byKey(const Key('delete_all_data_button')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('delete_all_confirm_field')),
+        'DELETE',
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm_delete_all_data_button')));
       await tester.pumpAndSettle();

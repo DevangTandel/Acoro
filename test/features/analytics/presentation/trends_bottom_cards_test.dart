@@ -48,7 +48,7 @@ void main() {
           ),
           categoryName: 'Food',
           iconKey: 'shopping_bag',
-          statusLabel: 'Stabilizing',
+          statusLabel: 'Typical',
         ),
         TrendIndicatorEntry(
           transaction: TransactionEntity(
@@ -63,7 +63,7 @@ void main() {
           ),
           categoryName: 'Salary',
           iconKey: 'payments',
-          statusLabel: 'Recurring',
+          statusLabel: 'Income',
         ),
       ];
 
@@ -131,7 +131,7 @@ void main() {
       expect(find.text('View Detailed Log'), findsOneWidget);
       expect(find.text('Grocery Market'), findsOneWidget);
       expect(find.text(r'-$142.00'), findsOneWidget);
-      expect(find.text('Stabilizing'), findsOneWidget);
+      expect(find.text('Typical'), findsOneWidget);
       expect(find.text('Salary Deposit'), findsOneWidget);
       expect(find.text(r'+$8,400.00'), findsOneWidget);
     },

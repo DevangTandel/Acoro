@@ -50,17 +50,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final now = DateTime.now();
     _selectedDate = DateTime(now.year, now.month, now.day);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _syncBudgetMonth();
       _pushFilter();
     });
-  }
-
-  void _syncBudgetMonth() {
-    final cubit = context.read<BudgetCubit>();
-    if (cubit.state.year != _selectedDate.year ||
-        cubit.state.month != _selectedDate.month) {
-      cubit.changeMonth(year: _selectedDate.year, month: _selectedDate.month);
-    }
   }
 
   void _shiftMonth(int delta) {
@@ -75,7 +66,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
       _selectedDate = DateTime(nextMonth.year, nextMonth.month, day);
       _dateScope = _TxDateScope.month;
     });
-    _syncBudgetMonth();
     _pushFilter(type: context.read<TransactionBloc>().state.filter.type);
   }
 
@@ -84,7 +74,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
       _selectedDate = DateTime(day.year, day.month, day.day);
       _dateScope = _TxDateScope.day;
     });
-    _syncBudgetMonth();
     _pushFilter(type: context.read<TransactionBloc>().state.filter.type);
   }
 
@@ -176,9 +165,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
         ?.state
         .settings
         .primaryCurrencyCode;
+    // Highlight uses the visible Transactions month without mutating BudgetCubit
+    // (which would change Home / Analysis budget math).
     final budgetProgress = budgetState.computeProgress(
       txState.allTransactions,
       primaryCurrencyCode: primaryCurrency,
+      forYear: _selectedDate.year,
+      forMonth: _selectedDate.month,
     );
     budgetProgress.sort(
       (a, b) => b.utilizationRatio.compareTo(a.utilizationRatio),

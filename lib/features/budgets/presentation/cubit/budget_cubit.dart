@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:ispend/core/domain/local_calendar.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/domain/repositories/budget_repository.dart';
@@ -12,8 +13,8 @@ class BudgetCubit extends Cubit<BudgetState> {
   BudgetCubit(this._repository)
       : super(
           BudgetState(
-            year: DateTime.now().toUtc().year,
-            month: DateTime.now().toUtc().month,
+            year: LocalCalendar.currentYearMonth().$1,
+            month: LocalCalendar.currentYearMonth().$2,
           ),
         );
 

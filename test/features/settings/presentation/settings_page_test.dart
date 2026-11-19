@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/error/result.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
@@ -109,6 +110,11 @@ void main() {
     when(
       () => backup.createBackup(passphrase: any(named: 'passphrase')),
     ).thenAnswer((_) async => Result.success(File('backup.ispendbak')));
+    when(
+      () => clearService.clearAllFinancialData(
+        documentsDirectory: any(named: 'documentsDirectory'),
+      ),
+    ).thenAnswer((_) async => const Result.success(null));
     when(
       () => clearService.clearAllFinancialData(),
     ).thenAnswer((_) async => const Result.success(null));
@@ -249,5 +255,107 @@ void main() {
     verify(
       () => backup.createBackup(passphrase: 'secure-pass'),
     ).called(1);
+  });
+
+  testWidgets('primary currency change warns when accounts mismatch', (
+    tester,
+  ) async {
+    when(() => accountRepo.watchAccounts()).thenAnswer(
+      (_) => Stream.value([
+        Account(
+          id: 'a1',
+          name: 'Cash',
+          type: AccountType.cash,
+          balance: Money.fromDecimalString('10.00', currencyCode: 'USD'),
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+      ]),
+    );
+
+    final previousOnError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.toString().contains('overflowed') ||
+          details.toString().contains('deactivated widget')) {
+        return;
+      }
+      previousOnError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = previousOnError);
+
+    await pumpPage(tester);
+
+    await tester.ensureVisible(
+      find.byKey(const Key('settings_primary_currency_row')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings_primary_currency_row')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('currency_option_EUR')));
+    await tester.tap(find.byKey(const Key('currency_option_EUR')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Change primary currency?'), findsOneWidget);
+    expect(find.textContaining('account(s)'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    verifyNever(
+      () => settingsRepo.saveSettings(
+        any(
+          that: isA<AppSettings>().having(
+            (s) => s.primaryCurrencyCode,
+            'currency',
+            'EUR',
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('currency_option_EUR')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm_primary_currency_change')));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => settingsRepo.saveSettings(
+        any(
+          that: isA<AppSettings>().having(
+            (s) => s.primaryCurrencyCode,
+            'currency',
+            'EUR',
+          ),
+        ),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('delete-all requires typing DELETE before wipe', (tester) async {
+    await pumpPage(tester);
+
+    await tester.ensureVisible(find.byKey(const Key('delete_all_data_button')));
+    await tester.tap(find.byKey(const Key('delete_all_data_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('delete_all_confirm_field')), findsOneWidget);
+    expect(find.byKey(const Key('confirm_delete_all_data_button')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('confirm_delete_all_data_button')));
+    await tester.pumpAndSettle();
+    verifyNever(() => clearService.clearAllFinancialData());
+    verifyNever(
+      () => clearService.clearAllFinancialData(
+        documentsDirectory: any(named: 'documentsDirectory'),
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('delete_all_confirm_field')),
+      'DELETE',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm_delete_all_data_button')));
+    await tester.pumpAndSettle();
+
+    verify(() => clearService.clearAllFinancialData()).called(1);
   });
 }

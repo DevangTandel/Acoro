@@ -8,6 +8,7 @@ import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
+import 'package:ispend/features/accounts/domain/services/accounts_month_metrics.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_state.dart';
@@ -64,6 +65,11 @@ class _AccountsPageState extends State<AccountsPage> {
     final windowInfo = AdaptiveWindowInfo.of(context);
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final txBloc = context.watch<TransactionBloc?>();
+    final primaryCurrency = context
+        .watch<SettingsCubit?>()
+        ?.state
+        .settings
+        .primaryCurrencyCode;
 
     return Scaffold(
       appBar: PlainTopBar(
@@ -132,7 +138,10 @@ class _AccountsPageState extends State<AccountsPage> {
                 isSearching: _isSearching,
                 searchQuery: _searchQuery,
                 onSearchChanged: (q) => setState(() => _searchQuery = q),
-                monthlyNetCashflow: txBloc?.state.filteredNetCashflow,
+                monthlyNetCashflow: AccountsMonthMetrics.monthlyNetCashflow(
+                  transactions: txBloc?.state.allTransactions ?? const [],
+                  primaryCurrencyCode: primaryCurrency,
+                ),
                 onSelectAccount: (account) {
                   context.read<AccountBloc>().add(
                         AccountEvent.selected(account.id),

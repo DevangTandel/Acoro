@@ -12,6 +12,40 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/settings/data/repositories/hive_settings_repository.dart';
 import 'package:ispend/features/settings/domain/entities/app_settings.dart';
 import 'package:ispend/features/settings/domain/services/local_backup_service.dart';
+import 'package:pointycastle/export.dart';
+
+Future<File> _writeV2Envelope({
+  required Directory directory,
+  required String passphrase,
+  required Map<String, dynamic> snapshot,
+}) async {
+  final salt = Uint8List.fromList(List<int>.generate(16, (i) => i + 1));
+  final derivator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))
+    ..init(
+      Pbkdf2Parameters(salt, HiveLocalBackupService.pbkdf2Iterations, 32),
+    );
+  final keyBytes =
+      derivator.process(Uint8List.fromList(utf8.encode(passphrase)));
+  final key = enc.Key(keyBytes);
+  final iv = enc.IV.fromSecureRandom(16);
+  final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.gcm));
+  final encrypted = encrypter.encryptBytes(
+    utf8.encode(jsonEncode(snapshot)),
+    iv: iv,
+  );
+  final file = File('${directory.path}/crafted.ispendbak');
+  await file.writeAsString(
+    jsonEncode({
+      'v': 2,
+      'kdf': HiveLocalBackupService.kdfPbkdf2Sha256,
+      'iterations': HiveLocalBackupService.pbkdf2Iterations,
+      'salt': base64Encode(salt),
+      'iv': base64Encode(iv.bytes),
+      'data': encrypted.base64,
+    }),
+  );
+  return file;
+}
 
 void main() {
   late Directory tempDir;
@@ -77,6 +111,7 @@ void main() {
       final restore = await backupService.restoreBackup(
         create.dataOrNull!,
         passphrase: passphrase,
+        overrideDirectory: backupDir,
       );
       expect(restore.isSuccess, isTrue);
       expect(dbService.accountsBox.get('acc_1')?['name'], 'Checking');
@@ -86,7 +121,15 @@ void main() {
     },
   );
 
-  test('restoreBackup fails on wrong passphrase', () async {
+  test('restoreBackup fails on wrong passphrase without clearing data', () async {
+    await dbService.accountsBox.put('acc_keep', {
+      'id': 'acc_keep',
+      'name': 'Keep Me',
+      'type': 'bankAccount',
+      'balance': {'minorUnits': 500, 'currencyCode': 'USD', 'decimalDigits': 2},
+      'createdAt': DateTime.utc(2026, 1, 1).toIso8601String(),
+    });
+
     final backupDir = Directory('${tempDir.path}/out')..createSync();
     final create = await backupService.createBackup(
       passphrase: 'correct-pass',
@@ -94,15 +137,111 @@ void main() {
     );
     expect(create.isSuccess, isTrue);
 
+    // Replace live data so a buggy clear would be visible.
+    await dbService.accountsBox.put('acc_keep', {
+      'id': 'acc_keep',
+      'name': 'Keep Me',
+      'type': 'bankAccount',
+      'balance': {'minorUnits': 500, 'currencyCode': 'USD', 'decimalDigits': 2},
+      'createdAt': DateTime.utc(2026, 1, 1).toIso8601String(),
+    });
+
     final restore = await backupService.restoreBackup(
       create.dataOrNull!,
       passphrase: 'wrong-pass!',
+      overrideDirectory: backupDir,
     );
     expect(restore.isFailure, isTrue);
     expect(
       restore.failureOrNull!.message,
       'Wrong passphrase or corrupt backup',
     );
+    expect(dbService.accountsBox.get('acc_keep')?['name'], 'Keep Me');
+  });
+
+  test('restoreBackup rejects corrupt snapshot before mutating', () async {
+    await dbService.accountsBox.put('acc_live', {
+      'id': 'acc_live',
+      'name': 'Live',
+      'type': 'bankAccount',
+      'balance': {'minorUnits': 100, 'currencyCode': 'USD', 'decimalDigits': 2},
+      'createdAt': DateTime.utc(2026, 1, 1).toIso8601String(),
+    });
+
+    const passphrase = 'portable-pass';
+    final backupDir = Directory('${tempDir.path}/corrupt')..createSync();
+    final file = await _writeV2Envelope(
+      directory: backupDir,
+      passphrase: passphrase,
+      snapshot: {
+        'schemaVersion': 1,
+        'accounts': {
+          'bad': {'id': 'bad', 'name': 'Nope'},
+        },
+        'categories': <String, dynamic>{},
+        'transactions': <String, dynamic>{},
+        'budgets': <String, dynamic>{},
+        'settings': <String, dynamic>{},
+      },
+    );
+
+    final restore = await backupService.restoreBackup(
+      file,
+      passphrase: passphrase,
+      overrideDirectory: backupDir,
+    );
+    expect(restore.isFailure, isTrue);
+    expect(
+      restore.failureOrNull!.message,
+      'Backup contains a corrupt account',
+    );
+    expect(dbService.accountsBox.get('acc_live')?['name'], 'Live');
+  });
+
+  test('restoreBackup rolls back when apply fails mid-way', () async {
+    await dbService.accountsBox.put('acc_prior', {
+      'id': 'acc_prior',
+      'name': 'Prior',
+      'type': 'bankAccount',
+      'balance': {'minorUnits': 900, 'currencyCode': 'USD', 'decimalDigits': 2},
+      'createdAt': DateTime.utc(2026, 1, 1).toIso8601String(),
+    });
+
+    final backupDir = Directory('${tempDir.path}/out')..createSync();
+    final create = await backupService.createBackup(
+      passphrase: 'portable-pass',
+      overrideDirectory: backupDir,
+    );
+    expect(create.isSuccess, isTrue);
+
+    // Change live data so restore target differs from prior.
+    await dbService.accountsBox.clear();
+    await dbService.accountsBox.put('acc_prior', {
+      'id': 'acc_prior',
+      'name': 'Prior Changed',
+      'type': 'bankAccount',
+      'balance': {'minorUnits': 900, 'currencyCode': 'USD', 'decimalDigits': 2},
+      'createdAt': DateTime.utc(2026, 1, 1).toIso8601String(),
+    });
+
+    HiveLocalBackupService.debugThrowAfterFirstBoxClear = () {
+      throw StateError('simulated crash after first box');
+    };
+    addTearDown(() {
+      HiveLocalBackupService.debugThrowAfterFirstBoxClear = null;
+    });
+
+    final restore = await backupService.restoreBackup(
+      create.dataOrNull!,
+      passphrase: 'portable-pass',
+      overrideDirectory: backupDir,
+    );
+    expect(restore.isFailure, isTrue);
+    expect(
+      restore.failureOrNull!.message,
+      'Restore failed; previous data reinstated',
+    );
+    expect(dbService.accountsBox.get('acc_prior')?['name'], 'Prior Changed');
   });
 
   test('createBackup rejects short passphrase', () async {
@@ -165,7 +304,10 @@ void main() {
       );
 
     await dbService.accountsBox.clear();
-    final restore = await backupService.restoreBackup(file);
+    final restore = await backupService.restoreBackup(
+      file,
+      overrideDirectory: tempDir,
+    );
     expect(restore.isSuccess, isTrue);
     expect(dbService.accountsBox.get('acc_legacy')?['name'], 'Legacy');
   });

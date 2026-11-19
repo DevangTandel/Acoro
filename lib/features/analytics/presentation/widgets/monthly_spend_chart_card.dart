@@ -53,7 +53,7 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final now = (widget.referenceDate ?? DateTime.now()).toUtc();
+    final nowLocal = (widget.referenceDate ?? DateTime.now()).toLocal();
     final years = DashboardMetricsCalculator.availableTransactionYears(
       transactions: widget.transactions,
       referenceDate: widget.referenceDate,
@@ -71,7 +71,8 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
     // Extra headroom so always-on bar labels don't clip the rod tops.
     final chartMaxY = maxY > 0 ? maxY * 1.32 : 100.0;
 
-    final activeMonth = _selectedYear == now.year ? now.month : null;
+    final activeMonth =
+        _selectedYear == nowLocal.year ? nowLocal.month : null;
 
     return SurfaceCard(
       key: const Key('monthly_spend_chart_card'),

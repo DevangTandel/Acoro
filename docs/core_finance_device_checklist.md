@@ -25,3 +25,12 @@ Manual gate before declaring dogfood / internal builds ready. Listing work stays
 ## Honesty
 - [ ] Analysis empty state when no transactions
 - [ ] Settings shows “not financial advice” note
+- [ ] No AI / Financial Health / confidence score marketing on Home or Analysis
+
+## P0 trust
+- [ ] Restore with wrong passphrase — data unchanged
+- [ ] Device TZ ≠ UTC: expense near midnight — same month on Home/Tx/Budgets
+- [ ] Browse old month on Transactions → Home budgets unchanged
+- [ ] Accounts month delta matches Home net for primary currency
+- [ ] Change primary currency — see warning counts when mismatches exist
+- [ ] Delete all requires typing DELETE; local backup files purged

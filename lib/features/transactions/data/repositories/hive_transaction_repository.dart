@@ -7,13 +7,16 @@ import 'package:ispend/core/error/result.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/services/ledger_write_journal.dart';
 import 'package:ispend/features/transactions/domain/services/transaction_balance_ledger.dart';
 
 @LazySingleton(as: TransactionRepository)
 class HiveTransactionRepository implements TransactionRepository {
-  HiveTransactionRepository(this._dbService);
+  HiveTransactionRepository(this._dbService)
+      : _journal = LedgerWriteJournal(_dbService);
 
   final HiveDatabaseService _dbService;
+  final LedgerWriteJournal _journal;
 
   @override
   Stream<List<TransactionEntity>> watchTransactions() {
@@ -52,6 +55,7 @@ class HiveTransactionRepository implements TransactionRepository {
 
     try {
       final normalized = transaction.copyWith(title: transaction.title.trim());
+      final accountsBefore = _snapshotAffectedAccounts(normalized);
       final accountsMap = <String, Account>{};
 
       final deltaResult = TransactionBalanceLedger.applyImpact(
@@ -64,10 +68,15 @@ class HiveTransactionRepository implements TransactionRepository {
         return Result.failure(deltaResult);
       }
 
-      await _dbService.accountsBox.putAll({
+      final accountsAfter = {
         for (final entry in accountsMap.entries) entry.key: entry.value.toJson(),
-      });
-      await _dbService.transactionsBox.put(normalized.id, normalized.toJson());
+      };
+      await _journal.runCreate(
+        transactionId: normalized.id,
+        accountsBefore: accountsBefore,
+        accountsAfter: accountsAfter,
+        transactionJson: normalized.toJson(),
+      );
 
       return Result.success(normalized);
     } catch (e) {
@@ -101,6 +110,10 @@ class HiveTransactionRepository implements TransactionRepository {
       final normalized =
           updatedTransaction.copyWith(title: updatedTransaction.title.trim());
 
+      final accountsBefore = {
+        ..._snapshotAffectedAccounts(previousTx),
+        ..._snapshotAffectedAccounts(normalized),
+      };
       final stagedAccounts = <String, Account>{};
 
       final reverseFailure = TransactionBalanceLedger.applyImpact(
@@ -123,11 +136,17 @@ class HiveTransactionRepository implements TransactionRepository {
         return Result.failure(applyFailure);
       }
 
-      await _dbService.accountsBox.putAll({
+      final accountsAfter = {
         for (final entry in stagedAccounts.entries)
           entry.key: entry.value.toJson(),
-      });
-      await _dbService.transactionsBox.put(normalized.id, normalized.toJson());
+      };
+      await _journal.runUpdate(
+        transactionId: normalized.id,
+        accountsBefore: accountsBefore,
+        accountsAfter: accountsAfter,
+        previousTransactionJson: previousTx.toJson(),
+        transactionJson: normalized.toJson(),
+      );
 
       return Result.success(normalized);
     } catch (e) {
@@ -151,6 +170,7 @@ class HiveTransactionRepository implements TransactionRepository {
       }
 
       final existingTx = TransactionEntity.fromJson(_deepCastMap(existingRaw));
+      final accountsBefore = _snapshotAffectedAccounts(existingTx);
       final stagedAccounts = <String, Account>{};
 
       final reverseFailure = TransactionBalanceLedger.applyImpact(
@@ -163,11 +183,16 @@ class HiveTransactionRepository implements TransactionRepository {
         return Result.failure(reverseFailure);
       }
 
-      await _dbService.accountsBox.putAll({
+      final accountsAfter = {
         for (final entry in stagedAccounts.entries)
           entry.key: entry.value.toJson(),
-      });
-      await _dbService.transactionsBox.delete(transactionId);
+      };
+      await _journal.runDelete(
+        transactionId: transactionId,
+        accountsBefore: accountsBefore,
+        accountsAfter: accountsAfter,
+        previousTransactionJson: existingTx.toJson(),
+      );
 
       return const Result.success(null);
     } catch (e) {
@@ -235,6 +260,23 @@ class HiveTransactionRepository implements TransactionRepository {
     final raw = _dbService.accountsBox.get(accountId);
     if (raw == null) return null;
     return Account.fromJson(_deepCastMap(raw));
+  }
+
+  Map<String, Map<String, dynamic>> _snapshotAffectedAccounts(
+    TransactionEntity tx,
+  ) {
+    final ids = <String>{tx.accountId};
+    final dest = tx.destinationAccountId;
+    if (dest != null && dest.isNotEmpty) ids.add(dest);
+
+    final out = <String, Map<String, dynamic>>{};
+    for (final id in ids) {
+      final raw = _dbService.accountsBox.get(id);
+      if (raw is Map) {
+        out[id] = Map<String, dynamic>.from(_deepCastMap(raw));
+      }
+    }
+    return out;
   }
 
   List<TransactionEntity> _readAllSorted() {

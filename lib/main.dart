@@ -19,6 +19,7 @@ import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart'
 import 'package:ispend/features/settings/presentation/pages/startup_recovery_page.dart';
 import 'package:ispend/features/settings/presentation/widgets/biometric_gate.dart';
 import 'package:ispend/features/settings/presentation/widgets/first_run_gate.dart';
+import 'package:ispend/features/transactions/domain/services/ledger_write_journal.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 
@@ -30,7 +31,9 @@ Future<void> main() async {
 Future<void> _bootstrap() async {
   try {
     await configureDependencies();
-    await getIt<HiveDatabaseService>().init();
+    final db = getIt<HiveDatabaseService>();
+    await db.init();
+    await LedgerWriteJournal(db).recoverPendingOps();
     _runMainApp();
   } catch (error, stack) {
     debugPrint('Startup failed: $error\n$stack');
@@ -112,7 +115,9 @@ Future<void> _wipeThenBootstrap() async {
   await _ensureDependencies();
   await _ensureHivePath();
   await getIt<HiveDatabaseService>().wipeLocalData();
-  await getIt<HiveDatabaseService>().init();
+  final db = getIt<HiveDatabaseService>();
+  await db.init();
+  await LedgerWriteJournal(db).recoverPendingOps();
   _runMainApp();
 }
 
@@ -123,6 +128,7 @@ Future<String?> _restoreThenBootstrap(File file, String passphrase) async {
     final db = getIt<HiveDatabaseService>();
     await db.wipeLocalData();
     await db.init();
+    await LedgerWriteJournal(db).recoverPendingOps();
     final result = await getIt<LocalBackupService>().restoreBackup(
       file,
       passphrase: passphrase,

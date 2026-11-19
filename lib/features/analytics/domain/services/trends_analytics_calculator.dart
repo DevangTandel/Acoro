@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:ispend/core/domain/currency_option.dart';
+import 'package:ispend/core/domain/local_calendar.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
@@ -150,7 +151,8 @@ abstract final class TrendsAnalyticsCalculator {
     DateTime? referenceDate,
     String? primaryCurrencyCode,
   }) {
-    final now = (referenceDate ?? DateTime.now()).toUtc();
+    final nowLocal = (referenceDate ?? DateTime.now()).toLocal();
+    final (nowYear, nowMonth) = LocalCalendar.yearMonth(nowLocal);
     final categoriesById = {for (final c in categories) c.id: c};
     final currency = primaryCurrencyCode ??
         (transactions.isNotEmpty
@@ -162,11 +164,11 @@ abstract final class TrendsAnalyticsCalculator {
     // 1. Cash Flow Series (Weekly / Monthly / Yearly)
     final cashFlowSeries = switch (period) {
       TrendTimePeriod.weekly =>
-        _buildWeeklySeries(transactions, now, currency),
+        _buildWeeklySeries(transactions, nowLocal.toUtc(), currency),
       TrendTimePeriod.monthly =>
-        _buildMonthlySeries(transactions, now, currency),
+        _buildMonthlySeries(transactions, nowLocal.toUtc(), currency),
       TrendTimePeriod.yearly =>
-        _buildYearlySeries(transactions, now, currency),
+        _buildYearlySeries(transactions, nowLocal.toUtc(), currency),
     };
 
     // 2. Performance Monitor: This Month vs Last + Budget Utilization
@@ -174,14 +176,14 @@ abstract final class TrendsAnalyticsCalculator {
     var currentMonthIncomeMinor = 0;
     var prevMonthExpenseMinor = 0;
 
-    final prevMonthDate = DateTime.utc(now.year, now.month - 1, 1);
+    final prevMonthLocal = DateTime(nowYear, nowMonth - 1, 1);
+    final (prevYear, prevMonth) = LocalCalendar.yearMonth(prevMonthLocal);
     final currentMonthMinorByCategory = <String, int>{};
 
     for (final tx in transactions) {
       if (tx.amount.currencyCode != currency) continue;
-      final txUtc = tx.occurredAt.toUtc();
 
-      if (txUtc.year == now.year && txUtc.month == now.month) {
+      if (LocalCalendar.isInLocalMonth(tx.occurredAt, nowYear, nowMonth)) {
         if (tx.type.isExpense) {
           currentMonthExpenseMinor += tx.amount.minorUnits;
           if (tx.categoryId != null) {
@@ -192,8 +194,11 @@ abstract final class TrendsAnalyticsCalculator {
         } else if (tx.type.isIncome) {
           currentMonthIncomeMinor += tx.amount.minorUnits;
         }
-      } else if (txUtc.year == prevMonthDate.year &&
-          txUtc.month == prevMonthDate.month &&
+      } else if (LocalCalendar.isInLocalMonth(
+            tx.occurredAt,
+            prevYear,
+            prevMonth,
+          ) &&
           tx.type.isExpense) {
         prevMonthExpenseMinor += tx.amount.minorUnits;
       }
@@ -291,10 +296,8 @@ abstract final class TrendsAnalyticsCalculator {
     final projectedAnnualMinor =
         monthlyNetSavingsMinor > 0 ? monthlyNetSavingsMinor * 12 : 0;
     final nextMonthTargetMinor = monthlyNetSavingsMinor;
-    final confidenceScore = monthlyNetSavingsMinor > 0
-        ? (70 + (budgetRatio < 0.8 ? 20 : 0) - (budgetRatio > 0.9 ? 15 : 0))
-            .clamp(0, 100)
-        : 0;
+    // Confidence score is not shown in product UI (honesty pass).
+    const confidenceScore = 0;
 
     // 6. Trend Indicators (Recent transactions with trajectory status)
     final expenseTxCount =
@@ -314,10 +317,10 @@ abstract final class TrendsAnalyticsCalculator {
               ? 'trending_up'
               : (categoriesById[tx.categoryId]?.iconKey ?? 'category'),
           statusLabel: tx.type.isIncome
-              ? 'Recurring'
+              ? 'Income'
               : (tx.amount.minorUnits > avgExpenseMinor * 2
-                  ? 'High Impact'
-                  : 'Stabilizing'),
+                  ? 'Larger than usual'
+                  : 'Typical'),
         ),
     ];
 

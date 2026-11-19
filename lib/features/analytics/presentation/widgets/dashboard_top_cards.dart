@@ -277,7 +277,7 @@ class AiCoachInsightCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.auto_awesome_rounded,
+                  Icons.insights_rounded,
                   size: 15,
                   color: financeColors.aiAccent,
                 ),

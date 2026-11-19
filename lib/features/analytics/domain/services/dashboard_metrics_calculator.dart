@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:ispend/core/domain/currency_option.dart';
+import 'package:ispend/core/domain/local_calendar.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
@@ -114,7 +115,8 @@ abstract final class DashboardMetricsCalculator {
     DateTime? referenceDate,
     String? primaryCurrencyCode,
   }) {
-    final now = (referenceDate ?? DateTime.now()).toUtc();
+    final nowLocal = (referenceDate ?? DateTime.now()).toLocal();
+    final (nowYear, nowMonth) = LocalCalendar.yearMonth(nowLocal);
     final categoriesById = {for (final c in categories) c.id: c};
 
     // 1. Current Liquid Balance (Cash + Bank Accounts) & Total Net Worth
@@ -187,11 +189,14 @@ abstract final class DashboardMetricsCalculator {
 
     for (final tx in transactions) {
       if (tx.amount.currencyCode != primaryCurrency) continue;
-      final txUtc = tx.occurredAt.toUtc();
+      final txLocal = tx.occurredAt.toLocal();
 
       final isCurrentMonth =
-          txUtc.year == now.year && txUtc.month == now.month;
-      final isToday = isCurrentMonth && txUtc.day == now.day;
+          LocalCalendar.isInLocalMonth(tx.occurredAt, nowYear, nowMonth);
+      final isToday = isCurrentMonth &&
+          txLocal.year == nowLocal.year &&
+          txLocal.month == nowLocal.month &&
+          txLocal.day == nowLocal.day;
 
       if (isCurrentMonth) {
         if (tx.type.isIncome) {
@@ -230,24 +235,14 @@ abstract final class DashboardMetricsCalculator {
           ((netSaved / monthlyIncome.minorUnits) * 100).clamp(-100.0, 100.0);
     }
 
-    // Health score requires current-month activity; otherwise stay at 0
-    // (avoid the old misleading base of ~70 with empty / stale data).
-    final hasCurrentMonthActivity =
-        monthlyIncomeMinor > 0 || monthlyExpensesMinor > 0;
-    final int healthScore;
-    if (!hasCurrentMonthActivity) {
-      healthScore = 0;
-    } else {
-      final exceededBudgetsCount =
-          budgetProgressList.where((b) => b.alertLevel.isExceeded).length;
-      final baseScore = 50 + (savingsRatePercent * 0.5).round();
-      healthScore = (baseScore - (exceededBudgetsCount * 8)).clamp(0, 100);
-    }
+    // Financial health score is not shown in product UI (honesty pass).
+    // Kept as 0 so unused consumers cannot surface a fake heuristic.
+    const healthScore = 0;
 
     // 4. 6-bar Mini Spending Trend (normalized); empty when no expense data.
     final trendBars = _computeSixBarTrend(
       transactions: transactions,
-      now: now,
+      now: nowLocal.toUtc(),
     );
 
     // 5. Emergency Fund Progress — target is 3× monthly expenses only when
@@ -329,11 +324,11 @@ abstract final class DashboardMetricsCalculator {
 
     for (final tx in transactions) {
       if (!tx.type.isExpense) continue;
-      final txUtc = tx.occurredAt.toUtc();
-      if (txUtc.year != year) continue;
+      final (txYear, txMonth) = LocalCalendar.yearMonth(tx.occurredAt);
+      if (txYear != year) continue;
       currency ??= tx.amount.currencyCode;
       if (tx.amount.currencyCode != currency) continue;
-      totals[txUtc.month - 1] += tx.amount.majorAmount;
+      totals[txMonth - 1] += tx.amount.majorAmount;
     }
 
     return [
@@ -353,9 +348,10 @@ abstract final class DashboardMetricsCalculator {
   }) {
     final years = <int>{};
     for (final tx in transactions) {
-      years.add(tx.occurredAt.toUtc().year);
+      years.add(LocalCalendar.yearMonth(tx.occurredAt).$1);
     }
-    final nowYear = (referenceDate ?? DateTime.now()).toUtc().year;
+    final nowYear =
+        LocalCalendar.yearMonth(referenceDate ?? DateTime.now()).$1;
     years.add(nowYear);
     final sorted = years.toList()..sort((a, b) => b.compareTo(a));
     return sorted;
@@ -410,7 +406,8 @@ abstract final class DashboardMetricsCalculator {
         final overage = item.spentAmount - item.budget.limitAmount;
         return (
           '$catName is over budget by ${overage.format(currencyCode: currencyCode)}.',
-          'Consider pausing non-essential spend this week.',
+          'Spent ${item.spentAmount.format(currencyCode: currencyCode)} of '
+              '${item.budget.limitAmount.format(currencyCode: currencyCode)}.',
         );
       }
     }

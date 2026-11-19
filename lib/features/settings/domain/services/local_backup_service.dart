@@ -5,13 +5,16 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:encrypt/encrypt.dart' as enc;
+import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ispend/core/database/hive_database_service.dart';
 import 'package:ispend/core/error/app_failure.dart';
 import 'package:ispend/core/error/result.dart';
+import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/settings/domain/entities/app_settings.dart';
 import 'package:ispend/features/settings/domain/repositories/settings_repository.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pointycastle/export.dart';
 
@@ -26,7 +29,14 @@ abstract interface class LocalBackupService {
   ///
   /// Envelope v2 requires [passphrase]. Legacy v1 files use the device-local
   /// settings secret (same device only).
-  Future<Result<void>> restoreBackup(File file, {String? passphrase});
+  ///
+  /// Validates the snapshot before mutating Hive. Takes a pre-restore safety
+  /// snapshot and rolls back if apply fails.
+  Future<Result<void>> restoreBackup(
+    File file, {
+    String? passphrase,
+    Directory? overrideDirectory,
+  });
 }
 
 @LazySingleton(as: LocalBackupService)
@@ -47,6 +57,18 @@ class HiveLocalBackupService implements LocalBackupService {
   static const int saltByteLength = 16;
   static const int derivedKeyLength = 32;
   static const int minPassphraseLength = 8;
+
+  static const List<String> _requiredSnapshotKeys = [
+    'accounts',
+    'categories',
+    'transactions',
+    'budgets',
+    'settings',
+  ];
+
+  /// Test-only: throw after the first box is cleared during restore apply.
+  @visibleForTesting
+  static void Function()? debugThrowAfterFirstBoxClear;
 
   /// Legacy: device-bound secret for v1 envelopes only.
   Future<String?> _legacyBackupSecretOrNull() async {
@@ -87,6 +109,70 @@ class HiveLocalBackupService implements LocalBackupService {
         ),
       );
     }
+    return const Result.success(null);
+  }
+
+  Map<String, dynamic> _asStringKeyedMap(Map<dynamic, dynamic> raw) {
+    return Map<String, dynamic>.from(
+      raw.map((k, v) => MapEntry(k.toString(), v)),
+    );
+  }
+
+  /// Returns a failure if [snapshot] is missing keys or has unparseable rows.
+  Result<void> _validateSnapshot(Map<String, dynamic> snapshot) {
+    if ((snapshot['schemaVersion'] as int?) != snapshotSchemaVersion) {
+      return const Result.failure(
+        AppFailure.validation(message: 'Unsupported backup version'),
+      );
+    }
+
+    for (final key in _requiredSnapshotKeys) {
+      final value = snapshot[key];
+      if (value is! Map) {
+        return Result.failure(
+          AppFailure.validation(
+            message: 'Backup is missing or corrupt section: $key',
+          ),
+        );
+      }
+    }
+
+    final accounts = snapshot['accounts'] as Map;
+    for (final entry in accounts.entries) {
+      try {
+        if (entry.value is! Map) {
+          return const Result.failure(
+            AppFailure.validation(message: 'Backup contains a corrupt account'),
+          );
+        }
+        Account.fromJson(_asStringKeyedMap(entry.value as Map));
+      } catch (_) {
+        return const Result.failure(
+          AppFailure.validation(message: 'Backup contains a corrupt account'),
+        );
+      }
+    }
+
+    final transactions = snapshot['transactions'] as Map;
+    for (final entry in transactions.entries) {
+      try {
+        if (entry.value is! Map) {
+          return const Result.failure(
+            AppFailure.validation(
+              message: 'Backup contains a corrupt transaction',
+            ),
+          );
+        }
+        TransactionEntity.fromJson(_asStringKeyedMap(entry.value as Map));
+      } catch (_) {
+        return const Result.failure(
+          AppFailure.validation(
+            message: 'Backup contains a corrupt transaction',
+          ),
+        );
+      }
+    }
+
     return const Result.success(null);
   }
 
@@ -145,18 +231,31 @@ class HiveLocalBackupService implements LocalBackupService {
     };
   }
 
-  Future<void> _restoreBoxes(Map<String, dynamic> snapshot) async {
+  Future<void> _writeBoxData(
+    Box<Map<dynamic, dynamic>> box,
+    Map<String, dynamic>? data,
+  ) async {
+    await box.clear();
+    if (data == null) return;
+    for (final entry in data.entries) {
+      if (entry.value is! Map) continue;
+      await box.put(
+        entry.key,
+        Map<dynamic, dynamic>.from(entry.value as Map),
+      );
+    }
+  }
+
+  Future<void> _applySnapshot(Map<String, dynamic> snapshot) async {
+    var clearedOnce = false;
     Future<void> restoreBox(
       Box<Map<dynamic, dynamic>> box,
       Map<String, dynamic>? data,
     ) async {
-      await box.clear();
-      if (data == null) return;
-      for (final entry in data.entries) {
-        await box.put(
-          entry.key,
-          Map<dynamic, dynamic>.from(entry.value as Map),
-        );
+      await _writeBoxData(box, data);
+      if (!clearedOnce) {
+        clearedOnce = true;
+        debugThrowAfterFirstBoxClear?.call();
       }
     }
 
@@ -188,6 +287,83 @@ class HiveLocalBackupService implements LocalBackupService {
     await _settingsRepository.saveSettings(
       settings.copyWith(backupSecretHex: null),
     );
+  }
+
+  Future<Directory> _documentsDirectoryOrFallback(Directory fallback) async {
+    try {
+      return await getApplicationDocumentsDirectory();
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  Future<File> _writeSafetySnapshotFile({
+    required Map<String, dynamic> snapshot,
+    required Directory directory,
+  }) async {
+    final passphraseBytes = _randomBytes(24);
+    final passphrase = base64UrlEncode(passphraseBytes);
+    final salt = _randomBytes(saltByteLength);
+    final keyBytes = _deriveKeyFromPassphrase(
+      passphrase: passphrase,
+      salt: salt,
+      iterations: pbkdf2Iterations,
+    );
+    final key = enc.Key(keyBytes);
+    final iv = enc.IV.fromSecureRandom(16);
+    final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.gcm));
+    final encrypted = encrypter.encryptBytes(
+      utf8.encode(jsonEncode(snapshot)),
+      iv: iv,
+    );
+
+    final stamp = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final file = File('${directory.path}/pre_restore_$stamp.ispendbak');
+    await file.writeAsString(
+      jsonEncode({
+        'v': envelopeVersionV2,
+        'kdf': kdfPbkdf2Sha256,
+        'iterations': pbkdf2Iterations,
+        'salt': base64Encode(salt),
+        'iv': base64Encode(iv.bytes),
+        'data': encrypted.base64,
+        // Session-only rollback key; file is deleted after successful restore.
+        'sessionPassphrase': passphrase,
+      }),
+    );
+    return file;
+  }
+
+  Future<void> _rollbackFromSafetyFile(File safetyFile) async {
+    final raw =
+        jsonDecode(await safetyFile.readAsString()) as Map<String, dynamic>;
+    final passphrase = raw['sessionPassphrase'] as String?;
+    if (passphrase == null) {
+      throw StateError('Pre-restore safety file missing session passphrase');
+    }
+    final salt = Uint8List.fromList(base64Decode(raw['salt'] as String));
+    final iterations = raw['iterations'] as int;
+    final iv = enc.IV.fromBase64(raw['iv'] as String);
+    final data = enc.Encrypted.fromBase64(raw['data'] as String);
+    final key = enc.Key(
+      _deriveKeyFromPassphrase(
+        passphrase: passphrase,
+        salt: salt,
+        iterations: iterations,
+      ),
+    );
+    final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.gcm));
+    final decrypted = encrypter.decryptBytes(data, iv: iv);
+    final snapshot =
+        jsonDecode(utf8.decode(decrypted)) as Map<String, dynamic>;
+    // Bypass debug throw during rollback.
+    final previousHook = debugThrowAfterFirstBoxClear;
+    debugThrowAfterFirstBoxClear = null;
+    try {
+      await _applySnapshot(snapshot);
+    } finally {
+      debugThrowAfterFirstBoxClear = previousHook;
+    }
   }
 
   @override
@@ -241,7 +417,12 @@ class HiveLocalBackupService implements LocalBackupService {
   }
 
   @override
-  Future<Result<void>> restoreBackup(File file, {String? passphrase}) async {
+  Future<Result<void>> restoreBackup(
+    File file, {
+    String? passphrase,
+    Directory? overrideDirectory,
+  }) async {
+    File? safetyFile;
     try {
       final raw = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       final version = raw['v'] as int? ?? envelopeVersionV1;
@@ -307,13 +488,51 @@ class HiveLocalBackupService implements LocalBackupService {
 
       final snapshot =
           jsonDecode(utf8.decode(decrypted)) as Map<String, dynamic>;
-      if ((snapshot['schemaVersion'] as int?) != snapshotSchemaVersion) {
-        return const Result.failure(
-          AppFailure.validation(message: 'Unsupported backup version'),
+
+      final validation = _validateSnapshot(snapshot);
+      if (validation.isFailure) {
+        return Result.failure(validation.failureOrNull!);
+      }
+
+      // Safety snapshot of current data before any clear.
+      final prior = _snapshotBoxes();
+      final dir = overrideDirectory ??
+          await _documentsDirectoryOrFallback(file.parent);
+      safetyFile = await _writeSafetySnapshotFile(
+        snapshot: prior,
+        directory: dir,
+      );
+
+      try {
+        await _applySnapshot(snapshot);
+      } catch (error) {
+        try {
+          await _rollbackFromSafetyFile(safetyFile);
+        } catch (rollbackError) {
+          return Result.failure(
+            AppFailure.unexpected(
+              message:
+                  'Restore failed and rollback also failed. Check the backup file.',
+              error: rollbackError,
+            ),
+          );
+        }
+        return Result.failure(
+          AppFailure.unexpected(
+            message: 'Restore failed; previous data reinstated',
+            error: error,
+          ),
         );
       }
 
-      await _restoreBoxes(snapshot);
+      try {
+        if (await safetyFile.exists()) {
+          await safetyFile.delete();
+        }
+      } catch (_) {
+        // Best-effort cleanup.
+      }
+
       return const Result.success(null);
     } catch (error) {
       return Result.failure(

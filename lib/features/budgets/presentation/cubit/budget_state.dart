@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:ispend/core/domain/currency_option.dart';
+import 'package:ispend/core/domain/local_calendar.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
@@ -27,8 +28,12 @@ abstract class BudgetState with _$BudgetState {
   List<BudgetProgress> computeProgress(
     List<TransactionEntity> allTransactions, {
     String? primaryCurrencyCode,
+    int? forYear,
+    int? forMonth,
   }) {
     final currencyFilter = primaryCurrencyCode;
+    final targetYear = forYear ?? year;
+    final targetMonth = forMonth ?? month;
     final monthlyExpensesMinorByCategory = <String, int>{};
 
     for (final tx in allTransactions) {
@@ -37,13 +42,19 @@ abstract class BudgetState with _$BudgetState {
           tx.amount.currencyCode != currencyFilter) {
         continue;
       }
-      if (tx.occurredAt.year == year && tx.occurredAt.month == month) {
+      if (LocalCalendar.isInLocalMonth(
+        tx.occurredAt,
+        targetYear,
+        targetMonth,
+      )) {
         monthlyExpensesMinorByCategory[tx.categoryId!] =
             (monthlyExpensesMinorByCategory[tx.categoryId!] ?? 0) +
                 tx.amount.minorUnits;
       }
     }
 
+    // When viewing a different month than the cubit's loaded budgets,
+    // still compute spend against those budget rows (Transactions highlight).
     return [
       for (final budget in budgets)
         if (currencyFilter == null ||

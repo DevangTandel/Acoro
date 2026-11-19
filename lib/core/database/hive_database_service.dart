@@ -18,6 +18,7 @@ class HiveDatabaseService {
   static const String transactionsBoxName = 'transactions_box';
   static const String budgetsBoxName = 'budgets_box';
   static const String settingsBoxName = 'settings_box';
+  static const String ledgerPendingBoxName = 'ledger_pending_box';
 
   static const List<String> _allBoxNames = [
     accountsBoxName,
@@ -25,6 +26,7 @@ class HiveDatabaseService {
     transactionsBoxName,
     budgetsBoxName,
     settingsBoxName,
+    ledgerPendingBoxName,
   ];
 
   bool _isInitialized = false;
@@ -108,6 +110,9 @@ class HiveDatabaseService {
   Box<Map<dynamic, dynamic>> get settingsBox =>
       Hive.box<Map<dynamic, dynamic>>(settingsBoxName);
 
+  Box<Map<dynamic, dynamic>> get ledgerPendingBox =>
+      Hive.box<Map<dynamic, dynamic>>(ledgerPendingBoxName);
+
   Future<void> clearAll() async {
     if (!_isInitialized) return;
     await Future.wait([
@@ -116,6 +121,7 @@ class HiveDatabaseService {
       transactionsBox.clear(),
       budgetsBox.clear(),
       settingsBox.clear(),
+      ledgerPendingBox.clear(),
     ]);
   }
 

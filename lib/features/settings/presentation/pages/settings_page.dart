@@ -234,40 +234,24 @@ class _SettingsPageState extends State<SettingsPage> {
         return;
       }
     }
+    if (!mounted) return;
     await context.read<SettingsCubit>().setBiometricLock(enabled);
   }
 
   Future<void> _deleteAll() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete All Financial Data?'),
-        content: const Text(
-          'This permanently removes accounts, transactions, budgets, and resets settings. Default categories will be restored.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const Key('confirm_delete_all_data_button'),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFBA1A1A),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      builder: (ctx) => const _DeleteAllConfirmDialog(),
     );
     if (confirmed != true) return;
     final result = await _clearData.clearAllFinancialData();
+    if (!mounted) return;
     result.fold(
       onSuccess: (_) {
         context.read<SettingsCubit>().initialize();
         context.read<CategoryCubit>().initialize();
+        context.read<AccountBloc>().add(const AccountEvent.started());
+        context.read<TransactionBloc>().add(const TransactionEvent.started());
         _snack('All financial data deleted');
       },
       onFailure: (f) => _snack(f.message),
@@ -353,6 +337,77 @@ class _SettingsPageState extends State<SettingsPage> {
           );
         },
       ),
+    );
+  }
+}
+
+class _DeleteAllConfirmDialog extends StatefulWidget {
+  const _DeleteAllConfirmDialog();
+
+  @override
+  State<_DeleteAllConfirmDialog> createState() =>
+      _DeleteAllConfirmDialogState();
+}
+
+class _DeleteAllConfirmDialogState extends State<_DeleteAllConfirmDialog> {
+  final _controller = TextEditingController();
+  bool _matches = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      final next = _controller.text.trim() == 'DELETE';
+      if (next != _matches) setState(() => _matches = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Delete All Financial Data?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'This permanently removes accounts, transactions, budgets, '
+            'local backup files, and resets settings. Default categories '
+            'will be restored.\n\nType DELETE to confirm.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('delete_all_confirm_field'),
+            controller: _controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Type DELETE',
+            ),
+            textCapitalization: TextCapitalization.characters,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('confirm_delete_all_data_button'),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFBA1A1A),
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _matches ? () => Navigator.of(context).pop(true) : null,
+          child: const Text('Delete'),
+        ),
+      ],
     );
   }
 }

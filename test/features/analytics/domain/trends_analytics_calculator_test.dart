@@ -131,7 +131,7 @@ void main() {
 
       // Trend indicators
       expect(summary.trendIndicators.length, 4);
-      expect(summary.trendIndicators.first.statusLabel, 'Recurring');
+      expect(summary.trendIndicators.first.statusLabel, 'Income');
 
       // No prior month → honest variance copy (not hardcoded 15%)
       expect(summary.aiCoachVariancePercentText, 'new this month');
@@ -140,7 +140,8 @@ void main() {
       // Net savings this month = 8400 - 4200 = 4200 → annualize ×12
       expect(summary.projectedAnnualExtraSavings.minorUnits, 4200 * 100 * 12);
       expect(summary.nextMonthTargetSavings.minorUnits, 4200 * 100);
-      expect(summary.confidenceScorePercent, greaterThan(0));
+      // Confidence score is unused in UI — always 0 (honesty pass).
+      expect(summary.confidenceScorePercent, 0);
     });
 
     test('empty activity uses zeros — no fake MoM, projected, or confidence', () {
