@@ -25,6 +25,7 @@ _TransactionEntity _$TransactionEntityFromJson(Map<String, dynamic> json) =>
         _$RecurrenceFrequencyEnumMap,
         json['recurrenceFrequency'],
       ),
+      recurringOfId: json['recurringOfId'] as String?,
       occurredAt: DateTime.parse(json['occurredAt'] as String),
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
@@ -44,6 +45,7 @@ Map<String, dynamic> _$TransactionEntityToJson(_TransactionEntity instance) =>
       'isRecurring': instance.isRecurring,
       'recurrenceFrequency':
           _$RecurrenceFrequencyEnumMap[instance.recurrenceFrequency],
+      'recurringOfId': instance.recurringOfId,
       'occurredAt': instance.occurredAt.toIso8601String(),
       'createdAt': instance.createdAt.toIso8601String(),
     };

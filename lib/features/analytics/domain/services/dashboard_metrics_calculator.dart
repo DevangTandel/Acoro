@@ -5,7 +5,9 @@ import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
+import 'package:intl/intl.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
 
 /// One month bucket for the Home monthly spend chart.
 @immutable
@@ -129,6 +131,38 @@ abstract final class DashboardMetricsCalculator {
     var investmentMinor = 0;
     var activeAccountCount = 0;
     final plannedBills = <PlannedBillItem>[];
+
+    final upcoming = upcomingRecurringBills(
+      transactions: transactions,
+      nowLocal: nowLocal,
+      withinDays: 7,
+    );
+    for (final bill in upcoming) {
+      if (bill.template.amount.currencyCode != primaryCurrency) continue;
+      final dueLocal = bill.nextOccurredAt.toLocal();
+      final startOfToday =
+          DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
+      final dueDay =
+          DateTime(dueLocal.year, dueLocal.month, dueLocal.day);
+      final daysUntil = dueDay.difference(startOfToday).inDays;
+      final dueLabel = daysUntil == 0
+          ? 'Due today'
+          : daysUntil == 1
+              ? 'Due tomorrow'
+              : 'Due ${DateFormat('MMM d').format(dueLocal)}';
+      final cat = bill.template.categoryId == null
+          ? null
+          : categoriesById[bill.template.categoryId];
+      plannedBills.add(
+        PlannedBillItem(
+          title: bill.template.title,
+          amount: bill.template.amount,
+          dueLabel: dueLabel,
+          iconKey: cat?.iconKey ?? 'event_repeat',
+          isUrgent: daysUntil <= 1,
+        ),
+      );
+    }
 
     for (final account in accounts) {
       // v1: never mix currencies in aggregates (no FX).

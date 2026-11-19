@@ -23,6 +23,8 @@ import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart'
 import 'package:ispend/features/settings/presentation/pages/settings_page.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_local_reminder_service.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:mocktail/mocktail.dart';
@@ -125,8 +127,14 @@ void main() {
     final categoryCubit = CategoryCubit(categoryRepo)..initialize();
     final accountBloc = AccountBloc(accountRepo)
       ..add(const AccountEvent.started());
-    final txBloc = TransactionBloc(txRepo)
-      ..add(const TransactionEvent.started());
+    when(() => txRepo.getTransactions()).thenAnswer(
+      (_) async => const Result.success(<TransactionEntity>[]),
+    );
+    final txBloc = TransactionBloc(
+      txRepo,
+      RecurringTransactionMaterializer(txRepo),
+      RecurringLocalReminderService(txRepo),
+    )..add(const TransactionEvent.started());
     addTearDown(settingsCubit.close);
     addTearDown(categoryCubit.close);
     addTearDown(accountBloc.close);

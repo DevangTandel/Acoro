@@ -1,0 +1,134 @@
+import 'package:injectable/injectable.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_schedule.dart';
+import 'package:uuid/uuid.dart';
+
+/// Creates missing ledger rows for recurring templates through "today" local.
+@LazySingleton()
+class RecurringTransactionMaterializer {
+  RecurringTransactionMaterializer(this._repository);
+
+  final TransactionRepository _repository;
+  static const _uuid = Uuid();
+
+  /// Returns how many new transactions were written.
+  Future<int> materializeDue({DateTime? nowLocal}) async {
+    final loaded = await _repository.getTransactions();
+    final all = loaded.dataOrNull;
+    if (all == null) return 0;
+    return _materialize(all, nowLocal ?? DateTime.now());
+  }
+
+  Future<int> _materialize(
+    List<TransactionEntity> all,
+    DateTime nowLocal,
+  ) async {
+    final templates = all.where(
+      (t) =>
+          t.isRecurring &&
+          t.recurrenceFrequency != null &&
+          t.recurringOfId == null &&
+          !t.type.isTransfer,
+    );
+
+    var created = 0;
+    for (final template in templates) {
+      final freq = template.recurrenceFrequency!;
+      final series = [
+        template,
+        ...all.where((t) => t.recurringOfId == template.id),
+      ];
+      var last = series
+          .map((t) => t.occurredAt)
+          .reduce((a, b) => a.isAfter(b) ? a : b);
+
+      final dueDates = RecurringSchedule.dueOccurrenceDatesUtc(
+        lastOccurredUtc: last,
+        frequency: freq,
+        throughLocal: nowLocal,
+      );
+
+      for (final occurredAt in dueDates) {
+        final instance = TransactionEntity(
+          id: 'tx_${_uuid.v4()}',
+          title: template.title,
+          type: template.type,
+          amount: template.amount,
+          accountId: template.accountId,
+          destinationAccountId: null,
+          categoryId: template.categoryId,
+          note: template.note,
+          tags: template.tags,
+          receiptPath: null,
+          isRecurring: false,
+          recurrenceFrequency: null,
+          recurringOfId: template.id,
+          occurredAt: occurredAt,
+          createdAt: DateTime.now().toUtc(),
+        );
+        final result = await _repository.createTransaction(instance);
+        final ok = result.fold(onSuccess: (_) => true, onFailure: (_) => false);
+        if (!ok) break;
+        created++;
+        all = [...all, instance];
+        last = occurredAt;
+      }
+    }
+    return created;
+  }
+}
+
+/// Upcoming reminder rows for Home (next occurrence within [withinDays]).
+class RecurringUpcomingBill {
+  const RecurringUpcomingBill({
+    required this.template,
+    required this.nextOccurredAt,
+  });
+
+  final TransactionEntity template;
+  final DateTime nextOccurredAt;
+}
+
+List<RecurringUpcomingBill> upcomingRecurringBills({
+  required List<TransactionEntity> transactions,
+  required DateTime nowLocal,
+  int withinDays = 7,
+}) {
+  final end = DateTime(
+    nowLocal.year,
+    nowLocal.month,
+    nowLocal.day,
+  ).add(Duration(days: withinDays));
+
+  final bills = <RecurringUpcomingBill>[];
+  for (final template in transactions) {
+    if (!template.isRecurring ||
+        template.recurrenceFrequency == null ||
+        template.recurringOfId != null ||
+        template.type.isTransfer) {
+      continue;
+    }
+    final series = [
+      template,
+      ...transactions.where((t) => t.recurringOfId == template.id),
+    ];
+    final last = series
+        .map((t) => t.occurredAt)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
+    final next = RecurringSchedule.upcomingAfter(
+      last,
+      template.recurrenceFrequency!,
+    );
+    final nextDay = DateTime(
+      next.toLocal().year,
+      next.toLocal().month,
+      next.toLocal().day,
+    );
+    final startOfToday = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
+    if (nextDay.isBefore(startOfToday) || nextDay.isAfter(end)) continue;
+    bills.add(RecurringUpcomingBill(template: template, nextOccurredAt: next));
+  }
+  bills.sort((a, b) => a.nextOccurredAt.compareTo(b.nextOccurredAt));
+  return bills;
+}

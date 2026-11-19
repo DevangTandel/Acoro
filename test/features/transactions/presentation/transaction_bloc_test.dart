@@ -1,8 +1,11 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ispend/core/domain/money.dart';
+import 'package:ispend/core/error/result.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_local_reminder_service.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_state.dart';
@@ -47,7 +50,14 @@ void main() {
       when(() => mockRepository.watchTransactions()).thenAnswer(
         (_) => Stream.value(sampleTransactions),
       );
-      return TransactionBloc(mockRepository);
+      when(() => mockRepository.getTransactions()).thenAnswer(
+        (_) async => Result.success(sampleTransactions),
+      );
+      return TransactionBloc(
+        mockRepository,
+        RecurringTransactionMaterializer(mockRepository),
+        RecurringLocalReminderService(mockRepository),
+      );
     },
     act: (bloc) async {
       bloc.add(const TransactionEvent.started());

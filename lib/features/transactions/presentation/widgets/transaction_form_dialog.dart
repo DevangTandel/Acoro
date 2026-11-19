@@ -97,6 +97,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   late List<String> _tags;
   String? _receiptPath;
   bool _showMoreDetails = false;
+  bool _isRecurring = false;
+  RecurrenceFrequency _recurrenceFrequency = RecurrenceFrequency.monthly;
 
   bool get _isEditing => widget.existingTransaction != null;
 
@@ -130,17 +132,28 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _occurredAt = existing?.occurredAt.toLocal() ?? DateTime.now();
     _tags = List<String>.from(existing?.tags ?? const []);
     _receiptPath = existing?.receiptPath;
+    final isGeneratedOccurrence = existing?.recurringOfId != null;
+    _isRecurring = (existing?.isRecurring ?? false) && !isGeneratedOccurrence;
+    _recurrenceFrequency =
+        existing?.recurrenceFrequency ?? RecurrenceFrequency.monthly;
     // Open More when editing a tx that already has optional details.
     _showMoreDetails = existing != null &&
         (existing.tags.isNotEmpty ||
             (existing.receiptPath != null &&
                 existing.receiptPath!.isNotEmpty) ||
+            existing.isRecurring ||
             existing.occurredAt
                     .toLocal()
                     .difference(DateTime.now())
                     .inHours
                     .abs() >
                 24);
+  }
+
+  bool get _canEditRecurrence {
+    final existing = widget.existingTransaction;
+    if (existing?.recurringOfId != null) return false;
+    return !_selectedType.isTransfer;
   }
 
   @override
@@ -189,6 +202,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   void _onTypeChanged(TransactionType type) {
     setState(() {
       _selectedType = type;
+      if (type.isTransfer) {
+        _isRecurring = false;
+      }
       final cats = _categoriesForType(type, _categoriesSnapshot());
       if (cats.isNotEmpty && !cats.any((c) => c.id == _selectedCategoryId)) {
         _selectedCategoryId = cats.first.id;
@@ -415,9 +431,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         note: note,
         tags: _tags,
         receiptPath: _receiptPath,
-        // Recurring UI deferred for v1 — do not persist a non-working flag.
-        isRecurring: false,
-        recurrenceFrequency: null,
+        isRecurring: _canEditRecurrence && _isRecurring,
+        recurrenceFrequency:
+            _canEditRecurrence && _isRecurring ? _recurrenceFrequency : null,
         occurredAt: occurredAtUtc,
       );
       bloc.add(TransactionEvent.updated(updated));
@@ -435,8 +451,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           note: note,
           tags: _tags,
           receiptPath: _receiptPath,
-          isRecurring: false,
-          recurrenceFrequency: null,
+          isRecurring: _canEditRecurrence && _isRecurring,
+          recurrenceFrequency:
+              _canEditRecurrence && _isRecurring ? _recurrenceFrequency : null,
           occurredAt: occurredAtUtc,
         ),
       );
@@ -702,6 +719,38 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
+                      if (_canEditRecurrence) ...[
+                        SwitchListTile(
+                          key: const Key('tx_recurring_switch'),
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Repeat this transaction'),
+                          subtitle: Text(
+                            _isRecurring
+                                ? 'Creates future copies automatically when due'
+                                : 'Optional — for rent, salary, subscriptions',
+                          ),
+                          value: _isRecurring,
+                          onChanged: (v) => setState(() => _isRecurring = v),
+                        ),
+                        if (_isRecurring) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          SegmentedButton<RecurrenceFrequency>(
+                            key: const Key('tx_recurrence_frequency'),
+                            segments: [
+                              for (final f in RecurrenceFrequency.values)
+                                ButtonSegment(
+                                  value: f,
+                                  label: Text(f.label),
+                                ),
+                            ],
+                            selected: {_recurrenceFrequency},
+                            onSelectionChanged: (s) {
+                              setState(() => _recurrenceFrequency = s.first);
+                            },
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.md),
+                      ],
                       // Receipt capture deferred until fully wired.
                       Align(
                         alignment: Alignment.centerLeft,

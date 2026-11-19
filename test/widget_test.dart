@@ -21,6 +21,8 @@ import 'package:ispend/features/settings/domain/repositories/settings_repository
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_local_reminder_service.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:ispend/main.dart';
@@ -118,6 +120,20 @@ void main() {
         ),
       ]),
     );
+    when(() => mockTransactionRepo.getTransactions()).thenAnswer(
+      (_) async => Result.success([
+        TransactionEntity(
+          id: 'tx_coffee',
+          title: 'Morning Espresso',
+          type: TransactionType.expense,
+          amount: Money.fromDecimalString('180.00'),
+          accountId: 'acc_checking',
+          categoryId: 'cat_food',
+          occurredAt: DateTime.utc(2026, 10, 30),
+          createdAt: DateTime.utc(2026, 10, 30),
+        ),
+      ]),
+    );
     when(
       () => mockBudgetRepo.watchBudgetsForMonth(
         year: any(named: 'year'),
@@ -146,9 +162,11 @@ void main() {
           create: (_) => CategoryCubit(mockCategoryRepo)..initialize(),
         ),
         BlocProvider<TransactionBloc>(
-          create: (_) =>
-              TransactionBloc(mockTransactionRepo)
-                ..add(const TransactionEvent.started()),
+          create: (_) => TransactionBloc(
+            mockTransactionRepo,
+            RecurringTransactionMaterializer(mockTransactionRepo),
+            RecurringLocalReminderService(mockTransactionRepo),
+          )..add(const TransactionEvent.started()),
         ),
         BlocProvider<BudgetCubit>(
           create: (_) =>

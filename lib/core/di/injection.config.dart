@@ -50,6 +50,10 @@ import 'package:ispend/features/transactions/data/repositories/hive_transaction_
     as _i584;
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart'
     as _i139;
+import 'package:ispend/features/transactions/domain/services/recurring_local_reminder_service.dart'
+    as _i417;
+import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart'
+    as _i538;
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart'
     as _i548;
 
@@ -103,8 +107,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i366.SettingsRepository>(),
       ),
     );
-    gh.factory<_i548.TransactionBloc>(
-      () => _i548.TransactionBloc(gh<_i139.TransactionRepository>()),
+    gh.lazySingleton<_i417.RecurringLocalReminderService>(
+      () => _i417.RecurringLocalReminderService(
+        gh<_i139.TransactionRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i538.RecurringTransactionMaterializer>(
+      () => _i538.RecurringTransactionMaterializer(
+        gh<_i139.TransactionRepository>(),
+      ),
     );
     gh.factory<_i946.BudgetCubit>(
       () => _i946.BudgetCubit(gh<_i503.BudgetRepository>()),
@@ -114,6 +125,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i394.CategoryCubit>(
       () => _i394.CategoryCubit(gh<_i310.CategoryRepository>()),
+    );
+    gh.factory<_i548.TransactionBloc>(
+      () => _i548.TransactionBloc(
+        gh<_i139.TransactionRepository>(),
+        gh<_i538.RecurringTransactionMaterializer>(),
+        gh<_i417.RecurringLocalReminderService>(),
+      ),
     );
     return this;
   }

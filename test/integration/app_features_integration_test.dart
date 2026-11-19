@@ -30,6 +30,8 @@ import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart'
 import 'package:ispend/features/settings/presentation/pages/settings_page.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_local_reminder_service.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:ispend/main.dart';
@@ -630,9 +632,11 @@ void main() {
           create: (_) => CategoryCubit(categoryRepo)..initialize(),
         ),
         BlocProvider<TransactionBloc>(
-          create: (_) =>
-              TransactionBloc(transactionRepo)
-                ..add(const TransactionEvent.started()),
+          create: (_) => TransactionBloc(
+            transactionRepo,
+            RecurringTransactionMaterializer(transactionRepo),
+            RecurringLocalReminderService(transactionRepo),
+          )..add(const TransactionEvent.started()),
         ),
         BlocProvider<BudgetCubit>(
           create: (_) =>
@@ -663,9 +667,11 @@ void main() {
           create: (_) => CategoryCubit(categoryRepo)..initialize(),
         ),
         BlocProvider<TransactionBloc>(
-          create: (_) =>
-              TransactionBloc(transactionRepo)
-                ..add(const TransactionEvent.started()),
+          create: (_) => TransactionBloc(
+            transactionRepo,
+            RecurringTransactionMaterializer(transactionRepo),
+            RecurringLocalReminderService(transactionRepo),
+          )..add(const TransactionEvent.started()),
         ),
         BlocProvider<BudgetCubit>(
           create: (_) =>

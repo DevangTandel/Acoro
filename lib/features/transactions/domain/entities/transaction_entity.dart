@@ -45,6 +45,8 @@ abstract class TransactionEntity with _$TransactionEntity {
     String? receiptPath,
     @Default(false) bool isRecurring,
     RecurrenceFrequency? recurrenceFrequency,
+    /// When set, this row is a generated occurrence of the template with this id.
+    String? recurringOfId,
     required DateTime occurredAt,
     required DateTime createdAt,
   }) = _TransactionEntity;

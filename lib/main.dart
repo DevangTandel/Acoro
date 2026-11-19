@@ -20,6 +20,8 @@ import 'package:ispend/features/settings/presentation/pages/startup_recovery_pag
 import 'package:ispend/features/settings/presentation/widgets/biometric_gate.dart';
 import 'package:ispend/features/settings/presentation/widgets/first_run_gate.dart';
 import 'package:ispend/features/transactions/domain/services/ledger_write_journal.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_local_reminder_service.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 
@@ -34,6 +36,8 @@ Future<void> _bootstrap() async {
     final db = getIt<HiveDatabaseService>();
     await db.init();
     await LedgerWriteJournal(db).recoverPendingOps();
+    await getIt<RecurringTransactionMaterializer>().materializeDue();
+    await getIt<RecurringLocalReminderService>().rescheduleAll();
     _runMainApp();
   } catch (error, stack) {
     debugPrint('Startup failed: $error\n$stack');
@@ -118,6 +122,7 @@ Future<void> _wipeThenBootstrap() async {
   final db = getIt<HiveDatabaseService>();
   await db.init();
   await LedgerWriteJournal(db).recoverPendingOps();
+  await getIt<RecurringTransactionMaterializer>().materializeDue();
   _runMainApp();
 }
 
@@ -135,6 +140,7 @@ Future<String?> _restoreThenBootstrap(File file, String passphrase) async {
     );
     return await result.fold(
       onSuccess: (_) async {
+        await getIt<RecurringTransactionMaterializer>().materializeDue();
         _runMainApp();
         return null;
       },

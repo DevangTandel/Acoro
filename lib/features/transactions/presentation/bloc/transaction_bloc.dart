@@ -2,13 +2,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_local_reminder_service.dart';
+import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_state.dart';
 import 'package:uuid/uuid.dart';
 
 @injectable
 class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
-  TransactionBloc(this._repository) : super(const TransactionState()) {
+  TransactionBloc(
+    this._repository,
+    this._recurringMaterializer,
+    this._recurringReminders,
+  ) : super(const TransactionState()) {
     on<TransactionStarted>(_onStarted);
     on<TransactionSelected>(_onSelected);
     on<TransactionFilterChanged>(_onFilterChanged);
@@ -22,6 +28,8 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
   }
 
   final TransactionRepository _repository;
+  final RecurringTransactionMaterializer _recurringMaterializer;
+  final RecurringLocalReminderService _recurringReminders;
   static const Uuid _uuid = Uuid();
 
   Future<void> _onStarted(
@@ -126,14 +134,20 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
 
     final result = await _repository.createTransaction(tx);
-    result.fold(
-      onSuccess: (created) => emit(
-        state.copyWith(
-          selectedTransactionId: created.id,
-          errorMessage: null,
-        ),
-      ),
-      onFailure: (failure) => emit(
+    await result.fold(
+      onSuccess: (created) async {
+        if (created.isRecurring) {
+          await _recurringMaterializer.materializeDue();
+          await _recurringReminders.rescheduleAll();
+        }
+        emit(
+          state.copyWith(
+            selectedTransactionId: created.id,
+            errorMessage: null,
+          ),
+        );
+      },
+      onFailure: (failure) async => emit(
         state.copyWith(
           status: TransactionStatus.failure,
           errorMessage: failure.message,
@@ -147,9 +161,16 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     Emitter<TransactionState> emit,
   ) async {
     final result = await _repository.updateTransaction(event.transaction);
-    result.fold(
-      onSuccess: (_) => emit(state.copyWith(errorMessage: null)),
-      onFailure: (failure) => emit(
+    await result.fold(
+      onSuccess: (_) async {
+        if (event.transaction.isRecurring ||
+            event.transaction.recurringOfId != null) {
+          await _recurringMaterializer.materializeDue();
+          await _recurringReminders.rescheduleAll();
+        }
+        emit(state.copyWith(errorMessage: null));
+      },
+      onFailure: (failure) async => emit(
         state.copyWith(
           status: TransactionStatus.failure,
           errorMessage: failure.message,
