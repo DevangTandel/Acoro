@@ -83,7 +83,9 @@ class CsvTransactionImport {
           orElse: () => throw FormatException('Unknown type "${cols[2]}"'),
         );
         if (type.isTransfer) {
-          throw FormatException('Transfer rows are not supported in CSV import');
+          throw const FormatException(
+            'Transfer rows are not supported in CSV import',
+          );
         }
         final currency = cols[4].trim().toUpperCase();
         final amount = Money.fromDecimalString(
@@ -107,7 +109,8 @@ class CsvTransactionImport {
           throw FormatException('Unknown category "$categoryName"');
         }
         final note = cols[7].trim().isEmpty ? null : cols[7].trim();
-        final id = idFactory?.call() ??
+        final id =
+            idFactory?.call() ??
             'tx_import_${date.millisecondsSinceEpoch}_${seq++}';
         final tx = TransactionEntity(
           id: id,
@@ -124,9 +127,7 @@ class CsvTransactionImport {
         rows.add(CsvImportRowResult(lineNumber: lineNo, transaction: tx));
         ok++;
       } catch (e) {
-        rows.add(
-          CsvImportRowResult(lineNumber: lineNo, error: e.toString()),
-        );
+        rows.add(CsvImportRowResult(lineNumber: lineNo, error: e.toString()));
         err++;
       }
     }
