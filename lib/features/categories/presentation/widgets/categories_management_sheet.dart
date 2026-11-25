@@ -11,11 +11,9 @@ import 'package:ispend/features/categories/presentation/widgets/category_name_di
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
 Future<void> showCategoriesManagementSheet(BuildContext context) {
-  return Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (_) => const CategoriesPage(),
-    ),
-  );
+  return Navigator.of(
+    context,
+  ).push<void>(MaterialPageRoute(builder: (_) => const CategoriesPage()));
 }
 
 class CategoriesPage extends StatefulWidget {
@@ -89,29 +87,13 @@ class _CategoriesPageState extends State<CategoriesPage> {
             onPressed: () => _searchFocus.requestFocus(),
             icon: const Icon(Icons.search),
           ),
-          PopupMenuButton<String>(
-            key: const Key('categories_more_button'),
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) {
-              if (value == 'clear_search') {
-                _searchController.clear();
-                context.read<CategoryCubit>().setSearchQuery('');
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'clear_search',
-                child: Text('Clear search'),
-              ),
-            ],
-          ),
         ],
       ),
       body: BlocBuilder<CategoryCubit, CategoryState>(
         builder: (context, state) {
           final transactions =
               context.watch<TransactionBloc?>()?.state.allTransactions ??
-                  const [];
+              const [];
           final categories = state.visibleCategories;
           final stats = CategoryUsageStats.forType(
             type: state.filterType,
@@ -184,7 +166,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
                             const SizedBox(height: AppSpacing.md),
                             _TypeSegmentedControl(
                               selected: state.filterType,
-                              onChanged: context.read<CategoryCubit>().setFilter,
+                              onChanged: context
+                                  .read<CategoryCubit>()
+                                  .setFilter,
                             ),
                             const SizedBox(height: AppSpacing.md),
                           ],
@@ -218,10 +202,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
                               ),
                               child: _CategoryListCard(
                                 category: category,
-                                subtitle: usage?.subtitle ??
-                                    '0 transactions • 0%',
-                                onEdit: () =>
-                                    _showEditCategoryDialog(category),
+                                subtitle:
+                                    usage?.subtitle ?? '0 transactions • 0%',
+                                onEdit: () => _showEditCategoryDialog(category),
                                 dragIndex: index,
                               ),
                             );
@@ -450,4 +433,3 @@ class _CategoryListCard extends StatelessWidget {
     );
   }
 }
-

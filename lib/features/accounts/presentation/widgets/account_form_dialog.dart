@@ -4,6 +4,7 @@ import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/responsive/adaptive_window_info.dart';
 import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/form_bottom_sheet.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
@@ -12,7 +13,7 @@ import 'package:ispend/features/accounts/presentation/widgets/edit_account_scree
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 
 /// Adaptive launcher:
-/// - When [existingAccount] != null: opens [EditAccountScreen] (full-screen on Mobile, modal dialog on Tablet/Foldable).
+/// - When [existingAccount] != null: opens [EditAccountScreen] (full-screen on Mobile, sheet on Tablet/Foldable).
 /// - When [existingAccount] == null: opens [AccountFormScreen] / [AccountFormDialog] (`Add New Account`).
 Future<void> showAccountForm(BuildContext context, {Account? existingAccount}) {
   final accountBloc = context.read<AccountBloc>();
@@ -30,7 +31,7 @@ Future<void> showAccountForm(BuildContext context, {Account? existingAccount}) {
       );
     }
 
-    return showDialog<void>(
+    return showFormBottomSheet<void>(
       context: context,
       builder: (_) => BlocProvider.value(
         value: accountBloc,
@@ -50,7 +51,7 @@ Future<void> showAccountForm(BuildContext context, {Account? existingAccount}) {
     );
   }
 
-  return showDialog<void>(
+  return showFormBottomSheet<void>(
     context: context,
     builder: (_) => BlocProvider.value(
       value: accountBloc,
@@ -98,7 +99,7 @@ class AccountFormScreen extends StatelessWidget {
   }
 }
 
-/// Modal dialog wrapper used on Foldables & Tablets (and direct widget tests).
+/// Bottom-sheet / test wrapper for add-account form content.
 class AccountFormDialog extends StatelessWidget {
   const AccountFormDialog({this.existingAccount, super.key});
 
@@ -106,13 +107,17 @@ class AccountFormDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: SingleChildScrollView(
-          child: AccountFormCardContent(existingAccount: existingAccount),
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.92;
+    return Material(
+      color: Colors.transparent,
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: AccountFormCardContent(existingAccount: existingAccount),
+          ),
         ),
       ),
     );

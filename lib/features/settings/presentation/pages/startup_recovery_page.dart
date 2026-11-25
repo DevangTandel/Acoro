@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/form_bottom_sheet.dart';
 
 /// Shown when Hive / DI bootstrap fails so the user is never stuck on a blank crash.
 class StartupRecoveryPage extends StatefulWidget {
@@ -101,9 +102,9 @@ class _StartupRecoveryPageState extends State<StartupRecoveryPage> {
     );
     if (replaceOk != true || !mounted) return;
 
-    final passphrase = await showDialog<String>(
+    final passphrase = await showFormBottomSheet<String>(
       context: context,
-      builder: (ctx) => const _RecoveryPassphraseDialog(),
+      builder: (ctx) => const _RecoveryPassphraseSheet(),
     );
     if (passphrase == null || !mounted) return;
 
@@ -230,15 +231,15 @@ class _StartupRecoveryPageState extends State<StartupRecoveryPage> {
   }
 }
 
-class _RecoveryPassphraseDialog extends StatefulWidget {
-  const _RecoveryPassphraseDialog();
+class _RecoveryPassphraseSheet extends StatefulWidget {
+  const _RecoveryPassphraseSheet();
 
   @override
-  State<_RecoveryPassphraseDialog> createState() =>
-      _RecoveryPassphraseDialogState();
+  State<_RecoveryPassphraseSheet> createState() =>
+      _RecoveryPassphraseSheetState();
 }
 
-class _RecoveryPassphraseDialogState extends State<_RecoveryPassphraseDialog> {
+class _RecoveryPassphraseSheetState extends State<_RecoveryPassphraseSheet> {
   final _controller = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
@@ -250,9 +251,11 @@ class _RecoveryPassphraseDialogState extends State<_RecoveryPassphraseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Enter Passphrase'),
-      content: Form(
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+
+    return FormBottomSheetScaffold(
+      title: 'Enter Passphrase',
+      body: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -278,11 +281,15 @@ class _RecoveryPassphraseDialogState extends State<_RecoveryPassphraseDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: financeColors.brandCoral,
+            foregroundColor: Colors.white,
+          ),
           onPressed: () {
             if (!(_formKey.currentState?.validate() ?? false)) return;
             Navigator.of(context).pop(_controller.text);

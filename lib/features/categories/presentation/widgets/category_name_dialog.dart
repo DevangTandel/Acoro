@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/form_bottom_sheet.dart';
 
 class CategoryNameDialogResult {
   const CategoryNameDialogResult({this.name, this.archive = false});
@@ -14,7 +16,7 @@ Future<CategoryNameDialogResult?> showCategoryNameDialog(
   String initialName = '',
   bool allowArchive = false,
 }) {
-  return showDialog<CategoryNameDialogResult>(
+  return showFormBottomSheet<CategoryNameDialogResult>(
     context: context,
     builder: (_) => CategoryNameDialog(
       title: title,
@@ -60,36 +62,53 @@ class _CategoryNameDialogState extends State<CategoryNameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        key: const Key('new_category_name_input'),
-        controller: _controller,
-        autofocus: true,
-        decoration: const InputDecoration(
-          hintText: 'Category name',
-          border: OutlineInputBorder(),
-        ),
-        onSubmitted: (value) {
-          Navigator.of(context).pop(
-            CategoryNameDialogResult(name: value.trim()),
-          );
-        },
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+
+    return FormBottomSheetScaffold(
+      title: widget.title,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const Key('new_category_name_input'),
+            controller: _controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: 'Category name',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) {
+              Navigator.of(context).pop(
+                CategoryNameDialogResult(name: value.trim()),
+              );
+            },
+          ),
+          if (widget.allowArchive) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('archive_category_button'),
+                onPressed: () => Navigator.of(context).pop(
+                  const CategoryNameDialogResult(archive: true),
+                ),
+                child: const Text('Archive category'),
+              ),
+            ),
+          ],
+        ],
       ),
       actions: [
-        if (widget.allowArchive)
-          TextButton(
-            key: const Key('archive_category_button'),
-            onPressed: () => Navigator.of(context).pop(
-              const CategoryNameDialogResult(archive: true),
-            ),
-            child: const Text('Archive'),
-          ),
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: financeColors.brandCoral,
+            foregroundColor: Colors.white,
+          ),
           onPressed: () => Navigator.of(context).pop(
             CategoryNameDialogResult(name: _controller.text.trim()),
           ),

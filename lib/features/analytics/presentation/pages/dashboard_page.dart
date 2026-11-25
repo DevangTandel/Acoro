@@ -69,6 +69,7 @@ class DashboardPage extends StatelessWidget {
                   recentTransactions: txState.allTransactions,
                   categoriesById: categoriesById,
                   accountsById: accountsById,
+                  accounts: accountState.accounts,
                   primaryCurrencyCode: primaryCurrencyCode,
                 ),
                 secondaryPane: _DashboardSecondaryPane(
@@ -83,6 +84,7 @@ class DashboardPage extends StatelessWidget {
                 budgetProgressList: budgetProgressList,
                 categoriesById: categoriesById,
                 accountsById: accountsById,
+                accounts: accountState.accounts,
                 recentTransactions: txState.allTransactions,
                 primaryCurrencyCode: primaryCurrencyCode,
               ),
@@ -97,6 +99,7 @@ class _DashboardSingleColumnView extends StatelessWidget {
     required this.budgetProgressList,
     required this.categoriesById,
     required this.accountsById,
+    required this.accounts,
     required this.recentTransactions,
     this.primaryCurrencyCode,
   });
@@ -105,6 +108,7 @@ class _DashboardSingleColumnView extends StatelessWidget {
   final List<BudgetProgress> budgetProgressList;
   final Map<String, Category> categoriesById;
   final Map<String, Account> accountsById;
+  final List<Account> accounts;
   final List<TransactionEntity> recentTransactions;
   final String? primaryCurrencyCode;
 
@@ -115,9 +119,11 @@ class _DashboardSingleColumnView extends StatelessWidget {
         bottom: AdaptiveScaffoldShell.contentBottomInset,
       ),
       children: [
-        HeroBalanceOverviewCard(
+        HeroBalanceCarousel(
           metrics: metrics,
+          accounts: accounts,
           balanceKey: const Key('dashboard_net_worth_text'),
+          onAccountTap: (_) => context.go(AppRoutes.accounts),
         ),
         const SizedBox(height: AppSpacing.lg),
         MonthlySpendBarChartCard(
@@ -154,6 +160,7 @@ class _DashboardPrimaryPane extends StatelessWidget {
     required this.recentTransactions,
     required this.categoriesById,
     required this.accountsById,
+    required this.accounts,
     this.primaryCurrencyCode,
   });
 
@@ -161,15 +168,18 @@ class _DashboardPrimaryPane extends StatelessWidget {
   final List<TransactionEntity> recentTransactions;
   final Map<String, Category> categoriesById;
   final Map<String, Account> accountsById;
+  final List<Account> accounts;
   final String? primaryCurrencyCode;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       children: [
-        HeroBalanceOverviewCard(
+        HeroBalanceCarousel(
           metrics: metrics,
+          accounts: accounts,
           balanceKey: const Key('dashboard_net_worth_text'),
+          onAccountTap: (_) => context.go(AppRoutes.accounts),
         ),
         const SizedBox(height: AppSpacing.lg),
         MonthlySpendBarChartCard(

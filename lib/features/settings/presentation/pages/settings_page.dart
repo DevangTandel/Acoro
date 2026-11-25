@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ispend/core/di/injection.dart';
 import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/core/widgets/form_bottom_sheet.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
@@ -106,9 +107,9 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<String?> _promptBackupPassphrase({required bool confirm}) {
-    return showDialog<String>(
+    return showFormBottomSheet<String>(
       context: context,
-      builder: (ctx) => _BackupPassphraseDialog(confirm: confirm),
+      builder: (ctx) => _BackupPassphraseSheet(confirm: confirm),
     );
   }
 
@@ -338,9 +339,9 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _deleteAll() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showFormBottomSheet<bool>(
       context: context,
-      builder: (ctx) => const _DeleteAllConfirmDialog(),
+      builder: (ctx) => const _DeleteAllConfirmSheet(),
     );
     if (confirmed != true) return;
     final result = await _clearData.clearAllFinancialData();
@@ -445,15 +446,14 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-class _DeleteAllConfirmDialog extends StatefulWidget {
-  const _DeleteAllConfirmDialog();
+class _DeleteAllConfirmSheet extends StatefulWidget {
+  const _DeleteAllConfirmSheet();
 
   @override
-  State<_DeleteAllConfirmDialog> createState() =>
-      _DeleteAllConfirmDialogState();
+  State<_DeleteAllConfirmSheet> createState() => _DeleteAllConfirmSheetState();
 }
 
-class _DeleteAllConfirmDialogState extends State<_DeleteAllConfirmDialog> {
+class _DeleteAllConfirmSheetState extends State<_DeleteAllConfirmSheet> {
   final _controller = TextEditingController();
   bool _matches = false;
 
@@ -474,9 +474,9 @@ class _DeleteAllConfirmDialogState extends State<_DeleteAllConfirmDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Delete All Financial Data?'),
-      content: Column(
+    return FormBottomSheetScaffold(
+      title: 'Delete All Financial Data?',
+      body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -498,7 +498,7 @@ class _DeleteAllConfirmDialogState extends State<_DeleteAllConfirmDialog> {
         ],
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
@@ -516,17 +516,16 @@ class _DeleteAllConfirmDialogState extends State<_DeleteAllConfirmDialog> {
   }
 }
 
-class _BackupPassphraseDialog extends StatefulWidget {
-  const _BackupPassphraseDialog({required this.confirm});
+class _BackupPassphraseSheet extends StatefulWidget {
+  const _BackupPassphraseSheet({required this.confirm});
 
   final bool confirm;
 
   @override
-  State<_BackupPassphraseDialog> createState() =>
-      _BackupPassphraseDialogState();
+  State<_BackupPassphraseSheet> createState() => _BackupPassphraseSheetState();
 }
 
-class _BackupPassphraseDialogState extends State<_BackupPassphraseDialog> {
+class _BackupPassphraseSheetState extends State<_BackupPassphraseSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _passphraseController;
   late final TextEditingController _confirmController;
@@ -547,9 +546,11 @@ class _BackupPassphraseDialogState extends State<_BackupPassphraseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.confirm ? 'Protect Backup' : 'Enter Passphrase'),
-      content: Form(
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+
+    return FormBottomSheetScaffold(
+      title: widget.confirm ? 'Protect Backup' : 'Enter Passphrase',
+      body: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -601,12 +602,16 @@ class _BackupPassphraseDialogState extends State<_BackupPassphraseDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
           key: const Key('backup_passphrase_confirm_button'),
+          style: FilledButton.styleFrom(
+            backgroundColor: financeColors.brandCoral,
+            foregroundColor: Colors.white,
+          ),
           onPressed: () {
             if (!(_formKey.currentState?.validate() ?? false)) return;
             Navigator.of(context).pop(_passphraseController.text);

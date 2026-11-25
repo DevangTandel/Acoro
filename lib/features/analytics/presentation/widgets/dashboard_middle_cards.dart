@@ -323,6 +323,7 @@ class _BudgetProgressRow extends StatelessWidget {
         Row(
           children: [
             Expanded(
+              flex: 2,
               child: Text(
                 categoryName,
                 overflow: TextOverflow.ellipsis,
@@ -334,7 +335,8 @@ class _BudgetProgressRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Flexible(
+            Expanded(
+              flex: 3,
               child: Text(
                 '${item.spentAmount.format(currencyCode: currencyCode)} / '
                 '${item.budget.limitAmount.format(currencyCode: currencyCode)}',
@@ -482,69 +484,69 @@ class GoalsAndWealthCard extends StatelessWidget {
             ),
           ),
           if (metrics.emergencyFundTarget.isPositive) ...[
-          const SizedBox(height: 14),
-          Text(
-            'Cash buffer (est.)',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: financeColors.onSurface,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Heuristic: liquid cash vs ~3× this month\'s expenses — not a goal you set.',
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.35,
-              color: financeColors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: AppSpacing.sm,
-            children: [
-              Text(
-                'Progress',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: financeColors.onSurfaceVariant,
-                ),
+            const SizedBox(height: 14),
+            Text(
+              'Cash buffer (est.)',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: financeColors.onSurface,
               ),
-              Text(
-                '${metrics.emergencyFundSaved.format(currencyCode: currencyCode)} / '
-                '${metrics.emergencyFundTarget.format(currencyCode: currencyCode)}',
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Heuristic: liquid cash vs ~3× this month\'s expenses — not a goal you set.',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.35,
+                color: financeColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpacing.sm,
+              children: [
+                Text(
+                  'Progress',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: financeColors.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  '${metrics.emergencyFundSaved.format(currencyCode: currencyCode)} / '
+                  '${metrics.emergencyFundTarget.format(currencyCode: currencyCode)}',
+                  style: AppTheme.dataMonoStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: financeColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 8,
+                backgroundColor: financeColors.surfaceContainerLow,
+                color: financeColors.primaryNavy,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                '$pctReached% of estimate',
                 style: AppTheme.dataMonoStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: financeColors.onSurfaceVariant,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 8,
-              backgroundColor: financeColors.surfaceContainerLow,
-              color: financeColors.primaryNavy,
             ),
-          ),
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              '$pctReached% of estimate',
-              style: AppTheme.dataMonoStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: financeColors.onSurfaceVariant,
-              ),
-            ),
-          ),
           ],
         ],
       ),

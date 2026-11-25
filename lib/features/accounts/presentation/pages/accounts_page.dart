@@ -56,10 +56,6 @@ class _AccountsPageState extends State<AccountsPage> {
     );
   }
 
-  void _openCategoriesSheet(BuildContext context) {
-    showCategoriesManagementSheet(context);
-  }
-
   @override
   Widget build(BuildContext context) {
     final windowInfo = AdaptiveWindowInfo.of(context);
@@ -75,16 +71,6 @@ class _AccountsPageState extends State<AccountsPage> {
       appBar: PlainTopBar(
         title: 'Accounts',
         actions: [
-          IconButton(
-            key: const Key('open_categories_sheet_button'),
-            style: IconButton.styleFrom(
-              backgroundColor: financeColors.surfaceContainerLow,
-              foregroundColor: financeColors.onSurface,
-            ),
-            icon: const Icon(Icons.category_outlined, size: 20),
-            tooltip: 'Manage Categories',
-            onPressed: () => _openCategoriesSheet(context),
-          ),
           IconButton(
             key: const Key('accounts_search_button'),
             style: IconButton.styleFrom(
@@ -106,25 +92,6 @@ class _AccountsPageState extends State<AccountsPage> {
           const SizedBox(width: 8),
         ],
       ),
-      floatingActionButton: FilledButton.icon(
-        key: const Key('add_account_button'),
-        style: FilledButton.styleFrom(
-          backgroundColor: financeColors.brandCoral,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-          ),
-          elevation: 2,
-          shadowColor: financeColors.brandCoral.withValues(alpha: 0.4),
-        ),
-        onPressed: () => _openAddAccountForm(context),
-        icon: const Icon(Icons.add, size: 18),
-        label: const Text(
-          'Add Account',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-        ),
-      ),
       body: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
@@ -144,8 +111,8 @@ class _AccountsPageState extends State<AccountsPage> {
                 ),
                 onSelectAccount: (account) {
                   context.read<AccountBloc>().add(
-                        AccountEvent.selected(account.id),
-                      );
+                    AccountEvent.selected(account.id),
+                  );
                   if (!windowInfo.showTwoPanes) {
                     _openAccountDetailOnMobile(context, account);
                   }
@@ -195,29 +162,30 @@ class _AccountsMasterPane extends StatelessWidget {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
 
     final visibleAssets = state.assetAccounts.where(_matchesSearch).toList();
-    final visibleLiabilities =
-        state.liabilityAccounts.where(_matchesSearch).toList();
+    final visibleLiabilities = state.liabilityAccounts
+        .where(_matchesSearch)
+        .toList();
 
-    final primaryCurrency = context
-            .watch<SettingsCubit?>()
-            ?.state
-            .settings
-            .primaryCurrencyCode ??
+    final primaryCurrency =
+        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
         state.primaryCurrencyCode;
     final netWorth = state.totalNetWorthIn(primaryCurrency);
-    final hasMixedCurrencies =
-        state.hasAccountsOutsideCurrency(primaryCurrency);
-    final monthlyDelta = monthlyNetCashflow ??
-        Money.zero(currencyCode: primaryCurrency);
+    final hasMixedCurrencies = state.hasAccountsOutsideCurrency(
+      primaryCurrency,
+    );
+    final monthlyDelta =
+        monthlyNetCashflow ?? Money.zero(currencyCode: primaryCurrency);
 
-    final priorNetWorthMajor =
-        (netWorth.majorAmount - monthlyDelta.majorAmount).abs();
+    final priorNetWorthMajor = (netWorth.majorAmount - monthlyDelta.majorAmount)
+        .abs();
     final deltaPct = monthlyDelta.isZero
         ? 0.0
         : (priorNetWorthMajor > 0
-            ? ((monthlyDelta.majorAmount / priorNetWorthMajor) * 100.0)
-                .clamp(-99.9, 999.9)
-            : 0.0);
+              ? ((monthlyDelta.majorAmount / priorNetWorthMajor) * 100.0).clamp(
+                  -99.9,
+                  999.9,
+                )
+              : 0.0);
 
     return ListView(
       padding: const EdgeInsets.only(
@@ -262,40 +230,76 @@ class _AccountsMasterPane extends StatelessWidget {
           totalNetWorth: netWorth,
           monthlyChangeAmount: monthlyDelta,
           monthlyChangePercent: deltaPct,
+          assetsTotal: state.totalAssetsIn(primaryCurrency),
+          liabilitiesTotal: state.signedTotalLiabilitiesIn(primaryCurrency),
+          assetCount: state.assetAccounts.length,
+          liabilityCount: state.liabilityAccounts.length,
           balanceKey: const Key('net_worth_amount_text'),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const Key('add_account_button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: financeColors.brandCoral,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              elevation: 0,
+            ),
+            onPressed: onCreateAccount,
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text(
+              'Add Account',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
         if (state.activeAccounts.isEmpty && state.archivedAccounts.isEmpty)
           SurfaceCard(
+            borderRadius: AppSpacing.radiusLg,
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.account_balance_wallet_outlined,
-                  size: 48,
-                  color: financeColors.onSurface,
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        financeColors.brandPurple.withValues(alpha: 0.18),
+                        financeColors.brandCoral.withValues(alpha: 0.14),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 30,
+                    color: financeColors.brandPurple,
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Text(
                   'No accounts yet',
                   style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
-                  'Add your Bank Account, Savings, Investment, or Credit Card to start tracking.',
+                  'Add a bank, savings, investment, or credit card to start tracking.',
                   style: textTheme.bodyMedium?.copyWith(
                     color: financeColors.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.tonalIcon(
-                  onPressed: onCreateAccount,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create First Account'),
                 ),
               ],
             ),
@@ -336,9 +340,7 @@ class _AccountsMasterPane extends StatelessWidget {
 }
 
 class _AccountsSecondaryDetailPane extends StatelessWidget {
-  const _AccountsSecondaryDetailPane({
-    required this.selectedAccount,
-  });
+  const _AccountsSecondaryDetailPane({required this.selectedAccount});
 
   final Account? selectedAccount;
 

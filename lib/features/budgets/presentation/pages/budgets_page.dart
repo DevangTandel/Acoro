@@ -3,15 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:ispend/core/domain/currency_option.dart';
+import 'package:ispend/core/domain/local_calendar.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/responsive/adaptive_layout.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
-import 'package:ispend/core/widgets/horizontal_week_calendar_strip.dart';
+import 'package:ispend/core/widgets/form_bottom_sheet.dart';
+import 'package:ispend/core/widgets/month_calendar_card.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/analytics/presentation/widgets/trends_top_cards.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
+import 'package:ispend/features/budgets/domain/services/budget_month_copy.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_state.dart';
 import 'package:ispend/features/budgets/presentation/widgets/category_budget_highlight_card.dart';
@@ -32,17 +35,26 @@ class _BudgetsPageState extends State<BudgetsPage> {
   int? _peekYear;
   int? _peekMonth;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _refreshPreviousMonthCount(context.read<BudgetCubit>().state);
+    });
+  }
+
   void _openBudgetDialog({
     required List<Category> expenseCategories,
     BudgetEntity? existingBudget,
   }) {
     if (expenseCategories.isEmpty) return;
 
-    showDialog<void>(
+    showFormBottomSheet<void>(
       context: context,
       builder: (_) => BlocProvider.value(
         value: context.read<BudgetCubit>(),
-        child: _BudgetFormDialog(
+        child: _BudgetFormSheet(
           expenseCategories: expenseCategories,
           existingBudget: existingBudget,
         ),
@@ -83,27 +95,11 @@ class _BudgetsPageState extends State<BudgetsPage> {
     }
     _peekYear = budgetState.year;
     _peekMonth = budgetState.month;
-    final count = await context.read<BudgetCubit>().countBudgetsInPreviousMonth();
+    final count = await context
+        .read<BudgetCubit>()
+        .countBudgetsInPreviousMonth();
     if (!mounted) return;
     setState(() => _previousMonthBudgetCount = count);
-  }
-
-  Future<void> _copyToNextMonth() async {
-    final cubit = context.read<BudgetCubit>();
-    final count = await cubit.copyCurrentMonthToNext();
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    if (count == 0) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Nothing new to copy — next month already has these budgets.'),
-        ),
-      );
-      return;
-    }
-    messenger.showSnackBar(
-      SnackBar(content: Text('Copied $count budget${count == 1 ? '' : 's'} to next month')),
-    );
   }
 
   Future<void> _copyFromPreviousMonth() async {
@@ -131,32 +127,11 @@ class _BudgetsPageState extends State<BudgetsPage> {
       appBar: PlainTopBar(
         title: 'Budgets',
         actions: [
-          PopupMenuButton<String>(
-            key: const Key('budgets_overflow_menu'),
-            tooltip: 'Budget actions',
-            onSelected: (value) {
-              if (value == 'copy_next') _copyToNextMonth();
-              if (value == 'copy_prev') _copyFromPreviousMonth();
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                key: Key('budgets_copy_to_next_menu_item'),
-                value: 'copy_next',
-                child: Text('Copy to next month'),
-              ),
-              PopupMenuItem(
-                key: Key('budgets_copy_from_prev_menu_item'),
-                value: 'copy_prev',
-                child: Text('Copy from previous month'),
-              ),
-            ],
-          ),
           IconButton(
             key: const Key('set_budget_button'),
             tooltip: 'Set Budget',
-            onPressed: () => _openBudgetDialog(
-              expenseCategories: expenseCategories,
-            ),
+            onPressed: () =>
+                _openBudgetDialog(expenseCategories: expenseCategories),
             icon: const Icon(Icons.add_circle_outline_rounded),
           ),
         ],
@@ -173,10 +148,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
           },
           builder: (context, budgetState) {
             final primaryCurrency = context
-                    .watch<SettingsCubit?>()
-                    ?.state
-                    .settings
-                    .primaryCurrencyCode;
+                .watch<SettingsCubit?>()
+                ?.state
+                .settings
+                .primaryCurrencyCode;
             final progressList = budgetState.computeProgress(
               txState.allTransactions,
               primaryCurrencyCode: primaryCurrency,
@@ -201,9 +176,8 @@ class _BudgetsPageState extends State<BudgetsPage> {
                   existingBudget: b,
                 ),
                 onDeleteBudget: _confirmDeleteBudget,
-                onCreateBudget: () => _openBudgetDialog(
-                  expenseCategories: expenseCategories,
-                ),
+                onCreateBudget: () =>
+                    _openBudgetDialog(expenseCategories: expenseCategories),
                 onCopyFromPreviousMonth: _copyFromPreviousMonth,
               ),
               secondaryPane: _BudgetsChartAnalyticsPane(
@@ -247,17 +221,17 @@ class _BudgetsMasterPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context
-            .watch<SettingsCubit?>()
-            ?.state
-            .settings
-            .primaryCurrencyCode ??
+    final currencyCode =
+        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
         CurrencyOption.fallbackCode;
-    final selectedMonthDate =
-        DateTime.utc(budgetState.year, budgetState.month, 24);
+    final selectedMonthDate = DateTime(budgetState.year, budgetState.month);
     final monthLabel = DateFormat('MMMM yyyy').format(selectedMonthDate);
-    final totalLimit =
-        budgetState.totalMonthlyBudgetLimit(primaryCurrencyCode: currencyCode);
+    final (currentYear, currentMonth) = LocalCalendar.currentYearMonth();
+    final isCurrentMonth =
+        budgetState.year == currentYear && budgetState.month == currentMonth;
+    final totalLimit = budgetState.totalMonthlyBudgetLimit(
+      primaryCurrencyCode: currencyCode,
+    );
     final overallRatio = totalLimit.minorUnits > 0
         ? (totalSpent.minorUnits / totalLimit.minorUnits).clamp(0.0, 1.0)
         : 0.0;
@@ -267,21 +241,38 @@ class _BudgetsMasterPane extends StatelessWidget {
         bottom: AdaptiveScaffoldShell.contentBottomInset,
       ),
       children: [
-        HorizontalWeekCalendarStrip(
+        MonthCalendarCard(
           selectedDate: selectedMonthDate,
           onPreviousMonth: () {
-            final prev = DateTime.utc(budgetState.year, budgetState.month - 1);
-            context
-                .read<BudgetCubit>()
-                .changeMonth(year: prev.year, month: prev.month);
+            final (y, m) = BudgetMonthCopy.previousMonth(
+              budgetState.year,
+              budgetState.month,
+            );
+            context.read<BudgetCubit>().changeMonth(year: y, month: m);
           },
           onNextMonth: () {
-            final next = DateTime.utc(budgetState.year, budgetState.month + 1);
-            context
-                .read<BudgetCubit>()
-                .changeMonth(year: next.year, month: next.month);
+            final (y, m) = BudgetMonthCopy.nextMonth(
+              budgetState.year,
+              budgetState.month,
+            );
+            context.read<BudgetCubit>().changeMonth(year: y, month: m);
           },
         ),
+        if (!isCurrentMonth) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const Key('budgets_jump_current_month'),
+              onPressed: () => context.read<BudgetCubit>().changeMonth(
+                year: currentYear,
+                month: currentMonth,
+              ),
+              icon: const Icon(Icons.today_outlined, size: 18),
+              label: const Text('This month'),
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         MonthSpendStatusCard(
           totalSpent: totalSpent.format(currencyCode: currencyCode),
@@ -302,14 +293,15 @@ class _BudgetsMasterPane extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'No budgets yet',
+                  'No budgets for $monthLabel',
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Set a spending limit for $monthLabel to track progress.',
+                  'Budgets are saved per month. Use the arrows to find a '
+                  'month that already has budgets, or set new ones here.',
                   style: textTheme.bodyMedium?.copyWith(
                     color: financeColors.onSurfaceVariant,
                   ),
@@ -318,8 +310,7 @@ class _BudgetsMasterPane extends StatelessWidget {
                 const SizedBox(height: 16),
                 FilledButton.tonalIcon(
                   key: const Key('budgets_empty_set_budget_button'),
-                  onPressed:
-                      expenseCategories.isEmpty ? null : onCreateBudget,
+                  onPressed: expenseCategories.isEmpty ? null : onCreateBudget,
                   icon: const Icon(Icons.add),
                   label: const Text('Set a budget'),
                 ),
@@ -332,6 +323,16 @@ class _BudgetsMasterPane extends StatelessWidget {
                     label: Text(
                       'Copy $previousMonthBudgetCount from last month',
                     ),
+                  ),
+                ],
+                if (!isCurrentMonth) ...[
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: () => context.read<BudgetCubit>().changeMonth(
+                      year: currentYear,
+                      month: currentMonth,
+                    ),
+                    child: const Text('Go to this month'),
                   ),
                 ],
               ],
@@ -375,8 +376,9 @@ class _BudgetsChartAnalyticsPane extends StatelessWidget {
 
     var totalSpentSum = 0.0;
     for (final p in progressList) {
-      totalSpentSum +=
-          p.spentAmount.majorAmount > 0 ? p.spentAmount.majorAmount : p.budget.limitAmount.majorAmount;
+      totalSpentSum += p.spentAmount.majorAmount > 0
+          ? p.spentAmount.majorAmount
+          : p.budget.limitAmount.majorAmount;
     }
 
     return SurfaceCard(
@@ -441,8 +443,7 @@ class _BudgetsChartAnalyticsPane extends StatelessWidget {
     final value = item.spentAmount.majorAmount > 0
         ? item.spentAmount.majorAmount
         : item.budget.limitAmount.majorAmount;
-    final pct =
-        totalSpentSum > 0 ? (value / totalSpentSum * 100).round() : 100;
+    final pct = totalSpentSum > 0 ? (value / totalSpentSum * 100).round() : 100;
     return PieChartSectionData(
       value: value,
       title: '$pct%',
@@ -457,8 +458,8 @@ class _BudgetsChartAnalyticsPane extends StatelessWidget {
   }
 }
 
-class _BudgetFormDialog extends StatefulWidget {
-  const _BudgetFormDialog({
+class _BudgetFormSheet extends StatefulWidget {
+  const _BudgetFormSheet({
     required this.expenseCategories,
     this.existingBudget,
   });
@@ -467,10 +468,10 @@ class _BudgetFormDialog extends StatefulWidget {
   final BudgetEntity? existingBudget;
 
   @override
-  State<_BudgetFormDialog> createState() => _BudgetFormDialogState();
+  State<_BudgetFormSheet> createState() => _BudgetFormSheetState();
 }
 
-class _BudgetFormDialogState extends State<_BudgetFormDialog> {
+class _BudgetFormSheetState extends State<_BudgetFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late String _selectedCategoryId;
   late final TextEditingController _limitController;
@@ -502,14 +503,55 @@ class _BudgetFormDialogState extends State<_BudgetFormDialog> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    final cubit = context.read<BudgetCubit>();
+    final alreadyBudgeted = cubit.state.budgets
+        .where((b) => b.categoryId == _selectedCategoryId)
+        .toList();
+    final isEditMode = widget.existingBudget != null;
+    final willOverlap = !isEditMode && alreadyBudgeted.isNotEmpty;
+
+    if (willOverlap) {
+      final categoryName = widget.expenseCategories
+          .where((c) => c.id == _selectedCategoryId)
+          .map((c) => c.name)
+          .firstOrNull;
+      final existing = alreadyBudgeted.first;
+      final existingLabel = existing.limitAmount.format(
+        currencyCode: existing.limitAmount.currencyCode,
+      );
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          key: const Key('budget_overlap_confirm_dialog'),
+          title: const Text('Replace existing budget?'),
+          content: Text(
+            '${categoryName ?? 'This category'} already has a budget of '
+            '$existingLabel for this month. Saving will replace it.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const Key('budget_overlap_confirm_button'),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Replace'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
     final limit = Money.fromDecimalString(
       _limitController.text,
       currencyCode: _currencyCode,
     );
-    final success = await context.read<BudgetCubit>().upsertBudget(
-          categoryId: _selectedCategoryId,
-          limitAmount: limit,
-        );
+    final success = await cubit.upsertBudget(
+      categoryId: _selectedCategoryId,
+      limitAmount: limit,
+    );
     if (success && mounted) {
       Navigator.of(context).pop();
     }
@@ -519,83 +561,74 @@ class _BudgetFormDialogState extends State<_BudgetFormDialog> {
   Widget build(BuildContext context) {
     final currencyCode = _currencyCode;
     final currencySymbol = CurrencyOption.symbolFor(currencyCode);
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
 
-    return AlertDialog(
-      title: Text(
-        widget.existingBudget != null
-            ? 'Edit Category Budget'
-            : 'Set Category Budget',
-      ),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                key: const Key('budget_category_dropdown'),
-                initialValue: _selectedCategoryId,
-                decoration: const InputDecoration(
-                  labelText: 'Expense Category',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final cat in widget.expenseCategories)
-                    DropdownMenuItem(
-                      value: cat.id,
-                      child: Text(cat.name),
-                    ),
-                ],
-                onChanged: (val) {
-                  if (val != null) {
-                    setState(() => _selectedCategoryId = val);
-                  }
-                },
+    return FormBottomSheetScaffold(
+      title: widget.existingBudget != null
+          ? 'Edit Category Budget'
+          : 'Set Category Budget',
+      body: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              key: const Key('budget_category_dropdown'),
+              initialValue: _selectedCategoryId,
+              decoration: const InputDecoration(
+                labelText: 'Expense Category',
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('budget_limit_field'),
-                controller: _limitController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Monthly Spending Limit',
-                  prefixText: '$currencySymbol ',
-                  border: const OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Enter a limit amount';
-                  }
-                  try {
-                    final parsed = Money.fromDecimalString(
-                      value,
-                      currencyCode: currencyCode,
-                    );
-                    if (!parsed.isPositive) return 'Limit must be > 0';
-                    return null;
-                  } catch (_) {
-                    return 'Invalid decimal amount';
-                  }
-                },
+              items: [
+                for (final cat in widget.expenseCategories)
+                  DropdownMenuItem(value: cat.id, child: Text(cat.name)),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _selectedCategoryId = val);
+                }
+              },
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              key: const Key('budget_limit_field'),
+              controller: _limitController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
-            ],
-          ),
+              decoration: InputDecoration(
+                labelText: 'Monthly Spending Limit',
+                prefixText: '$currencySymbol ',
+                border: const OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Enter a limit amount';
+                }
+                try {
+                  final parsed = Money.fromDecimalString(
+                    value,
+                    currencyCode: currencyCode,
+                  );
+                  if (!parsed.isPositive) return 'Limit must be > 0';
+                  return null;
+                } catch (_) {
+                  return 'Invalid decimal amount';
+                }
+              },
+            ),
+          ],
         ),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
           key: const Key('save_budget_button'),
           style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context)
-                .extension<FinanceColors>()!
-                .brandCoral,
+            backgroundColor: financeColors.brandCoral,
             foregroundColor: Colors.white,
           ),
           onPressed: _submit,

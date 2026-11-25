@@ -9,6 +9,7 @@ import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
+import 'package:ispend/core/widgets/form_bottom_sheet.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
@@ -260,9 +261,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   }
 
   Future<void> _addTag() async {
-    final tag = await showDialog<String>(
+    final tag = await showFormBottomSheet<String>(
       context: context,
-      builder: (ctx) => const _AddTagDialog(),
+      builder: (ctx) => const _AddTagSheet(),
     );
     if (tag == null || tag.isEmpty) return;
     if (_tags.contains(tag)) return;
@@ -1424,14 +1425,14 @@ class _PickerCategoryCard extends StatelessWidget {
 
 /// Owns its [TextEditingController] so dispose happens with the route,
 /// not while the dialog exit animation is still rebuilding the field.
-class _AddTagDialog extends StatefulWidget {
-  const _AddTagDialog();
+class _AddTagSheet extends StatefulWidget {
+  const _AddTagSheet();
 
   @override
-  State<_AddTagDialog> createState() => _AddTagDialogState();
+  State<_AddTagSheet> createState() => _AddTagSheetState();
 }
 
-class _AddTagDialogState extends State<_AddTagDialog> {
+class _AddTagSheetState extends State<_AddTagSheet> {
   late final TextEditingController _controller;
 
   @override
@@ -1448,9 +1449,11 @@ class _AddTagDialogState extends State<_AddTagDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add Tag'),
-      content: TextField(
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+
+    return FormBottomSheetScaffold(
+      title: 'Add Tag',
+      body: TextField(
         key: const Key('tx_tag_input_field'),
         controller: _controller,
         autofocus: true,
@@ -1461,11 +1464,15 @@ class _AddTagDialogState extends State<_AddTagDialog> {
         onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
       ),
       actions: [
-        TextButton(
+        OutlinedButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: financeColors.brandCoral,
+            foregroundColor: Colors.white,
+          ),
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
           child: const Text('Add'),
         ),

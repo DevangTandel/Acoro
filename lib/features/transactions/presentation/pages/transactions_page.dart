@@ -10,7 +10,7 @@ import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
-import 'package:ispend/core/widgets/horizontal_week_calendar_strip.dart';
+import 'package:ispend/core/widgets/month_calendar_card.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
@@ -31,7 +31,7 @@ import 'package:ispend/features/transactions/presentation/bloc/transaction_event
 import 'package:ispend/features/transactions/presentation/bloc/transaction_state.dart';
 import 'package:ispend/features/transactions/presentation/widgets/transaction_form_dialog.dart';
 
-enum _TxDateScope { day, month, last30 }
+enum _TxDateScope { month, last30 }
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
@@ -61,18 +61,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
         _selectedDate.month + delta,
         1,
       );
-      final lastDay = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
-      final day = _selectedDate.day.clamp(1, lastDay);
-      _selectedDate = DateTime(nextMonth.year, nextMonth.month, day);
+      _selectedDate = DateTime(nextMonth.year, nextMonth.month, 1);
       _dateScope = _TxDateScope.month;
-    });
-    _pushFilter(type: context.read<TransactionBloc>().state.filter.type);
-  }
-
-  void _selectDay(DateTime day) {
-    setState(() {
-      _selectedDate = DateTime(day.year, day.month, day.day);
-      _dateScope = _TxDateScope.day;
     });
     _pushFilter(type: context.read<TransactionBloc>().state.filter.type);
   }
@@ -86,17 +76,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
       case _TxDateScope.last30:
         end = DateTime.now().toUtc();
         start = end.subtract(const Duration(days: 30));
-      case _TxDateScope.day:
-        final startLocal = DateTime(
-          _selectedDate.year,
-          _selectedDate.month,
-          _selectedDate.day,
-        );
-        final endLocal = startLocal
-            .add(const Duration(days: 1))
-            .subtract(const Duration(milliseconds: 1));
-        start = startLocal.toUtc();
-        end = endLocal.toUtc();
       case _TxDateScope.month:
         final startLocal = DateTime(_selectedDate.year, _selectedDate.month);
         final endLocal = DateTime(
@@ -182,21 +161,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     return Scaffold(
       backgroundColor: financeColors.surface,
-      appBar: PlainTopBar(
-        title: 'Transactions',
-        actions: [
-          IconButton(
-            key: const Key('tx_export_button'),
-            tooltip: 'Export',
-            style: IconButton.styleFrom(
-              backgroundColor: financeColors.surfaceContainerLow,
-              foregroundColor: financeColors.onSurface,
-            ),
-            onPressed: () => context.push(AppRoutes.settings),
-            icon: const Icon(Icons.download_outlined, size: 20),
-          ),
-        ],
-      ),
+      appBar: const PlainTopBar(title: 'Transactions'),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: AdaptiveSplitView(
@@ -209,7 +174,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
             highlightBudget: highlightBudget,
             onPreviousMonth: () => _shiftMonth(-1),
             onNextMonth: () => _shiftMonth(1),
-            onDateSelected: _selectDay,
             onTypeFilter: _setTypeFilter,
             onToggleLast30Days: _toggleLast30Days,
             onSelectTransaction: (tx) {
@@ -261,7 +225,6 @@ class _TransactionsMasterPane extends StatelessWidget {
     required this.dateScope,
     required this.onPreviousMonth,
     required this.onNextMonth,
-    required this.onDateSelected,
     required this.onTypeFilter,
     required this.onToggleLast30Days,
     required this.onSelectTransaction,
@@ -278,7 +241,6 @@ class _TransactionsMasterPane extends StatelessWidget {
   final BudgetProgress? highlightBudget;
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
-  final ValueChanged<DateTime> onDateSelected;
   final ValueChanged<TransactionType?> onTypeFilter;
   final VoidCallback onToggleLast30Days;
   final ValueChanged<TransactionEntity> onSelectTransaction;
@@ -310,9 +272,8 @@ class _TransactionsMasterPane extends StatelessWidget {
         bottom: AdaptiveScaffoldShell.contentBottomInset,
       ),
       children: [
-        HorizontalWeekCalendarStrip(
+        MonthCalendarCard(
           selectedDate: selectedDate,
-          onDateSelected: onDateSelected,
           onPreviousMonth: onPreviousMonth,
           onNextMonth: onNextMonth,
         ),
@@ -652,14 +613,20 @@ class _HistoryTransactionCard extends StatelessWidget {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final currencyCode = context.watchPrimaryCurrencyCode();
     final isIncome = transaction.type.isIncome;
+    final isExpense = transaction.type.isExpense;
+
     final amountColor = isIncome
         ? financeColors.income
+        : isExpense
+        ? financeColors.onSurface
         : financeColors.onSurface;
+
+    final formattedAbs = transaction.amount.abs().format(
+      currencyCode: currencyCode,
+    );
     final amountText = switch (transaction.type) {
-      TransactionType.expense =>
-        '-${transaction.amount.format(currencyCode: currencyCode)}',
-      TransactionType.income =>
-        '+${transaction.amount.format(currencyCode: currencyCode)}',
+      TransactionType.expense => '-$formattedAbs',
+      TransactionType.income => '+$formattedAbs',
       TransactionType.transfer => transaction.amount.format(
         currencyCode: currencyCode,
       ),
@@ -694,7 +661,7 @@ class _HistoryTransactionCard extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: avatarColor,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                   border: isSelected
                       ? Border.all(color: financeColors.brandPurple, width: 1.5)
                       : null,
@@ -740,34 +707,34 @@ class _HistoryTransactionCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        amountText,
-                        maxLines: 1,
-                        style: AppTheme.dataMonoStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: amountColor,
-                        ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      amountText,
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.end,
+                      style: AppTheme.dataMonoStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: amountColor,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      dateLabel,
-                      style: TextStyle(
-                        fontSize: 10,
-                        height: 1.2,
-                        color: financeColors.onSurfaceVariant,
-                      ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    dateLabel,
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: 1.2,
+                      color: financeColors.onSurfaceVariant,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),

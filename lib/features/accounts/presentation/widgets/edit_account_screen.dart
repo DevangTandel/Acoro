@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
+import 'package:ispend/core/widgets/form_bottom_sheet.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/domain/services/account_balance_adjustment.dart';
@@ -104,49 +105,58 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     final controller = TextEditingController(
       text: widget.account.balance.majorAmount.toStringAsFixed(2),
     );
-    final targetText = await showDialog<String>(
+    final targetText = await showFormBottomSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Adjust balance'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Posts an income/expense adjustment so the ledger matches '
-              'your statement. Current: '
-              '${widget.account.balance.format(currencyCode: _currencyCode)}',
+      builder: (ctx) {
+        final coral = Theme.of(ctx).extension<FinanceColors>()!.brandCoral;
+        return FormBottomSheetScaffold(
+          title: 'Adjust balance',
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Posts an income/expense adjustment so the ledger matches '
+                'your statement. Current: '
+                '${widget.account.balance.format(currencyCode: _currencyCode)}',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('adjust_balance_amount_field'),
+                controller: controller,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(
+                    RegExp(r'^-?\d*\.?\d{0,2}'),
+                  ),
+                ],
+                decoration: InputDecoration(
+                  labelText: 'New balance ($_currencyCode)',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('adjust_balance_amount_field'),
-              controller: controller,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
+            FilledButton(
+              key: const Key('confirm_adjust_balance_button'),
+              style: FilledButton.styleFrom(
+                backgroundColor: coral,
+                foregroundColor: Colors.white,
               ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'^-?\d*\.?\d{0,2}')),
-              ],
-              decoration: InputDecoration(
-                labelText: 'New balance ($_currencyCode)',
-              ),
+              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+              child: const Text('Adjust'),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const Key('confirm_adjust_balance_button'),
-            onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: const Text('Adjust'),
-          ),
-        ],
-      ),
+        );
+      },
     );
     controller.dispose();
     if (targetText == null || targetText.isEmpty || !mounted) return;
@@ -632,21 +642,48 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     );
 
     if (widget.isDialog) {
-      return Dialog(
-        backgroundColor: financeColors.surface,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480, maxHeight: 760),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-            child: Scaffold(
-              appBar: topBar,
-              body: bodyContent,
+      final maxHeight = MediaQuery.sizeOf(context).height * 0.92;
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    key: const Key('edit_account_close_button'),
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'Edit Account',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    key: const Key('edit_account_save_button'),
+                    onPressed: _handleSave,
+                    child: Text(
+                      'Save',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: financeColors.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+            Flexible(child: bodyContent),
+          ],
         ),
       );
     }

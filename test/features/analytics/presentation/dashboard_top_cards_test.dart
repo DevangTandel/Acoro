@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/theme/app_theme.dart';
+import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/analytics/domain/services/dashboard_metrics_calculator.dart';
 import 'package:ispend/features/analytics/presentation/widgets/dashboard_top_cards.dart';
 
@@ -73,6 +74,62 @@ void main() {
       expect(find.text('CASH FLOW TODAY'), findsOneWidget);
       expect(find.text(r'-$45.20'), findsOneWidget);
       expect(find.text('3 Transactions'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'HeroBalanceCarousel shows Total first then per-account cards',
+    (tester) async {
+      final accounts = [
+        Account(
+          id: 'acc_1',
+          name: 'icici',
+          type: AccountType.savings,
+          balance: Money.fromDecimalString('15000.00'),
+          iconKey: 'savings',
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+        Account(
+          id: 'acc_2',
+          name: 'ICICI CC',
+          type: AccountType.creditCard,
+          balance: Money.fromDecimalString('-2500.00'),
+          iconKey: 'credit_card',
+          createdAt: DateTime.utc(2026, 1, 2),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: HeroBalanceCarousel(
+              metrics: sampleMetrics,
+              accounts: accounts,
+              balanceKey: const Key('hero_balance'),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('hero_balance_carousel')), findsOneWidget);
+      expect(find.text('Total Balance'), findsOneWidget);
+      expect(find.text('icici'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('hero_account_card_acc_2')),
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('hero_balance_carousel')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('ICICI CC'), findsOneWidget);
+      expect(find.byKey(const Key('hero_account_card_acc_2')), findsOneWidget);
     },
   );
 }
