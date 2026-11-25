@@ -200,7 +200,7 @@ class NetWorthHeroHeader extends StatelessWidget {
                     Expanded(
                       child: _HeroSplitChip(
                         label: 'Assets',
-                        amount: assets!.format(currencyCode: currencyCode),
+                        amount: assets.format(currencyCode: currencyCode),
                         countLabel: _countLabel(assetCount, 'account'),
                         accent: financeColors.brandPurple,
                       ),
@@ -209,7 +209,7 @@ class NetWorthHeroHeader extends StatelessWidget {
                     Expanded(
                       child: _HeroSplitChip(
                         label: 'Liabilities',
-                        amount: liabilities!.format(currencyCode: currencyCode),
+                        amount: liabilities.format(currencyCode: currencyCode),
                         countLabel: _countLabel(liabilityCount, 'account'),
                         accent: financeColors.brandCoral,
                       ),

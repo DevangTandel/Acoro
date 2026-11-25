@@ -122,8 +122,9 @@ class LedgerWriteJournal {
     final accountsBefore = <String, Map<dynamic, dynamic>>{};
     for (final entry in accountsBeforeRaw.entries) {
       if (entry.value is Map) {
-        accountsBefore[entry.key.toString()] =
-            Map<dynamic, dynamic>.from(entry.value as Map);
+        accountsBefore[entry.key.toString()] = Map<dynamic, dynamic>.from(
+          entry.value as Map,
+        );
       }
     }
     await _db.accountsBox.putAll(accountsBefore);
@@ -136,10 +137,7 @@ class LedgerWriteJournal {
       } else if (op == 'update' || op == 'delete') {
         final prev = pending['previousTransactionJson'];
         if (prev is Map) {
-          await _db.transactionsBox.put(
-            txId,
-            Map<dynamic, dynamic>.from(prev),
-          );
+          await _db.transactionsBox.put(txId, Map<dynamic, dynamic>.from(prev));
         }
       }
     }

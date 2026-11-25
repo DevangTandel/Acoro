@@ -10,7 +10,6 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/domain/services/account_balance_adjustment.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
-import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:uuid/uuid.dart';
@@ -88,16 +87,12 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
   }
 
   void _handleArchive() {
-    context
-        .read<AccountBloc>()
-        .add(AccountEvent.archived(widget.account.id));
+    context.read<AccountBloc>().add(AccountEvent.archived(widget.account.id));
     Navigator.of(context).pop();
   }
 
   void _handleUnarchive() {
-    context
-        .read<AccountBloc>()
-        .add(AccountEvent.unarchived(widget.account.id));
+    context.read<AccountBloc>().add(AccountEvent.unarchived(widget.account.id));
     Navigator.of(context).pop();
   }
 
@@ -206,9 +201,9 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Invalid amount: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Invalid amount: $e')));
     }
   }
 
@@ -239,23 +234,21 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     );
 
     if ((confirmed ?? false) && mounted) {
-      context
-          .read<AccountBloc>()
-          .add(AccountEvent.deleted(widget.account.id));
+      context.read<AccountBloc>().add(AccountEvent.deleted(widget.account.id));
       Navigator.of(context).pop();
     }
   }
 
   String _iconForType(AccountType type) => switch (type) {
-        AccountType.cash => 'payments',
-        AccountType.bankAccount => 'account_balance',
-        AccountType.savings => 'savings',
-        AccountType.investment => 'trending_up',
-        AccountType.wallet => 'account_balance_wallet',
-        AccountType.creditCard => 'credit_card',
-        AccountType.loan => 'directions_car',
-        AccountType.investmentOrWallet => 'trending_up',
-      };
+    AccountType.cash => 'payments',
+    AccountType.bankAccount => 'account_balance',
+    AccountType.savings => 'savings',
+    AccountType.investment => 'trending_up',
+    AccountType.wallet => 'account_balance_wallet',
+    AccountType.creditCard => 'credit_card',
+    AccountType.loan => 'directions_car',
+    AccountType.investmentOrWallet => 'trending_up',
+  };
 
   InputDecoration _tintedFieldDecoration({
     required FinanceColors financeColors,
@@ -533,8 +526,9 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                               backgroundColor: financeColors.expenseContainer,
                               foregroundColor: financeColors.onExpenseContainer,
                               side: BorderSide(
-                                color: financeColors.expense
-                                    .withValues(alpha: 0.35),
+                                color: financeColors.expense.withValues(
+                                  alpha: 0.35,
+                                ),
                               ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
@@ -688,18 +682,12 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
       );
     }
 
-    return Scaffold(
-      appBar: topBar,
-      body: bodyContent,
-    );
+    return Scaffold(appBar: topBar, body: bodyContent);
   }
 }
 
 class _FieldLabel extends StatelessWidget {
-  const _FieldLabel({
-    required this.label,
-    required this.color,
-  });
+  const _FieldLabel({required this.label, required this.color});
 
   final String label;
   final Color color;
@@ -708,11 +696,7 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: color,
-      ),
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
     );
   }
 }

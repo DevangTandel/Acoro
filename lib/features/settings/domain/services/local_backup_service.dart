@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
-
 import 'package:crypto/crypto.dart';
 import 'package:encrypt/encrypt.dart' as enc;
 import 'package:flutter/foundation.dart';
@@ -206,10 +204,7 @@ class HiveLocalBackupService implements LocalBackupService {
     return {
       'schemaVersion': snapshotSchemaVersion,
       'createdAt': DateTime.now().toUtc().toIso8601String(),
-      'accounts': dump(
-        _dbService.accountsBox.keys,
-        _dbService.accountsBox.get,
-      ),
+      'accounts': dump(_dbService.accountsBox.keys, _dbService.accountsBox.get),
       'categories': dump(
         _dbService.categoriesBox.keys,
         _dbService.categoriesBox.get,
@@ -218,15 +213,9 @@ class HiveLocalBackupService implements LocalBackupService {
         _dbService.transactionsBox.keys,
         _dbService.transactionsBox.get,
       ),
-      'budgets': dump(
-        _dbService.budgetsBox.keys,
-        _dbService.budgetsBox.get,
-      ),
+      'budgets': dump(_dbService.budgetsBox.keys, _dbService.budgetsBox.get),
       'settings': _sanitizeSettingsDump(
-        dump(
-          _dbService.settingsBox.keys,
-          _dbService.settingsBox.get,
-        ),
+        dump(_dbService.settingsBox.keys, _dbService.settingsBox.get),
       ),
     };
   }
@@ -239,10 +228,7 @@ class HiveLocalBackupService implements LocalBackupService {
     if (data == null) return;
     for (final entry in data.entries) {
       if (entry.value is! Map) continue;
-      await box.put(
-        entry.key,
-        Map<dynamic, dynamic>.from(entry.value as Map),
-      );
+      await box.put(entry.key, Map<dynamic, dynamic>.from(entry.value as Map));
     }
   }
 
@@ -283,7 +269,7 @@ class HiveLocalBackupService implements LocalBackupService {
     // Never keep a device-bound secret from a restored snapshot.
     final settings =
         (await _settingsRepository.getSettings()).dataOrNull ??
-            AppSettings.defaults;
+        AppSettings.defaults;
     await _settingsRepository.saveSettings(
       settings.copyWith(backupSecretHex: null),
     );
@@ -354,8 +340,7 @@ class HiveLocalBackupService implements LocalBackupService {
     );
     final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.gcm));
     final decrypted = encrypter.decryptBytes(data, iv: iv);
-    final snapshot =
-        jsonDecode(utf8.decode(decrypted)) as Map<String, dynamic>;
+    final snapshot = jsonDecode(utf8.decode(decrypted)) as Map<String, dynamic>;
     // Bypass debug throw during rollback.
     final previousHook = debugThrowAfterFirstBoxClear;
     debugThrowAfterFirstBoxClear = null;
@@ -403,7 +388,7 @@ class HiveLocalBackupService implements LocalBackupService {
 
       final settings =
           (await _settingsRepository.getSettings()).dataOrNull ??
-              AppSettings.defaults;
+          AppSettings.defaults;
       await _settingsRepository.saveSettings(
         settings.copyWith(lastBackupAt: DateTime.now().toUtc()),
       );
@@ -444,7 +429,9 @@ class HiveLocalBackupService implements LocalBackupService {
             iterations < 1 ||
             kdf != kdfPbkdf2Sha256) {
           return const Result.failure(
-            AppFailure.validation(message: 'Unsupported or corrupt backup file'),
+            AppFailure.validation(
+              message: 'Unsupported or corrupt backup file',
+            ),
           );
         }
         final salt = Uint8List.fromList(base64Decode(saltB64));
@@ -496,8 +483,8 @@ class HiveLocalBackupService implements LocalBackupService {
 
       // Safety snapshot of current data before any clear.
       final prior = _snapshotBoxes();
-      final dir = overrideDirectory ??
-          await _documentsDirectoryOrFallback(file.parent);
+      final dir =
+          overrideDirectory ?? await _documentsDirectoryOrFallback(file.parent);
       safetyFile = await _writeSafetySnapshotFile(
         snapshot: prior,
         directory: dir,

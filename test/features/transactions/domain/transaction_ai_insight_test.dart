@@ -5,7 +5,7 @@ import 'package:ispend/features/transactions/domain/entities/transaction_entity.
 import 'package:ispend/features/transactions/domain/services/transaction_ai_insight.dart';
 
 void main() {
-  final category = Category(
+  const category = Category(
     id: 'cat_food',
     name: 'Starbucks',
     type: CategoryType.expense,

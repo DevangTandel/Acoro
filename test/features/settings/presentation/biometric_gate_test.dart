@@ -50,9 +50,7 @@ void main() {
     required bool biometricEnabled,
   }) async {
     when(() => settingsRepo.watchSettings()).thenAnswer(
-      (_) => Stream.value(
-        AppSettings(biometricLockEnabled: biometricEnabled),
-      ),
+      (_) => Stream.value(AppSettings(biometricLockEnabled: biometricEnabled)),
     );
     final cubit = SettingsCubit(settingsRepo)..initialize();
     addTearDown(cubit.close);
@@ -64,9 +62,7 @@ void main() {
           value: cubit,
           child: BiometricGate(
             authService: biometric,
-            child: const Scaffold(
-              body: Text('Protected Home'),
-            ),
+            child: const Scaffold(body: Text('Protected Home')),
           ),
         ),
       ),

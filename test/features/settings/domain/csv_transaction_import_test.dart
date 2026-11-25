@@ -16,7 +16,7 @@ void main() {
     ),
   ];
   final categories = [
-    Category(
+    const Category(
       id: 'cat_food',
       name: 'Food',
       type: CategoryType.expense,
@@ -26,7 +26,8 @@ void main() {
   ];
 
   test('parses export-shaped CSV rows', () {
-    const csv = 'date,title,type,amount,currency,account,category,note\n'
+    const csv =
+        'date,title,type,amount,currency,account,category,note\n'
         '2026-11-01,Coffee,expense,4.50,USD,Checking,Food,Morning\n'
         '2026-11-02,Pay,income,1000.00,USD,Checking,,\n';
 
@@ -46,7 +47,8 @@ void main() {
   });
 
   test('rejects unknown accounts and transfers', () {
-    const csv = 'date,title,type,amount,currency,account,category,note\n'
+    const csv =
+        'date,title,type,amount,currency,account,category,note\n'
         '2026-11-01,X,expense,1.00,USD,Missing,Food,\n'
         '2026-11-01,Y,transfer,1.00,USD,Checking,Food,\n';
 

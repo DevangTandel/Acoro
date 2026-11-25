@@ -131,7 +131,7 @@ class DefaultDataExportService implements DataExportService {
           build: (context) => [
             pw.Text(
               'ACORO Export',
-              style: pw.TextStyle(
+              style: const pw.TextStyle(
                 fontSize: 20,
                 fontWeight: pw.FontWeight.bold,
               ),

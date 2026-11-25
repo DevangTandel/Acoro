@@ -16,7 +16,6 @@ import 'package:ispend/features/accounts/presentation/pages/account_detail_page.
 import 'package:ispend/features/accounts/presentation/widgets/account_form_dialog.dart';
 import 'package:ispend/features/accounts/presentation/widgets/account_list_components.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
-import 'package:ispend/features/categories/presentation/widgets/categories_management_sheet.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 

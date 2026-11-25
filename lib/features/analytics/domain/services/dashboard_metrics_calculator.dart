@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart' hide Category;
+import 'package:intl/intl.dart';
 import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/local_calendar.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
-import 'package:intl/intl.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
 
@@ -122,7 +122,8 @@ abstract final class DashboardMetricsCalculator {
     final categoriesById = {for (final c in categories) c.id: c};
 
     // 1. Current Liquid Balance (Cash + Bank Accounts) & Total Net Worth
-    final primaryCurrency = primaryCurrencyCode ??
+    final primaryCurrency =
+        primaryCurrencyCode ??
         (accounts.isNotEmpty
             ? accounts.first.balance.currencyCode
             : CurrencyOption.fallbackCode);
@@ -140,16 +141,18 @@ abstract final class DashboardMetricsCalculator {
     for (final bill in upcoming) {
       if (bill.template.amount.currencyCode != primaryCurrency) continue;
       final dueLocal = bill.nextOccurredAt.toLocal();
-      final startOfToday =
-          DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
-      final dueDay =
-          DateTime(dueLocal.year, dueLocal.month, dueLocal.day);
+      final startOfToday = DateTime(
+        nowLocal.year,
+        nowLocal.month,
+        nowLocal.day,
+      );
+      final dueDay = DateTime(dueLocal.year, dueLocal.month, dueLocal.day);
       final daysUntil = dueDay.difference(startOfToday).inDays;
       final dueLabel = daysUntil == 0
           ? 'Due today'
           : daysUntil == 1
-              ? 'Due tomorrow'
-              : 'Due ${DateFormat('MMM d').format(dueLocal)}';
+          ? 'Due tomorrow'
+          : 'Due ${DateFormat('MMM d').format(dueLocal)}';
       final cat = bill.template.categoryId == null
           ? null
           : categoriesById[bill.template.categoryId];
@@ -206,12 +209,18 @@ abstract final class DashboardMetricsCalculator {
       }
     }
 
-    final liquidBalance =
-        Money(minorUnits: liquidMinor, currencyCode: primaryCurrency);
-    final netWorth =
-        Money(minorUnits: netWorthMinor, currencyCode: primaryCurrency);
-    final investmentTotal =
-        Money(minorUnits: investmentMinor, currencyCode: primaryCurrency);
+    final liquidBalance = Money(
+      minorUnits: liquidMinor,
+      currencyCode: primaryCurrency,
+    );
+    final netWorth = Money(
+      minorUnits: netWorthMinor,
+      currencyCode: primaryCurrency,
+    );
+    final investmentTotal = Money(
+      minorUnits: investmentMinor,
+      currencyCode: primaryCurrency,
+    );
 
     // 2. Monthly Income, Monthly Expenses, Today's Cashflow, Largest Expense
     var monthlyIncomeMinor = 0;
@@ -225,9 +234,13 @@ abstract final class DashboardMetricsCalculator {
       if (tx.amount.currencyCode != primaryCurrency) continue;
       final txLocal = tx.occurredAt.toLocal();
 
-      final isCurrentMonth =
-          LocalCalendar.isInLocalMonth(tx.occurredAt, nowYear, nowMonth);
-      final isToday = isCurrentMonth &&
+      final isCurrentMonth = LocalCalendar.isInLocalMonth(
+        tx.occurredAt,
+        nowYear,
+        nowMonth,
+      );
+      final isToday =
+          isCurrentMonth &&
           txLocal.year == nowLocal.year &&
           txLocal.month == nowLocal.month &&
           txLocal.day == nowLocal.day;
@@ -254,19 +267,27 @@ abstract final class DashboardMetricsCalculator {
       }
     }
 
-    final monthlyIncome =
-        Money(minorUnits: monthlyIncomeMinor, currencyCode: primaryCurrency);
-    final monthlyExpenses =
-        Money(minorUnits: monthlyExpensesMinor, currencyCode: primaryCurrency);
-    final todayNetCashflow =
-        Money(minorUnits: todayNetMinor, currencyCode: primaryCurrency);
+    final monthlyIncome = Money(
+      minorUnits: monthlyIncomeMinor,
+      currencyCode: primaryCurrency,
+    );
+    final monthlyExpenses = Money(
+      minorUnits: monthlyExpensesMinor,
+      currencyCode: primaryCurrency,
+    );
+    final todayNetCashflow = Money(
+      minorUnits: todayNetMinor,
+      currencyCode: primaryCurrency,
+    );
 
     // 3. Savings Rate % & Financial Health Score (0..100)
     var savingsRatePercent = 0.0;
     if (monthlyIncome.minorUnits > 0) {
       final netSaved = monthlyIncome.minorUnits - monthlyExpenses.minorUnits;
-      savingsRatePercent =
-          ((netSaved / monthlyIncome.minorUnits) * 100).clamp(-100.0, 100.0);
+      savingsRatePercent = ((netSaved / monthlyIncome.minorUnits) * 100).clamp(
+        -100.0,
+        100.0,
+      );
     }
 
     // Financial health score is not shown in product UI (honesty pass).
@@ -284,12 +305,16 @@ abstract final class DashboardMetricsCalculator {
     final targetMinor = monthlyExpenses.minorUnits > 0
         ? (monthlyExpenses.minorUnits * 3).clamp(500000, 5000000)
         : 0;
-    final emergencyTarget =
-        Money(minorUnits: targetMinor, currencyCode: primaryCurrency);
+    final emergencyTarget = Money(
+      minorUnits: targetMinor,
+      currencyCode: primaryCurrency,
+    );
     final emergencySaved = targetMinor > 0 && liquidBalance.isPositive
         ? Money(
-            minorUnits:
-                liquidBalance.minorUnits.clamp(0, emergencyTarget.minorUnits),
+            minorUnits: liquidBalance.minorUnits.clamp(
+              0,
+              emergencyTarget.minorUnits,
+            ),
             currencyCode: primaryCurrency,
           )
         : Money.zero(currencyCode: primaryCurrency);
@@ -306,7 +331,7 @@ abstract final class DashboardMetricsCalculator {
 
     final largestCatName = largestExpenseTx != null
         ? (categoriesById[largestExpenseTx.categoryId]?.name ??
-            largestExpenseTx.title)
+              largestExpenseTx.title)
         : null;
 
     return DashboardSummaryMetrics(
@@ -367,11 +392,7 @@ abstract final class DashboardMetricsCalculator {
 
     return [
       for (var i = 0; i < 12; i++)
-        MonthlySpendBar(
-          month: i + 1,
-          label: labels[i],
-          amountMajor: totals[i],
-        ),
+        MonthlySpendBar(month: i + 1, label: labels[i], amountMajor: totals[i]),
     ];
   }
 
@@ -384,8 +405,7 @@ abstract final class DashboardMetricsCalculator {
     for (final tx in transactions) {
       years.add(LocalCalendar.yearMonth(tx.occurredAt).$1);
     }
-    final nowYear =
-        LocalCalendar.yearMonth(referenceDate ?? DateTime.now()).$1;
+    final nowYear = LocalCalendar.yearMonth(referenceDate ?? DateTime.now()).$1;
     years.add(nowYear);
     final sorted = years.toList()..sort((a, b) => b.compareTo(a));
     return sorted;
@@ -412,9 +432,7 @@ abstract final class DashboardMetricsCalculator {
     if (maxVal <= 0) {
       return const [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
     }
-    return [
-      for (final v in buckets) (v / maxVal).clamp(0.0, 1.0),
-    ];
+    return [for (final v in buckets) (v / maxVal).clamp(0.0, 1.0)];
   }
 
   static (String, String) _buildAiCoachInsight({
@@ -429,8 +447,10 @@ abstract final class DashboardMetricsCalculator {
       final catName =
           categoriesById[item.budget.categoryId]?.name ?? 'this category';
       if (item.alertLevel.isSafe && item.remainingAmount.isPositive) {
-        final pctLeft =
-            ((1.0 - item.utilizationRatio) * 100).round().clamp(0, 100);
+        final pctLeft = ((1.0 - item.utilizationRatio) * 100).round().clamp(
+          0,
+          100,
+        );
         return (
           '$pctLeft% of your $catName budget remains.',
           '${item.remainingAmount.format(currencyCode: currencyCode)} left this month.',

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/services/recurring_schedule.dart';
 import 'package:ispend/features/transactions/domain/services/recurring_transaction_materializer.dart';
-import 'package:ispend/core/domain/money.dart';
 
 void main() {
   group('RecurringSchedule', () {
