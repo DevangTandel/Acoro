@@ -12,10 +12,20 @@ import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart'
 
 /// Reusable bill/reminder card row used inside [PlanningAndBillsSection].
 class BillReminderTile extends StatelessWidget {
-  const BillReminderTile({required this.item, this.onTap, super.key});
+  const BillReminderTile({
+    required this.item,
+    this.onTap,
+    this.actionLabel,
+    this.onActionTap,
+    super.key,
+  });
 
   final PlannedBillItem item;
   final VoidCallback? onTap;
+
+  /// Optional secondary action under the due label (e.g. "Log payment").
+  final String? actionLabel;
+  final VoidCallback? onActionTap;
 
   @override
   Widget build(BuildContext context) {
@@ -78,13 +88,41 @@ class BillReminderTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Text(
-            item.dueLabel,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: accentColor,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                item.dueLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: accentColor,
+                ),
+              ),
+              if (actionLabel != null && onActionTap != null) ...[
+                const SizedBox(height: 4),
+                InkWell(
+                  key: Key('bill_action_${item.accountId ?? item.title}'),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  onTap: onActionTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      actionLabel!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: financeColors.income,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
@@ -92,91 +130,283 @@ class BillReminderTile extends StatelessWidget {
   }
 }
 
-/// "Planning & Bills" section displaying due credit cards/EMIs + "Upcoming Bills" summary row.
+/// Home "Upcoming" section: recurring bills due soon, then credit/loan balances.
+///
+/// Recurring rows have a real due date; credit/loan rows only show a balance
+/// owed (no due date is stored), so they live in their own block.
 class PlanningAndBillsSection extends StatelessWidget {
   const PlanningAndBillsSection({
     required this.plannedBills,
+    this.nextRecurringBill,
+    this.otherCurrencyBillCount = 0,
+    this.onBillTap,
+    this.onBillAction,
     this.onViewAllTap,
+    this.onSetUpRepeatTap,
     super.key,
   });
 
+  /// Max rows shown per block before collapsing into a "+N more" link.
+  static const int maxDueSoonRows = 5;
+  static const int maxLiabilityRows = 3;
+
+  /// Label of the secondary action on credit/loan rows.
+  static const String liabilityActionLabel = 'Log payment';
+
   final List<PlannedBillItem> plannedBills;
+
+  /// Soonest recurring bill beyond the 7-day window (for the empty state).
+  final PlannedBillItem? nextRecurringBill;
+
+  /// Recurring bills in the window skipped because of a different currency.
+  final int otherCurrencyBillCount;
+
+  /// Row tapped (recurring → edit template, liability → account detail).
+  final ValueChanged<PlannedBillItem>? onBillTap;
+
+  /// Secondary action on a liability row ("Log payment").
+  final ValueChanged<PlannedBillItem>? onBillAction;
+
+  /// "View all" / "+N more" — opens the full list.
   final VoidCallback? onViewAllTap;
+  final VoidCallback? onSetUpRepeatTap;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final billsCountLabel = plannedBills.length == 1
-        ? '1 Bill'
-        : '${plannedBills.length} Bills';
+    final dueSoon = [
+      for (final b in plannedBills)
+        if (b.kind == PlannedBillKind.recurring) b,
+    ];
+    final liabilities = [
+      for (final b in plannedBills)
+        if (b.kind == PlannedBillKind.liability) b,
+    ];
 
     return Column(
+      key: const Key('dashboard_planning_bills'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(title: 'Credit & loans'),
+        SectionHeader(
+          title: 'Upcoming',
+          actionLabel: plannedBills.isNotEmpty && onViewAllTap != null
+              ? 'View all'
+              : null,
+          onActionTap: onViewAllTap,
+        ),
         const SizedBox(height: 10),
-        for (final bill in plannedBills) ...[
-          BillReminderTile(item: bill),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        SurfaceCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: 12,
+        if (dueSoon.isEmpty)
+          _NoDueSoonCard(
+            nextBill: nextRecurringBill,
+            onNextBillTap: nextRecurringBill != null && onBillTap != null
+                ? () => onBillTap!(nextRecurringBill!)
+                : null,
+            onSetUpRepeatTap: onSetUpRepeatTap,
+          )
+        else
+          _BillBlock(
+            blockKey: 'dashboard_due_soon',
+            label: 'Due in the next 7 days',
+            items: dueSoon,
+            maxRows: maxDueSoonRows,
+            moreNoun: 'due soon',
+            onBillTap: onBillTap,
+            onMoreTap: onViewAllTap,
           ),
-          onTap: onViewAllTap,
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: financeColors.surfaceContainerLow,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.receipt_long_outlined,
-                  size: 18,
-                  color: financeColors.onSurface,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Upcoming Bills',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: financeColors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      billsCountLabel,
-                      style: AppTheme.dataMonoStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: financeColors.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                'View All',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: financeColors.income,
-                ),
-              ),
-            ],
+        if (liabilities.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          _BillBlock(
+            blockKey: 'dashboard_credit_loans',
+            label: 'Credit & loans',
+            items: liabilities,
+            maxRows: maxLiabilityRows,
+            moreNoun: 'balances',
+            onBillTap: onBillTap,
+            onBillAction: onBillAction,
+            actionLabel: liabilityActionLabel,
+            onMoreTap: onViewAllTap,
+          ),
+        ],
+        if (otherCurrencyBillCount > 0) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            key: const Key('dashboard_other_currency_bills'),
+            otherCurrencyBillCount == 1
+                ? '1 more bill is in another currency and isn’t shown here.'
+                : '$otherCurrencyBillCount more bills are in other '
+                      'currencies and aren’t shown here.',
+            style: TextStyle(
+              fontSize: 12,
+              color: financeColors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _BillBlock extends StatelessWidget {
+  const _BillBlock({
+    required this.blockKey,
+    required this.label,
+    required this.items,
+    required this.maxRows,
+    required this.moreNoun,
+    this.onBillTap,
+    this.onBillAction,
+    this.actionLabel,
+    this.onMoreTap,
+  });
+
+  final String blockKey;
+  final String label;
+  final List<PlannedBillItem> items;
+  final int maxRows;
+  final String moreNoun;
+  final ValueChanged<PlannedBillItem>? onBillTap;
+  final ValueChanged<PlannedBillItem>? onBillAction;
+  final String? actionLabel;
+  final VoidCallback? onMoreTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final visible = items.take(maxRows).toList();
+    final hidden = items.length - visible.length;
+
+    return Column(
+      key: Key(blockKey),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.1,
+            color: financeColors.onSurfaceVariant,
           ),
         ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final bill in visible) ...[
+          BillReminderTile(
+            item: bill,
+            onTap: onBillTap == null ? null : () => onBillTap!(bill),
+            actionLabel: actionLabel,
+            onActionTap: onBillAction == null
+                ? null
+                : () => onBillAction!(bill),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        if (hidden > 0)
+          Align(
+            alignment: Alignment.centerRight,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              onTap: onMoreTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: 4,
+                ),
+                child: Text(
+                  '+$hidden more $moreNoun',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: financeColors.income,
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
+    );
+  }
+}
+
+class _NoDueSoonCard extends StatelessWidget {
+  const _NoDueSoonCard({
+    this.nextBill,
+    this.onNextBillTap,
+    this.onSetUpRepeatTap,
+  });
+
+  /// When the user already has recurring bills, name the next one instead of
+  /// asking them to set one up.
+  final PlannedBillItem? nextBill;
+  final VoidCallback? onNextBillTap;
+  final VoidCallback? onSetUpRepeatTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final next = nextBill;
+    final hasNext = next != null;
+    return SurfaceCard(
+      key: const Key('dashboard_no_bills_due'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 12,
+      ),
+      onTap: hasNext ? onNextBillTap : onSetUpRepeatTap,
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: financeColors.surfaceContainerLow,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.event_available_outlined,
+              size: 18,
+              color: financeColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No bills due in the next 7 days',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: financeColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  hasNext
+                      ? 'Next: ${next.title} · ${next.dueLabel.replaceFirst('Due ', '')}'
+                      : 'Mark rent or subscriptions as Repeat to see them here.',
+                  key: const Key('dashboard_no_bills_due_subtitle'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: financeColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!hasNext && onSetUpRepeatTap != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              'Set up',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: financeColors.income,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

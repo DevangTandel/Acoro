@@ -79,7 +79,8 @@ class RecurringTransactionMaterializer {
   }
 }
 
-/// Upcoming reminder rows for Home (next occurrence within [withinDays]).
+/// Upcoming reminder rows for Home (next occurrence within [withinDays], or up
+/// to [overdueWithinDays] days in the past when not yet posted).
 class RecurringUpcomingBill {
   const RecurringUpcomingBill({
     required this.template,
@@ -94,12 +95,19 @@ List<RecurringUpcomingBill> upcomingRecurringBills({
   required List<TransactionEntity> transactions,
   required DateTime nowLocal,
   int withinDays = 7,
+  int overdueWithinDays = 0,
 }) {
   final end = DateTime(
     nowLocal.year,
     nowLocal.month,
     nowLocal.day,
   ).add(Duration(days: withinDays));
+  // Calendar-day arithmetic (not Duration) so DST shifts can't skip a day.
+  final earliest = DateTime(
+    nowLocal.year,
+    nowLocal.month,
+    nowLocal.day - overdueWithinDays,
+  );
 
   final bills = <RecurringUpcomingBill>[];
   for (final template in transactions) {
@@ -125,8 +133,7 @@ List<RecurringUpcomingBill> upcomingRecurringBills({
       next.toLocal().month,
       next.toLocal().day,
     );
-    final startOfToday = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
-    if (nextDay.isBefore(startOfToday) || nextDay.isAfter(end)) continue;
+    if (nextDay.isBefore(earliest) || nextDay.isAfter(end)) continue;
     bills.add(RecurringUpcomingBill(template: template, nextOccurredAt: next));
   }
   bills.sort((a, b) => a.nextOccurredAt.compareTo(b.nextOccurredAt));

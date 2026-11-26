@@ -2,11 +2,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
-import 'package:ispend/core/router/app_router.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/form_bottom_sheet.dart';
@@ -28,6 +26,8 @@ Future<void> showTransactionForm(
   TransactionEntity? existingTransaction,
   TransactionType? initialType,
   String? initialAccountId,
+  String? initialDestinationAccountId,
+  Money? initialAmount,
   List<TransactionEntity> allTransactions = const [],
 }) {
   if (accounts.isEmpty) {
@@ -53,6 +53,8 @@ Future<void> showTransactionForm(
           existingTransaction: existingTransaction,
           initialType: initialType,
           initialAccountId: initialAccountId,
+          initialDestinationAccountId: initialDestinationAccountId,
+          initialAmount: initialAmount,
           allTransactions: allTransactions,
         ),
       ),
@@ -68,6 +70,8 @@ class TransactionFormScreen extends StatefulWidget {
     this.existingTransaction,
     this.initialType,
     this.initialAccountId,
+    this.initialDestinationAccountId,
+    this.initialAmount,
     this.allTransactions = const [],
     super.key,
   });
@@ -77,6 +81,13 @@ class TransactionFormScreen extends StatefulWidget {
   final TransactionEntity? existingTransaction;
   final TransactionType? initialType;
   final String? initialAccountId;
+
+  /// Prefilled "to" account for new transfers (ignored when editing, or when
+  /// it equals the source account).
+  final String? initialDestinationAccountId;
+
+  /// Prefilled amount for new transactions (ignored when editing).
+  final Money? initialAmount;
   final List<TransactionEntity> allTransactions;
 
   @override
@@ -111,6 +122,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _amountController = TextEditingController(
       text: existing != null
           ? existing.amount.majorAmount.toStringAsFixed(2)
+          : widget.initialAmount != null
+          ? widget.initialAmount!.majorAmount.toStringAsFixed(2)
           : '',
     );
     _noteController = TextEditingController(text: existing?.note ?? '');
@@ -124,8 +137,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final fallbackDest = widget.accounts
         .where((a) => a.id != _selectedAccountId)
         .firstOrNull;
+    final requestedDest = widget.initialDestinationAccountId;
+    final requestedDestUsable =
+        requestedDest != null &&
+        requestedDest != _selectedAccountId &&
+        widget.accounts.any((a) => a.id == requestedDest);
     _selectedDestinationAccountId =
-        existing?.destinationAccountId ?? fallbackDest?.id;
+        existing?.destinationAccountId ??
+        (requestedDestUsable ? requestedDest : fallbackDest?.id);
 
     final matchingCats = _categoriesForType(_selectedType);
     _selectedCategoryId =
@@ -139,7 +158,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _recurrenceFrequency =
         existing?.recurrenceFrequency ?? RecurrenceFrequency.monthly;
     // Open More when editing a tx that already has optional details.
-    _showMoreDetails = existing != null &&
+    _showMoreDetails =
+        existing != null &&
         (existing.tags.isNotEmpty ||
             (existing.receiptPath != null &&
                 existing.receiptPath!.isNotEmpty) ||
@@ -444,8 +464,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         tags: _tags,
         receiptPath: _receiptPath,
         isRecurring: _canEditRecurrence && _isRecurring,
-        recurrenceFrequency:
-            _canEditRecurrence && _isRecurring ? _recurrenceFrequency : null,
+        recurrenceFrequency: _canEditRecurrence && _isRecurring
+            ? _recurrenceFrequency
+            : null,
         occurredAt: occurredAtUtc,
       );
       bloc.add(TransactionEvent.updated(updated));
@@ -464,8 +485,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           tags: _tags,
           receiptPath: _receiptPath,
           isRecurring: _canEditRecurrence && _isRecurring,
-          recurrenceFrequency:
-              _canEditRecurrence && _isRecurring ? _recurrenceFrequency : null,
+          recurrenceFrequency: _canEditRecurrence && _isRecurring
+              ? _recurrenceFrequency
+              : null,
           occurredAt: occurredAtUtc,
         ),
       );
@@ -521,36 +543,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         ),
         centerTitle: true,
         title: Text(_isEditing ? 'Edit Transaction' : 'Add Transaction'),
-        actions: [
-          if (!_isEditing) ...[
-            IconButton(
-              key: const Key('tx_form_history_button'),
-              tooltip: 'Transaction history',
-              onPressed: () {
-                Navigator.of(context).pop();
-                context.go(AppRoutes.transactions);
-              },
-              icon: const Icon(Icons.history_rounded),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: InkWell(
-                key: const Key('tx_form_profile_button'),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                onTap: () => context.push(AppRoutes.settings),
-                child: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: financeColors.onSurface,
-                  child: const Icon(
-                    Icons.settings,
-                    color: Colors.white,
-                    size: 16,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
       body: Form(
         key: _formKey,
@@ -714,8 +706,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                             child: _DateTimeField(
                               key: const Key('tx_date_field'),
                               icon: Icons.calendar_today_outlined,
-                              value:
-                                  DateFormat('dd/MM/yyyy').format(_occurredAt),
+                              value: DateFormat(
+                                'dd/MM/yyyy',
+                              ).format(_occurredAt),
                               onTap: _pickDate,
                             ),
                           ),
@@ -750,10 +743,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                             key: const Key('tx_recurrence_frequency'),
                             segments: [
                               for (final f in RecurrenceFrequency.values)
-                                ButtonSegment(
-                                  value: f,
-                                  label: Text(f.label),
-                                ),
+                                ButtonSegment(value: f, label: Text(f.label)),
                             ],
                             selected: {_recurrenceFrequency},
                             onSelectionChanged: (s) {
@@ -811,8 +801,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               visualDensity: VisualDensity.compact,
                               materialTapTargetSize:
                                   MaterialTapTargetSize.shrinkWrap,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(
                                   AppSpacing.radiusFull,
@@ -820,8 +811,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               ),
                               onDeleted: () {
                                 setState(() {
-                                  _tags =
-                                      _tags.where((t) => t != tag).toList();
+                                  _tags = _tags.where((t) => t != tag).toList();
                                 });
                               },
                             ),
@@ -1216,9 +1206,9 @@ class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
 
     if (created == null) {
       final message = cubit.state.errorMessage ?? 'Could not create category';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     Navigator.of(context).pop(created.id);

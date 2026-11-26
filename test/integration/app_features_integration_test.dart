@@ -5,6 +5,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ispend/core/di/injection.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/error/app_failure.dart';
 import 'package:ispend/core/error/result.dart';
@@ -14,6 +15,7 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/domain/repositories/account_repository.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
+import 'package:ispend/features/accounts/presentation/pages/account_detail_page.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/domain/repositories/budget_repository.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
@@ -759,16 +761,96 @@ void main() {
         expect(find.text('Total Balance'), findsOneWidget);
         expect(find.byKey(const Key('monthly_spend_chart_card')), findsOneWidget);
 
+        // Upcoming bills sit right under the hero, above the charts.
+        expect(find.byKey(const Key('dashboard_planning_bills')), findsOneWidget);
+        expect(find.text('Upcoming'), findsOneWidget);
+
+        await scrollUntilFound(tester, find.text('Budget Progress'));
         expect(find.text('Budget Progress'), findsOneWidget);
 
         await scrollUntilFound(tester, find.text('Espresso'));
         expect(find.text('Espresso'), findsWidgets);
         expect(find.text('Transactions'), findsWidgets);
-        expect(find.text('Credit & loans'), findsNothing);
         expect(find.text('Goals & Wealth'), findsNothing);
         expect(find.text('INSIGHTS'), findsNothing);
       },
     );
+
+    testWidgets('Log payment opens a transfer prefilled with the balance owed', (
+      tester,
+    ) async {
+      ignoreLayoutOverflows();
+      await setPhone(tester);
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+
+      await scrollUntilFound(tester, find.text('Log payment'));
+      await tester.ensureVisible(find.text('Log payment'));
+      await tester.tap(find.text('Log payment'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add Transaction'), findsOneWidget);
+      final amount = tester.widget<TextFormField>(
+        find.byKey(const Key('tx_amount_field')),
+      );
+      expect(amount.controller!.text, '400.00');
+      expect(find.text('Visa'), findsWidgets);
+    });
+
+    testWidgets('returning to the app posts bills that came due while away', (
+      tester,
+    ) async {
+      ignoreLayoutOverflows();
+      await setPhone(tester);
+      final template = TransactionEntity(
+        id: 'tx_gym_tpl',
+        title: 'Gym',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('30.00'),
+        accountId: 'acc_checking',
+        categoryId: 'cat_food',
+        isRecurring: true,
+        recurrenceFrequency: RecurrenceFrequency.monthly,
+        occurredAt: today.subtract(const Duration(days: 40)),
+        createdAt: today.subtract(const Duration(days: 40)),
+      );
+      store.transactions.add(template);
+      getIt.registerSingleton<RecurringTransactionMaterializer>(
+        RecurringTransactionMaterializer(transactionRepo),
+      );
+      addTearDown(
+        () async => getIt.unregister<RecurringTransactionMaterializer>(),
+      );
+
+      Iterable<TransactionEntity> posted() =>
+          store.transactions.where((t) => t.recurringOfId == template.id);
+
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+      expect(posted(), isEmpty, reason: 'launch alone does not post in tests');
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(posted(), isNotEmpty);
+    });
+
+    testWidgets('tapping a credit card row opens its account detail', (
+      tester,
+    ) async {
+      ignoreLayoutOverflows();
+      await setPhone(tester);
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+
+      await scrollUntilFound(tester, find.text('Visa Due'));
+      await tester.ensureVisible(find.text('Visa Due'));
+      await tester.tap(find.text('Visa Due'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AccountDetailPage), findsOneWidget);
+    });
   });
 
   group('Integration: Trends & Analytics', () {
@@ -1167,8 +1249,8 @@ void main() {
 
       expect(find.byKey(const Key('adaptive_nav_rail_medium')), findsOneWidget);
       expect(find.text('Budget Progress'), findsOneWidget);
+      expect(find.byKey(const Key('dashboard_planning_bills')), findsOneWidget);
       expect(find.text('Transactions'), findsWidgets);
-      expect(find.text('Credit & loans'), findsNothing);
       expect(find.text('Goals & Wealth'), findsNothing);
       expect(find.text('INSIGHTS'), findsNothing);
     });

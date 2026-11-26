@@ -55,5 +55,42 @@ void main() {
       expect(bills.first.nextOccurredAt.toLocal().month, 11);
       expect(bills.first.nextOccurredAt.toLocal().day, 1);
     });
+
+    test('overdueWithinDays includes unposted past-due occurrences', () {
+      final template = TransactionEntity(
+        id: 'tx_rent',
+        title: 'Rent',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('1200.00'),
+        accountId: 'a1',
+        isRecurring: true,
+        recurrenceFrequency: RecurrenceFrequency.monthly,
+        occurredAt: DateTime(2026, 10, 1, 9).toUtc(),
+        createdAt: DateTime(2026, 10, 1).toUtc(),
+      );
+      final now = DateTime(2026, 11, 3); // Nov 1 was due 2 days ago
+
+      expect(
+        upcomingRecurringBills(transactions: [template], nowLocal: now),
+        isEmpty,
+        reason: 'default behavior never looks back',
+      );
+      final overdue = upcomingRecurringBills(
+        transactions: [template],
+        nowLocal: now,
+        overdueWithinDays: 7,
+      );
+      expect(overdue, hasLength(1));
+      expect(overdue.first.nextOccurredAt.toLocal().day, 1);
+      expect(
+        upcomingRecurringBills(
+          transactions: [template],
+          nowLocal: now,
+          overdueWithinDays: 1,
+        ),
+        isEmpty,
+        reason: 'lookback is bounded',
+      );
+    });
   });
 }

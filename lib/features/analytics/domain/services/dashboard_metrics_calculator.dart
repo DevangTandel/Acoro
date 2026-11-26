@@ -23,6 +23,15 @@ class MonthlySpendBar {
   final double amountMajor;
 }
 
+/// Where a Home planned-bill row comes from.
+enum PlannedBillKind {
+  /// Recurring template with a real next due date.
+  recurring,
+
+  /// Credit card / loan with a balance owed (no stored due date).
+  liability,
+}
+
 /// Immutable value object representing a bill reminder item in "Planning & Bills".
 @immutable
 class PlannedBillItem {
@@ -32,6 +41,9 @@ class PlannedBillItem {
     required this.dueLabel,
     required this.iconKey,
     this.isUrgent = false,
+    this.kind = PlannedBillKind.liability,
+    this.transactionId,
+    this.accountId,
   });
 
   final String title;
@@ -39,6 +51,13 @@ class PlannedBillItem {
   final String dueLabel;
   final String iconKey;
   final bool isUrgent;
+  final PlannedBillKind kind;
+
+  /// Recurring template id (recurring rows) — used to open it for editing.
+  final String? transactionId;
+
+  /// Owning account id (credit/loan rows) — used to open detail / log payment.
+  final String? accountId;
 }
 
 /// Immutable snapshot of all computed metrics needed by the ACORO Home dashboard.
@@ -64,6 +83,8 @@ class DashboardSummaryMetrics {
     required this.emergencyFundSaved,
     required this.emergencyFundTarget,
     required this.activeAccountCount,
+    this.nextRecurringBill,
+    this.otherCurrencyBillCount = 0,
   });
 
   final Money currentBalance;
@@ -92,6 +113,14 @@ class DashboardSummaryMetrics {
 
   /// Non-archived accounts in the primary currency that roll into totals.
   final int activeAccountCount;
+
+  /// Soonest recurring bill that falls *after* the Home window (primary
+  /// currency). Lets the empty state say "Next: Rent · Dec 1".
+  final PlannedBillItem? nextRecurringBill;
+
+  /// Recurring bills in the Home window that use a non-primary currency (not
+  /// listed because v1 never mixes currencies).
+  final int otherCurrencyBillCount;
 
   /// Income − expenses for the current calendar month (primary currency).
   Money get monthlyNetCashflow => monthlyIncome - monthlyExpenses;
@@ -132,39 +161,54 @@ abstract final class DashboardMetricsCalculator {
     var investmentMinor = 0;
     var activeAccountCount = 0;
     final plannedBills = <PlannedBillItem>[];
+    final liabilityBills = <PlannedBillItem>[];
 
+    // Look back for bills that came due but haven't been posted yet (the app
+    // posts recurring copies on launch/resume), and ahead past the Home window
+    // so the empty state can name the next bill.
+    const homeWindowDays = 7;
     final upcoming = upcomingRecurringBills(
       transactions: transactions,
       nowLocal: nowLocal,
-      withinDays: 7,
+      withinDays: 40,
+      overdueWithinDays: 31,
     );
+    PlannedBillItem? nextRecurringBill;
+    var otherCurrencyBillCount = 0;
+    final startOfToday = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
     for (final bill in upcoming) {
-      if (bill.template.amount.currencyCode != primaryCurrency) continue;
       final dueLocal = bill.nextOccurredAt.toLocal();
-      final startOfToday = DateTime(
-        nowLocal.year,
-        nowLocal.month,
-        nowLocal.day,
-      );
       final dueDay = DateTime(dueLocal.year, dueLocal.month, dueLocal.day);
       final daysUntil = dueDay.difference(startOfToday).inDays;
-      final dueLabel = daysUntil == 0
+      if (bill.template.amount.currencyCode != primaryCurrency) {
+        if (daysUntil <= homeWindowDays) otherCurrencyBillCount++;
+        continue;
+      }
+      final dateText = DateFormat('MMM d').format(dueLocal);
+      final dueLabel = daysUntil < 0
+          ? 'Overdue · $dateText'
+          : daysUntil == 0
           ? 'Due today'
           : daysUntil == 1
           ? 'Due tomorrow'
-          : 'Due ${DateFormat('MMM d').format(dueLocal)}';
+          : 'Due $dateText';
       final cat = bill.template.categoryId == null
           ? null
           : categoriesById[bill.template.categoryId];
-      plannedBills.add(
-        PlannedBillItem(
-          title: bill.template.title,
-          amount: bill.template.amount,
-          dueLabel: dueLabel,
-          iconKey: cat?.iconKey ?? 'event_repeat',
-          isUrgent: daysUntil <= 1,
-        ),
+      final item = PlannedBillItem(
+        title: bill.template.title,
+        amount: bill.template.amount,
+        dueLabel: dueLabel,
+        iconKey: cat?.iconKey ?? 'event_repeat',
+        isUrgent: daysUntil <= 1,
+        kind: PlannedBillKind.recurring,
+        transactionId: bill.template.id,
       );
+      if (daysUntil > homeWindowDays) {
+        nextRecurringBill ??= item;
+      } else {
+        plannedBills.add(item);
+      }
     }
 
     for (final account in accounts) {
@@ -191,23 +235,36 @@ abstract final class DashboardMetricsCalculator {
           }
         case AccountType.creditCard:
         case AccountType.loan:
-          if (account.balance.isNegative) {
-            plannedBills.add(
+          // Archived liabilities are closed out — don't nag about them.
+          if (account.balance.isNegative && !account.isArchived) {
+            liabilityBills.add(
               PlannedBillItem(
                 title: account.type == AccountType.loan
                     ? account.name
                     : '${account.name} Due',
                 amount: account.balance.abs(),
-                dueLabel: 'Payment due',
+                // No due date is stored for cards/loans — say what we know.
+                dueLabel: 'Balance owed',
                 iconKey: account.type == AccountType.loan
                     ? 'directions_car'
                     : 'credit_card',
                 isUrgent: account.type == AccountType.creditCard,
+                accountId: account.id,
               ),
             );
           }
       }
     }
+
+    // Recurring bills stay in due-date order; liabilities follow, largest
+    // urgent balances first.
+    liabilityBills.sort((a, b) {
+      if (a.isUrgent != b.isUrgent) return a.isUrgent ? -1 : 1;
+      final byAmount = b.amount.minorUnits.compareTo(a.amount.minorUnits);
+      if (byAmount != 0) return byAmount;
+      return a.title.compareTo(b.title);
+    });
+    plannedBills.addAll(liabilityBills);
 
     final liquidBalance = Money(
       minorUnits: liquidMinor,
@@ -355,6 +412,8 @@ abstract final class DashboardMetricsCalculator {
       emergencyFundSaved: emergencySaved,
       emergencyFundTarget: emergencyTarget,
       activeAccountCount: activeAccountCount,
+      nextRecurringBill: nextRecurringBill,
+      otherCurrencyBillCount: otherCurrencyBillCount,
     );
   }
 

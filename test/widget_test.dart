@@ -311,8 +311,11 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('Budget Progress'), findsOneWidget);
+          expect(
+            find.byKey(const Key('dashboard_planning_bills')),
+            findsOneWidget,
+          );
           expect(find.text('Transactions'), findsWidgets);
-          expect(find.text('Credit & loans'), findsNothing);
           expect(find.text('Goals & Wealth'), findsNothing);
         },
       );

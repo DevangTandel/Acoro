@@ -22,7 +22,13 @@ Manual gate before declaring dogfood / internal builds ready. Listing work stays
 - [ ] Cold kill / relaunch after splash
 - [ ] FAB with no accounts → Accounts + snackbar hint
 - [ ] Recurring expense/income: More details → Repeat; relaunch creates due copies
-- [ ] Home Planning & Bills shows upcoming recurring within 7 days
+- [ ] Home "Upcoming" shows recurring due within 7 days (or honest empty state with Set up)
+- [ ] Home "Upcoming" lists credit/loan balances as "Balance owed" (archived ones hidden)
+- [ ] Home "Upcoming": tap a recurring row → edit template; tap a card/loan → account detail
+- [ ] Home "Upcoming": "Log payment" opens a transfer prefilled with balance owed
+- [ ] Home "Upcoming": "View all" / "+N more" opens the full list sheet
+- [ ] Home empty state names the next bill ("Next: Rent · Dec 1") when one exists
+- [ ] Leave app backgrounded past a due date, return → recurring copy is posted (no relaunch needed)
 - [ ] OS notification permission; reminder morning of due day
 - [ ] Budgets: Copy to next month / Copy from previous month (empty CTA)
 - [ ] Unarchive account from Edit; Adjust balance posts ledger correction

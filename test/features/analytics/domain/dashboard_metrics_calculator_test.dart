@@ -142,25 +142,228 @@ void main() {
         expect(metrics.investmentValue.minorUnits, 8310000);
         expect(metrics.investmentGrowthPercent, 0.0);
         expect(metrics.emergencyFundRatio, 1.0);
-        expect(metrics.plannedBills.first.dueLabel, 'Payment due');
+        expect(metrics.plannedBills.first.dueLabel, 'Balance owed');
+        expect(metrics.plannedBills.first.kind, PlannedBillKind.liability);
 
         // Insight highlights remaining budget (not period-over-period)
-        expect(metrics.aiCoachHeadline, contains('40% of your Dining budget remains'));
+        expect(
+          metrics.aiCoachHeadline,
+          contains('40% of your Dining budget remains'),
+        );
         expect(metrics.aiCoachHighlight, contains(r'$400.00 left'));
       },
     );
 
-    test('does not surface expenses as planned bills when no liability is due',
-        () {
+    test(
+      'does not surface expenses as planned bills when no liability is due',
+      () {
+        final metrics = DashboardMetricsCalculator.compute(
+          accounts: accounts
+              .where((a) => a.type != AccountType.creditCard)
+              .toList(),
+          transactions: transactions,
+          categories: categories,
+          budgetProgressList: budgetProgress,
+          referenceDate: refDate,
+        );
+
+        expect(metrics.largestExpenseTitle, 'Rent');
+        expect(metrics.plannedBills, isEmpty);
+      },
+    );
+
+    test('surfaces recurring bills due within 7 days before liabilities', () {
+      final rent = TransactionEntity(
+        id: 'tx_rent_tpl',
+        title: 'Rent',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('1200.00'),
+        accountId: 'acc_checking',
+        categoryId: 'cat_rent',
+        isRecurring: true,
+        recurrenceFrequency: RecurrenceFrequency.monthly,
+        occurredAt: DateTime(2026, 10, 1, 9).toUtc(),
+        createdAt: DateTime(2026, 10, 1).toUtc(),
+      );
+      // Due next on Nov 1 — 4 days after Oct 28.
       final metrics = DashboardMetricsCalculator.compute(
-        accounts: accounts.where((a) => a.type != AccountType.creditCard).toList(),
+        accounts: accounts,
+        transactions: [rent],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: DateTime(2026, 10, 28, 12),
+      );
+
+      expect(metrics.plannedBills.length, 2);
+      final first = metrics.plannedBills.first;
+      expect(first.kind, PlannedBillKind.recurring);
+      expect(first.title, 'Rent');
+      expect(first.dueLabel, 'Due Nov 1');
+      expect(first.isUrgent, isFalse);
+      expect(metrics.plannedBills.last.kind, PlannedBillKind.liability);
+    });
+
+    test('recurring bill due today or tomorrow is urgent', () {
+      final sub = TransactionEntity(
+        id: 'tx_sub_tpl',
+        title: 'Streaming',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('15.00'),
+        accountId: 'acc_checking',
+        isRecurring: true,
+        recurrenceFrequency: RecurrenceFrequency.monthly,
+        occurredAt: DateTime(2026, 10, 1, 9).toUtc(),
+        createdAt: DateTime(2026, 10, 1).toUtc(),
+      );
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts
+            .where((a) => a.type != AccountType.creditCard)
+            .toList(),
+        transactions: [sub],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: DateTime(2026, 10, 31, 12),
+      );
+
+      expect(metrics.plannedBills.length, 1);
+      expect(metrics.plannedBills.single.dueLabel, 'Due tomorrow');
+      expect(metrics.plannedBills.single.isUrgent, isTrue);
+    });
+
+    TransactionEntity monthlyTemplate({
+      String id = 'tx_rent_tpl',
+      String title = 'Rent',
+      String currency = 'USD',
+    }) => TransactionEntity(
+      id: id,
+      title: title,
+      type: TransactionType.expense,
+      amount: Money.fromDecimalString('1200.00', currencyCode: currency),
+      accountId: 'acc_checking',
+      categoryId: 'cat_rent',
+      isRecurring: true,
+      recurrenceFrequency: RecurrenceFrequency.monthly,
+      occurredAt: DateTime(2026, 10, 1, 9).toUtc(),
+      createdAt: DateTime(2026, 10, 1).toUtc(),
+    );
+
+    test('rows carry ids so Home can open the template or account', () {
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts,
+        transactions: [monthlyTemplate()],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: DateTime(2026, 10, 28, 12),
+      );
+
+      final recurring = metrics.plannedBills.firstWhere(
+        (b) => b.kind == PlannedBillKind.recurring,
+      );
+      final liability = metrics.plannedBills.firstWhere(
+        (b) => b.kind == PlannedBillKind.liability,
+      );
+      expect(recurring.transactionId, 'tx_rent_tpl');
+      expect(recurring.accountId, isNull);
+      expect(liability.accountId, 'acc_cc');
+      expect(liability.transactionId, isNull);
+    });
+
+    test('bill that came due but is not posted yet shows as overdue', () {
+      // Monthly from Oct 1 → due Nov 1; today is Nov 3 and nothing posted yet.
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts
+            .where((a) => a.type != AccountType.creditCard)
+            .toList(),
+        transactions: [monthlyTemplate()],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: DateTime(2026, 11, 3, 12),
+      );
+
+      expect(metrics.plannedBills.length, 1);
+      expect(metrics.plannedBills.single.dueLabel, 'Overdue · Nov 1');
+      expect(metrics.plannedBills.single.isUrgent, isTrue);
+    });
+
+    test('bill overdue by more than a month is not surfaced', () {
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts
+            .where((a) => a.type != AccountType.creditCard)
+            .toList(),
+        transactions: [monthlyTemplate()],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: DateTime(2026, 12, 20, 12),
+      );
+
+      // Next after Oct 1 is Nov 1 — 49 days back, outside the 31-day lookback.
+      expect(metrics.plannedBills, isEmpty);
+    });
+
+    test('names the next bill when nothing is due inside the window', () {
+      // Due Nov 1 is 12 days after Oct 20 — beyond the 7-day Home window.
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts
+            .where((a) => a.type != AccountType.creditCard)
+            .toList(),
+        transactions: [monthlyTemplate()],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: DateTime(2026, 10, 20, 12),
+      );
+
+      expect(metrics.plannedBills, isEmpty);
+      expect(metrics.nextRecurringBill, isNotNull);
+      expect(metrics.nextRecurringBill!.title, 'Rent');
+      expect(metrics.nextRecurringBill!.dueLabel, 'Due Nov 1');
+      expect(metrics.nextRecurringBill!.transactionId, 'tx_rent_tpl');
+    });
+
+    test('no recurring templates means no next bill', () {
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts,
         transactions: transactions,
         categories: categories,
-        budgetProgressList: budgetProgress,
+        budgetProgressList: const [],
         referenceDate: refDate,
       );
 
-      expect(metrics.largestExpenseTitle, 'Rent');
+      expect(metrics.nextRecurringBill, isNull);
+      expect(metrics.otherCurrencyBillCount, 0);
+    });
+
+    test('counts in-window bills in other currencies instead of listing', () {
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: accounts
+            .where((a) => a.type != AccountType.creditCard)
+            .toList(),
+        transactions: [monthlyTemplate(currency: 'EUR')],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: DateTime(2026, 10, 28, 12),
+        primaryCurrencyCode: 'USD',
+      );
+
+      expect(metrics.plannedBills, isEmpty);
+      expect(metrics.otherCurrencyBillCount, 1);
+      expect(metrics.nextRecurringBill, isNull);
+    });
+
+    test('archived credit cards and loans are not surfaced', () {
+      final archivedCard = accounts
+          .firstWhere((a) => a.type == AccountType.creditCard)
+          .copyWith(isArchived: true);
+      final metrics = DashboardMetricsCalculator.compute(
+        accounts: [
+          ...accounts.where((a) => a.type != AccountType.creditCard),
+          archivedCard,
+        ],
+        transactions: const [],
+        categories: categories,
+        budgetProgressList: const [],
+        referenceDate: refDate,
+      );
+
       expect(metrics.plannedBills, isEmpty);
     });
 

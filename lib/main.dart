@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -51,7 +52,8 @@ void _runMainApp() {
     MultiBlocProvider(
       providers: [
         BlocProvider<AccountBloc>(
-          create: (_) => getIt<AccountBloc>()..add(const AccountEvent.started()),
+          create: (_) =>
+              getIt<AccountBloc>()..add(const AccountEvent.started()),
         ),
         BlocProvider<CategoryCubit>(
           create: (_) => getIt<CategoryCubit>()..initialize(),
@@ -172,9 +174,49 @@ class ISpendApp extends StatefulWidget {
   State<ISpendApp> createState() => _ISpendAppState();
 }
 
-class _ISpendAppState extends State<ISpendApp> {
+class _ISpendAppState extends State<ISpendApp> with WidgetsBindingObserver {
   late final GoRouter _router = widget.routerConfig ?? createAppRouter();
   late bool _showLaunchSplash = !widget.skipLaunchSplash;
+  bool _materializingRecurring = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_materializeRecurringOnResume());
+    }
+  }
+
+  /// Recurring copies were only posted at cold start, so a bill that came due
+  /// while the app sat in the background stayed unposted. Catch up on resume;
+  /// TransactionBloc watches the repository, so Home/Transactions refresh.
+  Future<void> _materializeRecurringOnResume() async {
+    if (_materializingRecurring) return;
+    if (!getIt.isRegistered<RecurringTransactionMaterializer>()) return;
+    _materializingRecurring = true;
+    try {
+      final created = await getIt<RecurringTransactionMaterializer>()
+          .materializeDue();
+      if (created > 0 && getIt.isRegistered<RecurringLocalReminderService>()) {
+        await getIt<RecurringLocalReminderService>().rescheduleAll();
+      }
+    } catch (error, stack) {
+      debugPrint('Recurring catch-up on resume failed: $error\n$stack');
+    } finally {
+      _materializingRecurring = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

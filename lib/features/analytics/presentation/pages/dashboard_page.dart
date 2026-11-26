@@ -9,11 +9,13 @@ import 'package:ispend/core/widgets/adaptive_scaffold_shell.dart';
 import 'package:ispend/core/widgets/plain_top_bar.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
+import 'package:ispend/features/accounts/presentation/pages/account_detail_page.dart';
 import 'package:ispend/features/analytics/domain/services/dashboard_metrics_calculator.dart';
 import 'package:ispend/features/analytics/presentation/widgets/dashboard_middle_cards.dart';
 import 'package:ispend/features/analytics/presentation/widgets/dashboard_top_cards.dart';
 import 'package:ispend/features/analytics/presentation/widgets/monthly_spend_chart_card.dart';
 import 'package:ispend/features/analytics/presentation/widgets/recent_transactions_card.dart';
+import 'package:ispend/features/analytics/presentation/widgets/upcoming_bills_sheet.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
@@ -21,8 +23,10 @@ import 'package:ispend/features/categories/presentation/cubit/category_cubit.dar
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
+import 'package:ispend/features/transactions/presentation/widgets/transaction_form_dialog.dart';
 
-/// Home: glass total balance → month bars → recent transactions.
+/// Home: glass total balance → upcoming bills → month bars → recent
+/// transactions → budgets.
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
@@ -53,10 +57,7 @@ class DashboardPage extends StatelessWidget {
     final windowInfo = AdaptiveWindowInfo.of(context);
 
     return Scaffold(
-      appBar: const PlainTopBar(
-        title: 'Home',
-        showTrendButton: true,
-      ),
+      appBar: const PlainTopBar(title: 'Home', showTrendButton: true),
       body: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
@@ -76,6 +77,7 @@ class DashboardPage extends StatelessWidget {
                   metrics: metrics,
                   budgetProgressList: budgetProgressList,
                   categoriesById: categoriesById,
+                  accounts: accountState.accounts,
                   primaryCurrencyCode: primaryCurrencyCode,
                 ),
               )
@@ -124,6 +126,12 @@ class _DashboardSingleColumnView extends StatelessWidget {
           accounts: accounts,
           balanceKey: const Key('dashboard_net_worth_text'),
           onAccountTap: (_) => context.go(AppRoutes.accounts),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _HomeUpcomingBills(
+          metrics: metrics,
+          accounts: accounts,
+          categories: categoriesById.values.toList(),
         ),
         const SizedBox(height: AppSpacing.lg),
         MonthlySpendBarChartCard(
@@ -199,23 +207,139 @@ class _DashboardPrimaryPane extends StatelessWidget {
   }
 }
 
+/// Upcoming recurring bills + credit/loan balances, wired to navigation.
+class _HomeUpcomingBills extends StatelessWidget {
+  const _HomeUpcomingBills({
+    required this.metrics,
+    required this.accounts,
+    required this.categories,
+  });
+
+  final DashboardSummaryMetrics metrics;
+  final List<Account> accounts;
+  final List<Category> categories;
+
+  /// Recurring row → edit its template; credit/loan row → account detail.
+  void _openBill(BuildContext context, PlannedBillItem bill) {
+    switch (bill.kind) {
+      case PlannedBillKind.recurring:
+        final txs = context.read<TransactionBloc>().state.allTransactions;
+        final template = txs
+            .where((t) => t.id == bill.transactionId)
+            .firstOrNull;
+        if (template == null) return;
+        showTransactionForm(
+          context,
+          accounts: accounts,
+          categories: categories,
+          existingTransaction: template,
+          allTransactions: txs,
+        );
+      case PlannedBillKind.liability:
+        final account = accounts
+            .where((a) => a.id == bill.accountId)
+            .firstOrNull;
+        if (account == null) return;
+        final accountBloc = context.read<AccountBloc>();
+        final categoryCubit = context.read<CategoryCubit?>();
+        final txBloc = context.read<TransactionBloc>();
+        Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => MultiBlocProvider(
+              providers: [
+                BlocProvider<AccountBloc>.value(value: accountBloc),
+                if (categoryCubit != null)
+                  BlocProvider<CategoryCubit>.value(value: categoryCubit),
+                BlocProvider<TransactionBloc>.value(value: txBloc),
+              ],
+              child: AccountDetailPage(accountId: account.id),
+            ),
+          ),
+        );
+    }
+  }
+
+  /// Opens a transfer into the card/loan, prefilled with the balance owed and
+  /// a same-currency liquid account as the source (user can change both).
+  void _logPayment(BuildContext context, PlannedBillItem bill) {
+    final target = accounts.where((a) => a.id == bill.accountId).firstOrNull;
+    if (target == null) return;
+    final source = accounts
+        .where(
+          (a) =>
+              a.id != target.id &&
+              !a.isArchived &&
+              a.balance.currencyCode == target.balance.currencyCode &&
+              switch (a.type) {
+                AccountType.cash ||
+                AccountType.bankAccount ||
+                AccountType.savings ||
+                AccountType.wallet => true,
+                _ => false,
+              },
+        )
+        .firstOrNull;
+    showTransactionForm(
+      context,
+      accounts: accounts,
+      categories: categories,
+      initialType: TransactionType.transfer,
+      initialAccountId: source?.id,
+      initialDestinationAccountId: target.id,
+      initialAmount: bill.amount,
+      allTransactions: context.read<TransactionBloc>().state.allTransactions,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PlanningAndBillsSection(
+      plannedBills: metrics.plannedBills,
+      nextRecurringBill: metrics.nextRecurringBill,
+      otherCurrencyBillCount: metrics.otherCurrencyBillCount,
+      onBillTap: (bill) => _openBill(context, bill),
+      onBillAction: (bill) => _logPayment(context, bill),
+      onViewAllTap: () => showUpcomingBillsSheet(
+        context,
+        bills: metrics.plannedBills,
+        onBillTap: (bill) => _openBill(context, bill),
+        onBillAction: (bill) => _logPayment(context, bill),
+      ),
+      onSetUpRepeatTap: () => showTransactionForm(
+        context,
+        accounts: accounts,
+        categories: categories,
+        initialType: TransactionType.expense,
+      ),
+    );
+  }
+}
+
 class _DashboardSecondaryPane extends StatelessWidget {
   const _DashboardSecondaryPane({
     required this.metrics,
     required this.budgetProgressList,
     required this.categoriesById,
+    required this.accounts,
     this.primaryCurrencyCode,
   });
 
   final DashboardSummaryMetrics metrics;
   final List<BudgetProgress> budgetProgressList;
   final Map<String, Category> categoriesById;
+  final List<Account> accounts;
   final String? primaryCurrencyCode;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       children: [
+        _HomeUpcomingBills(
+          metrics: metrics,
+          accounts: accounts,
+          categories: categoriesById.values.toList(),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         BudgetProgressSummaryCard(
           budgetProgressList: budgetProgressList,
           categoriesById: categoriesById,
