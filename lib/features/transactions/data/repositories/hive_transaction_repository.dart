@@ -234,9 +234,9 @@ class HiveTransactionRepository implements TransactionRepository {
       }
       final sourceRaw = _dbService.accountsBox.get(tx.accountId);
       final destRaw = _dbService.accountsBox.get(tx.destinationAccountId);
-      if (sourceRaw != null && destRaw != null) {
-        final source = Account.fromJson(Map<String, dynamic>.from(sourceRaw));
-        final dest = Account.fromJson(Map<String, dynamic>.from(destRaw));
+      if (sourceRaw is Map && destRaw is Map) {
+        final source = Account.fromJson(_deepCastMap(sourceRaw));
+        final dest = Account.fromJson(_deepCastMap(destRaw));
         if (source.balance.currencyCode != dest.balance.currencyCode) {
           return const AppFailure.validation(
             message:

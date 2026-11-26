@@ -8,6 +8,7 @@ import 'package:ispend/features/accounts/data/repositories/hive_account_reposito
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/categories/data/repositories/hive_category_repository.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
+import 'package:ispend/features/categories/domain/services/adjustment_categories.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
 void main() {
@@ -67,6 +68,52 @@ void main() {
 
       final activeList = await categoryRepository.getCategories();
       expect(activeList.dataOrNull?.any((c) => c.id == 'cat_coffee'), isFalse);
+    });
+  });
+
+  group('Adjustment categories', () {
+    test('are part of the defaults, one per type, both named Adjustment', () {
+      final adjustments = HiveCategoryRepository.defaultCategories
+          .where((c) => c.name == AdjustmentCategories.name)
+          .toList();
+      expect(adjustments.map((c) => c.id).toSet(), {
+        AdjustmentCategories.incomeId,
+        AdjustmentCategories.expenseId,
+      });
+      expect(
+        adjustments.map((c) => c.type).toSet(),
+        {CategoryType.income, CategoryType.expense},
+      );
+    });
+
+    test('are added to an existing install without touching other records',
+        () async {
+      // Simulate a pre-"Adjustment" install: only a custom category exists.
+      const custom = Category(
+        id: 'cat_custom',
+        name: 'Custom',
+        type: CategoryType.expense,
+        iconKey: 'category',
+        colorValue: 0xFF000000,
+      );
+      await categoryRepository.saveCategory(custom);
+
+      await categoryRepository.seedDefaultCategoriesIfNeeded();
+      final ids = (await categoryRepository.getCategories())
+          .dataOrNull!
+          .map((c) => c.id)
+          .toSet();
+      expect(ids, contains('cat_custom'));
+      expect(ids, contains(AdjustmentCategories.incomeId));
+      expect(ids, contains(AdjustmentCategories.expenseId));
+
+      // Seeding again must not duplicate or reset anything.
+      await categoryRepository.seedDefaultCategoriesIfNeeded();
+      final after = (await categoryRepository.getCategories()).dataOrNull!;
+      expect(
+        after.length,
+        HiveCategoryRepository.defaultCategories.length + 1,
+      );
     });
   });
 

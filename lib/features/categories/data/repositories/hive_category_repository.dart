@@ -6,6 +6,7 @@ import 'package:ispend/core/error/app_failure.dart';
 import 'package:ispend/core/error/result.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/domain/repositories/category_repository.dart';
+import 'package:ispend/features/categories/domain/services/adjustment_categories.dart';
 
 @LazySingleton(as: CategoryRepository)
 class HiveCategoryRepository implements CategoryRepository {
@@ -95,6 +96,25 @@ class HiveCategoryRepository implements CategoryRepository {
       sortOrder: 2,
       isDefault: true,
     ),
+    // Balance-correction categories (used by Accounts → Adjust balance).
+    Category(
+      id: AdjustmentCategories.expenseId,
+      name: AdjustmentCategories.name,
+      type: CategoryType.expense,
+      iconKey: 'tune',
+      colorValue: 0xFF64748B,
+      sortOrder: 99,
+      isDefault: true,
+    ),
+    Category(
+      id: AdjustmentCategories.incomeId,
+      name: AdjustmentCategories.name,
+      type: CategoryType.income,
+      iconKey: 'tune',
+      colorValue: 0xFF64748B,
+      sortOrder: 99,
+      isDefault: true,
+    ),
   ];
 
   @override
@@ -129,15 +149,17 @@ class HiveCategoryRepository implements CategoryRepository {
   Future<Result<void>> seedDefaultCategoriesIfNeeded() async {
     try {
       final box = _dbService.categoriesBox;
-      if (box.isNotEmpty) {
-        return const Result.success(null);
-      }
 
+      // Fresh install seeds everything; existing installs only receive built-in
+      // defaults they don't have yet (e.g. "Adjustment" added in a later
+      // release). Existing records are never overwritten.
       final entries = <String, Map<String, dynamic>>{
         for (final category in defaultCategories)
-          category.id: category.toJson(),
+          if (!box.containsKey(category.id)) category.id: category.toJson(),
       };
-      await box.putAll(entries);
+      if (entries.isNotEmpty) {
+        await box.putAll(entries);
+      }
       return const Result.success(null);
     } catch (e) {
       return Result.failure(

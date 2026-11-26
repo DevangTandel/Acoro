@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/domain/services/account_balance_adjustment.dart';
+import 'package:ispend/features/categories/domain/services/adjustment_categories.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
 void main() {
@@ -27,6 +28,7 @@ void main() {
     expect(tx!.type, TransactionType.income);
     expect(tx.amount.minorUnits, 5000);
     expect(tx.tags, contains('adjustment'));
+    expect(tx.categoryId, AdjustmentCategories.incomeId);
   });
 
   test('builds expense when target is lower', () {
@@ -39,6 +41,7 @@ void main() {
     );
     expect(tx!.type, TransactionType.expense);
     expect(tx.amount.minorUnits, 6000);
+    expect(tx.categoryId, AdjustmentCategories.expenseId);
   });
 
   test('returns null when unchanged', () {

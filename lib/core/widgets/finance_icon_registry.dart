@@ -20,6 +20,7 @@ abstract final class FinanceIconRegistry {
     'medical_services': Icons.medical_services_outlined,
     'work': Icons.work_outline,
     'category': Icons.category_outlined,
+    'tune': Icons.tune_rounded,
   };
 
   static IconData fromKey(String key) {

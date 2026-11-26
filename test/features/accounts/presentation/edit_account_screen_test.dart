@@ -8,6 +8,10 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/domain/repositories/account_repository.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/widgets/edit_account_screen.dart';
+import 'package:ispend/features/categories/domain/services/adjustment_categories.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
+import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockAccountRepository extends Mock implements AccountRepository {}
@@ -30,19 +34,18 @@ void main() {
   setUp(() {
     mockAccountRepo = _MockAccountRepository();
     when(() => mockAccountRepo.saveAccount(any())).thenAnswer(
-      (invocation) async => Result.success(
-        invocation.positionalArguments.first as Account,
-      ),
+      (invocation) async =>
+          Result.success(invocation.positionalArguments.first as Account),
     );
-    when(() => mockAccountRepo.archiveAccount(any())).thenAnswer(
-      (_) async => const Result.success(null),
-    );
-    when(() => mockAccountRepo.unarchiveAccount(any())).thenAnswer(
-      (_) async => const Result.success(null),
-    );
-    when(() => mockAccountRepo.deleteAccount(any())).thenAnswer(
-      (_) async => const Result.success(null),
-    );
+    when(
+      () => mockAccountRepo.archiveAccount(any()),
+    ).thenAnswer((_) async => const Result.success(null));
+    when(
+      () => mockAccountRepo.unarchiveAccount(any()),
+    ).thenAnswer((_) async => const Result.success(null));
+    when(
+      () => mockAccountRepo.deleteAccount(any()),
+    ).thenAnswer((_) async => const Result.success(null));
   });
 
   testWidgets(
@@ -118,11 +121,19 @@ void main() {
       await tester.pumpAndSettle();
 
       final savedAccount =
-          verify(() => mockAccountRepo.saveAccount(captureAny())).captured.single
+          verify(
+                () => mockAccountRepo.saveAccount(captureAny()),
+              ).captured.single
               as Account;
       expect(savedAccount.name, 'Primary Checking');
-      expect(savedAccount.balance.minorUnits, existingChecking.balance.minorUnits);
-      expect(savedAccount.balance.currencyCode, existingChecking.balance.currencyCode);
+      expect(
+        savedAccount.balance.minorUnits,
+        existingChecking.balance.minorUnits,
+      );
+      expect(
+        savedAccount.balance.currencyCode,
+        existingChecking.balance.currencyCode,
+      );
     },
   );
 
@@ -156,4 +167,134 @@ void main() {
       verify(() => mockAccountRepo.deleteAccount('acc_main')).called(1);
     },
   );
+
+  group('Adjust balance', () {
+    late _FakeTransactionBloc fakeTxBloc;
+
+    setUp(() {
+      fakeTxBloc = _FakeTransactionBloc();
+    });
+
+    Future<void> openAdjustAndSubmit(
+      WidgetTester tester,
+      String newBalance,
+    ) async {
+      final accountBloc = AccountBloc(mockAccountRepo);
+      addTearDown(accountBloc.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: BlocProvider<AccountBloc>.value(
+            value: accountBloc,
+            // RepositoryProvider avoids stream wiring on the fake bloc while
+            // still satisfying context.read<TransactionBloc?>().
+            child: RepositoryProvider<TransactionBloc>.value(
+              value: fakeTxBloc,
+              child: EditAccountScreen(account: existingChecking),
+            ),
+          ),
+        ),
+      );
+
+      final adjustButton = find.byKey(const Key('adjust_balance_button'));
+      await tester.ensureVisible(adjustButton);
+      await tester.pumpAndSettle();
+      await tester.tap(adjustButton);
+      await tester.pumpAndSettle();
+
+      final confirm = find.byKey(const Key('confirm_adjust_balance_button'));
+      // Unchanged balance: nothing to post, button disabled.
+      expect(find.text('Balance is already correct'), findsOneWidget);
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+
+      await tester.enterText(
+        find.byKey(const Key('adjust_balance_amount_field')),
+        newBalance,
+      );
+      await tester.pump();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'increase asks to add as income; confirming records an Adjustment income',
+      (tester) async {
+        await openAdjustAndSubmit(tester, '12500.00');
+
+        expect(
+          find.byKey(const Key('adjust_balance_confirm_dialog')),
+          findsOneWidget,
+        );
+        expect(find.text('Add as income'), findsOneWidget);
+        expect(find.text('Adjust balance only'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('adjust_confirm_record_button')));
+        await tester.pumpAndSettle();
+
+        final created = fakeTxBloc.events.single as TransactionCreated;
+        expect(created.type, TransactionType.income);
+        expect(created.amount.minorUnits, 5000);
+        expect(created.categoryId, AdjustmentCategories.incomeId);
+        verifyNever(() => mockAccountRepo.saveAccount(any()));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'decrease asks to add as expense; confirming records an Adjustment expense',
+      (tester) async {
+        await openAdjustAndSubmit(tester, '12000.00');
+
+        expect(find.text('Add as expense'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('adjust_confirm_record_button')));
+        await tester.pumpAndSettle();
+
+        final created = fakeTxBloc.events.single as TransactionCreated;
+        expect(created.type, TransactionType.expense);
+        expect(created.amount.minorUnits, 45000);
+        expect(created.categoryId, AdjustmentCategories.expenseId);
+      },
+    );
+
+    testWidgets(
+      'Adjust balance only updates the balance without creating a transaction',
+      (tester) async {
+        await openAdjustAndSubmit(tester, '12000.00');
+
+        await tester.tap(
+          find.byKey(const Key('adjust_confirm_balance_only_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(fakeTxBloc.events, isEmpty);
+        final saved =
+            verify(
+                  () => mockAccountRepo.saveAccount(captureAny()),
+                ).captured.single
+                as Account;
+        expect(saved.id, 'acc_main');
+        expect(saved.balance.minorUnits, 1200000);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('Cancel in the confirm dialog changes nothing', (tester) async {
+      await openAdjustAndSubmit(tester, '12000.00');
+
+      await tester.tap(find.byKey(const Key('adjust_confirm_cancel_button')));
+      await tester.pumpAndSettle();
+
+      expect(fakeTxBloc.events, isEmpty);
+      verifyNever(() => mockAccountRepo.saveAccount(any()));
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+class _FakeTransactionBloc extends Fake implements TransactionBloc {
+  final List<TransactionEvent> events = [];
+
+  @override
+  void add(TransactionEvent event) => events.add(event);
 }
