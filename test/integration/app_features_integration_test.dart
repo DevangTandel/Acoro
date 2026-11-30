@@ -16,6 +16,7 @@ import 'package:ispend/features/accounts/domain/repositories/account_repository.
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
 import 'package:ispend/features/accounts/presentation/pages/account_detail_page.dart';
+import 'package:ispend/features/accounts/presentation/widgets/account_list_components.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/domain/repositories/budget_repository.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
@@ -378,8 +379,7 @@ class _FakeBackupService implements LocalBackupService {
     File file, {
     String? passphrase,
     Directory? overrideDirectory,
-  }) async =>
-      const Result.success(null);
+  }) async => const Result.success(null);
 }
 
 class _FakeClearDataService implements ClearFinancialDataService {
@@ -602,6 +602,13 @@ void main() {
     description: 'Text("$value")',
   );
 
+  /// "Assets" / "Liabilities" also appear as chips in the net-worth hero;
+  /// scope to the account list sections.
+  Finder groupTitle(String title) => find.descendant(
+    of: find.byType(AccountGroupSection),
+    matching: plainText(title),
+  );
+
   /// Nav labels also appear as section titles (e.g. "Transactions"); scope to shell.
   Finder navLabel(String label) {
     final bottom = find.byKey(const Key('adaptive_bottom_nav'));
@@ -746,56 +753,53 @@ void main() {
   }
 
   group('Integration: Dashboard', () {
-    testWidgets(
-      'shows balance, cashflow, budgets, and recent transactions',
-      (tester) async {
-        await setPhone(tester);
-        await tester.pumpWidget(buildApp());
-        await tester.pumpAndSettle();
-
-        expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
-        expect(
-          find.byKey(const Key('dashboard_net_worth_text')),
-          findsOneWidget,
-        );
-        expect(find.text('Total Balance'), findsOneWidget);
-        expect(find.byKey(const Key('monthly_spend_chart_card')), findsOneWidget);
-
-        // Upcoming bills sit right under the hero, above the charts.
-        expect(find.byKey(const Key('dashboard_planning_bills')), findsOneWidget);
-        expect(find.text('Upcoming'), findsOneWidget);
-
-        await scrollUntilFound(tester, find.text('Budget Progress'));
-        expect(find.text('Budget Progress'), findsOneWidget);
-
-        await scrollUntilFound(tester, find.text('Espresso'));
-        expect(find.text('Espresso'), findsWidgets);
-        expect(find.text('Transactions'), findsWidgets);
-        expect(find.text('Goals & Wealth'), findsNothing);
-        expect(find.text('INSIGHTS'), findsNothing);
-      },
-    );
-
-    testWidgets('Log payment opens a transfer prefilled with the balance owed', (
+    testWidgets('shows balance, cashflow, budgets, and recent transactions', (
       tester,
     ) async {
-      ignoreLayoutOverflows();
       await setPhone(tester);
       await tester.pumpWidget(buildApp());
       await tester.pumpAndSettle();
 
-      await scrollUntilFound(tester, find.text('Log payment'));
-      await tester.ensureVisible(find.text('Log payment'));
-      await tester.tap(find.text('Log payment'));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('adaptive_bottom_nav')), findsOneWidget);
+      expect(find.byKey(const Key('dashboard_net_worth_text')), findsOneWidget);
+      expect(find.text('Total Balance'), findsOneWidget);
+      expect(find.byKey(const Key('monthly_spend_chart_card')), findsOneWidget);
 
-      expect(find.text('Add Transaction'), findsOneWidget);
-      final amount = tester.widget<TextFormField>(
-        find.byKey(const Key('tx_amount_field')),
-      );
-      expect(amount.controller!.text, '400.00');
-      expect(find.text('Visa'), findsWidgets);
+      // Upcoming bills sit right under the hero, above the charts.
+      expect(find.byKey(const Key('dashboard_planning_bills')), findsOneWidget);
+      expect(find.text('Upcoming'), findsOneWidget);
+
+      await scrollUntilFound(tester, find.text('Budget Progress'));
+      expect(find.text('Budget Progress'), findsOneWidget);
+
+      await scrollUntilFound(tester, find.text('Espresso'));
+      expect(find.text('Espresso'), findsWidgets);
+      expect(find.text('Transactions'), findsWidgets);
+      expect(find.text('Goals & Wealth'), findsNothing);
+      expect(find.text('INSIGHTS'), findsNothing);
     });
+
+    testWidgets(
+      'Log payment opens a transfer prefilled with the balance owed',
+      (tester) async {
+        ignoreLayoutOverflows();
+        await setPhone(tester);
+        await tester.pumpWidget(buildApp());
+        await tester.pumpAndSettle();
+
+        await scrollUntilFound(tester, find.text('Log payment'));
+        await tester.ensureVisible(find.text('Log payment'));
+        await tester.tap(find.text('Log payment'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Add Transaction'), findsOneWidget);
+        final amount = tester.widget<TextFormField>(
+          find.byKey(const Key('tx_amount_field')),
+        );
+        expect(amount.controller!.text, '400.00');
+        expect(find.text('Visa'), findsWidgets);
+      },
+    );
 
     testWidgets('returning to the app posts bills that came due while away', (
       tester,
@@ -865,7 +869,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Spending over time'), findsOneWidget);
-        expect(find.byKey(const Key('month_spend_status_card')), findsOneWidget);
+        expect(
+          find.byKey(const Key('month_spend_status_card')),
+          findsOneWidget,
+        );
         expect(find.text('TOP SPENDING CATEGORIES'), findsOneWidget);
 
         await scrollUntilFound(tester, find.text('CASH FLOW ANALYSIS'));
@@ -898,10 +905,10 @@ void main() {
 
       expect(find.text('TOTAL NET WORTH'), findsOneWidget);
       expect(find.byKey(const Key('net_worth_amount_text')), findsOneWidget);
-      expect(find.text('Assets'), findsOneWidget);
+      expect(groupTitle('Assets'), findsOneWidget);
       expect(plainText('Checking'), findsOneWidget);
       expect(plainText('Fund'), findsOneWidget);
-      expect(find.text('Liabilities'), findsOneWidget);
+      expect(groupTitle('Liabilities'), findsOneWidget);
       expect(plainText('Visa'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('accounts_search_button')));
@@ -1026,10 +1033,15 @@ void main() {
       tester,
     ) async {
       await setPhone(tester);
-      await tester.pumpWidget(buildApp(initialLocation: AppRoutes.accounts));
+      // Categories are managed from Settings (not the Accounts page).
+      await tester.pumpWidget(buildApp(initialLocation: AppRoutes.settings));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('open_categories_sheet_button')));
+      final categoriesRow = find.byKey(
+        const Key('settings_manage_categories_row'),
+      );
+      await tester.ensureVisible(categoriesRow);
+      await tester.tap(categoriesRow);
       await tester.pumpAndSettle();
 
       expect(find.text('Food'), findsWidgets);
@@ -1305,7 +1317,9 @@ void main() {
       await tester.pumpAndSettle();
       // Existing USD accounts → impact warning must be confirmed.
       expect(find.text('Change primary currency?'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('confirm_primary_currency_change')));
+      await tester.tap(
+        find.byKey(const Key('confirm_primary_currency_change')),
+      );
       await tester.pumpAndSettle();
       expect(settingsRepo.settings.primaryCurrencyCode, 'EUR');
 
@@ -1332,7 +1346,9 @@ void main() {
         find.byKey(const Key('backup_passphrase_confirm_field')),
         'test-pass',
       );
-      await tester.tap(find.byKey(const Key('backup_passphrase_confirm_button')));
+      await tester.tap(
+        find.byKey(const Key('backup_passphrase_confirm_button')),
+      );
       await tester.pumpAndSettle();
       expect(backupService.lastSynced, isNotNull);
 

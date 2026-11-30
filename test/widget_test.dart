@@ -10,6 +10,7 @@ import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/accounts/domain/repositories/account_repository.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/bloc/account_event.dart';
+import 'package:ispend/features/accounts/presentation/widgets/account_list_components.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/domain/repositories/budget_repository.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
@@ -261,9 +262,15 @@ void main() {
           await tester.tap(find.text('Accounts'));
           await tester.pumpAndSettle();
           expect(find.text('TOTAL NET WORTH'), findsOneWidget);
-          expect(find.text('Assets'), findsOneWidget);
+          // "Assets"/"Liabilities" also appear as hero chips; scope to the
+          // account list sections.
+          Finder groupTitle(String title) => find.descendant(
+            of: find.byType(AccountGroupSection),
+            matching: find.text(title),
+          );
+          expect(groupTitle('Assets'), findsOneWidget);
           expect(find.text('Main Checking'), findsOneWidget);
-          expect(find.text('Liabilities'), findsOneWidget);
+          expect(groupTitle('Liabilities'), findsOneWidget);
           expect(find.text('Rewards Visa'), findsOneWidget);
           expect(find.byKey(const Key('add_account_button')), findsOneWidget);
 

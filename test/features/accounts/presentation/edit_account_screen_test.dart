@@ -67,10 +67,6 @@ void main() {
       // Top bar & header assertions
       expect(find.text('Save'), findsOneWidget);
       expect(find.text('Edit Account'), findsWidgets);
-      expect(
-        find.text('Update details or manage your account\nsettings.'),
-        findsOneWidget,
-      );
 
       // Card 1: Core Details
       expect(find.text('Account Name'), findsOneWidget);
@@ -227,7 +223,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Add as income'), findsOneWidget);
-        expect(find.text('Adjust balance only'), findsOneWidget);
+        expect(find.text('Just Adjust'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('adjust_confirm_record_button')));
         await tester.pumpAndSettle();

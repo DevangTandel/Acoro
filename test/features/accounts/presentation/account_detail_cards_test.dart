@@ -97,8 +97,7 @@ void main() {
       );
 
       // Header card assertions
-      expect(find.text('Emergency Fund'), findsOneWidget);
-      expect(find.text('High-Yield Savings • ****4829'), findsOneWidget);
+      expect(find.text('Savings'), findsOneWidget);
       expect(find.text('Current Balance'), findsOneWidget);
       expect(find.text('Available Balance'), findsOneWidget);
       expect(find.text(r'$45,280.00'), findsNWidgets(2));
@@ -121,7 +120,10 @@ void main() {
       expect(find.text('Money In'), findsOneWidget);
       expect(find.text(r'+$2,500.00'), findsOneWidget);
       expect(find.text('Money Out'), findsOneWidget);
-      expect(find.text(r'-$150.00'), findsNWidgets(2)); // In summary and recent activity
+      expect(
+        find.text(r'-$150.00'),
+        findsNWidgets(2),
+      ); // In summary and recent activity
       expect(find.text('Net Change'), findsOneWidget);
       expect(find.text(r'+$2,350.00'), findsOneWidget);
 
@@ -129,8 +131,9 @@ void main() {
       expect(find.text('1M'), findsOneWidget);
       expect(find.text('6M'), findsOneWidget);
       expect(find.text('YTD'), findsOneWidget);
-      final ytdFinder =
-          find.byKey(const Key('balance_history_range_yearToDate'));
+      final ytdFinder = find.byKey(
+        const Key('balance_history_range_yearToDate'),
+      );
       await tester.ensureVisible(ytdFinder);
       await tester.pumpAndSettle();
       await tester.tap(ytdFinder);

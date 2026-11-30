@@ -16,10 +16,7 @@ import 'package:ispend/features/transactions/presentation/widgets/transaction_fo
 
 /// Full-screen account detail pushed on compact devices (`← Account name`).
 class AccountDetailPage extends StatelessWidget {
-  const AccountDetailPage({
-    required this.accountId,
-    super.key,
-  });
+  const AccountDetailPage({required this.accountId, super.key});
 
   final String accountId;
 
@@ -33,10 +30,7 @@ class AccountDetailPage extends StatelessWidget {
 
     if (account == null) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Account'),
-          centerTitle: true,
-        ),
+        appBar: AppBar(title: const Text('Account'), centerTitle: true),
         body: const Center(child: Text('Account no longer exists.')),
       );
     }
@@ -50,33 +44,6 @@ class AccountDetailPage extends StatelessWidget {
         ),
         title: Text(account.name),
         centerTitle: true,
-        actions: [
-          IconButton(
-            tooltip: 'Search Transactions',
-            onPressed: () {
-              final txBloc = context.read<TransactionBloc?>();
-              txBloc?.add(TransactionEvent.accountFilterChanged(account.id));
-              final router = GoRouter.maybeOf(context);
-              if (router != null) {
-                Navigator.of(context).maybePop();
-                router.go(AppRoutes.transactions);
-              }
-            },
-            icon: const Icon(Icons.search_rounded),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 15,
-              backgroundColor: financeColors.onSurface,
-              child: const Icon(
-                Icons.person_outline_rounded,
-                size: 16,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(height: 1, color: financeColors.outlineVariant),
@@ -96,10 +63,7 @@ class AccountDetailPage extends StatelessWidget {
 /// Reusable `AccountDetailView` rendered inside [AccountDetailPage] on Phones
 /// and directly inside the right pane of [AccountsPage] on Foldables & Tablets.
 class AccountDetailView extends StatefulWidget {
-  const AccountDetailView({
-    required this.account,
-    super.key,
-  });
+  const AccountDetailView({required this.account, super.key});
 
   final Account account;
 

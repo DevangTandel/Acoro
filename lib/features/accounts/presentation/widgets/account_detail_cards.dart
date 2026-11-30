@@ -32,46 +32,15 @@ class AccountDetailHeaderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      summary.account.name,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: financeColors.onSurface,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      summary.maskedSubtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: financeColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                key: const Key('account_detail_more_button'),
-                visualDensity: VisualDensity.compact,
-                onPressed: onMorePressed,
-                icon: Icon(
-                  Icons.more_vert_rounded,
-                  size: 20,
-                  color: financeColors.onSurfaceVariant,
-                ),
-              ),
-            ],
+          Text(
+            summary.account.type.label,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: financeColors.onSurface,
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 8),
           Text(
             'Current Balance',
             style: TextStyle(
@@ -155,10 +124,7 @@ class AccountQuickActionsCard extends StatelessWidget {
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text(
                 'Deposit Funds',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -178,10 +144,7 @@ class AccountQuickActionsCard extends StatelessWidget {
               icon: const Icon(Icons.swap_horiz_rounded, size: 18),
               label: const Text(
                 'Transfer',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -201,10 +164,7 @@ class AccountQuickActionsCard extends StatelessWidget {
               icon: const Icon(Icons.edit_outlined, size: 16),
               label: const Text(
                 'Edit',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -216,10 +176,7 @@ class AccountQuickActionsCard extends StatelessWidget {
 
 /// Card 3: `This Month` Cashflow Summary Card (`↓ Money In`, `↑ Money Out`, `Net Change`).
 class AccountMonthlySummaryCard extends StatelessWidget {
-  const AccountMonthlySummaryCard({
-    required this.summary,
-    super.key,
-  });
+  const AccountMonthlySummaryCard({required this.summary, super.key});
 
   final AccountDetailSummary summary;
 
@@ -352,8 +309,9 @@ class AccountBalanceHistoryCard extends StatelessWidget {
     }
     final span = (maxY - minY).abs();
     final effectiveMinY = span > 0 ? minY - (span * 0.25) : minY * 0.8;
-    final effectiveMaxY =
-        span > 0 ? maxY + (span * 0.15) : (maxY > 0 ? maxY * 1.2 : 1000.0);
+    final effectiveMaxY = span > 0
+        ? maxY + (span * 0.15)
+        : (maxY > 0 ? maxY * 1.2 : 1000.0);
 
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -439,8 +397,9 @@ class AccountBalanceHistoryCard extends StatelessWidget {
                     dotData: const FlDotData(show: false),
                     belowBarData: BarAreaData(
                       show: true,
-                      color:
-                          financeColors.surfaceContainerLow.withValues(alpha: 0.7),
+                      color: financeColors.surfaceContainerLow.withValues(
+                        alpha: 0.7,
+                      ),
                     ),
                     spots: [
                       for (var i = 0; i < points.length; i++)
@@ -568,8 +527,10 @@ class _AccountActivityRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final currencyCode = context.watchPrimaryCurrencyCode();
-    final deltaMinor =
-        AccountDetailCalculator.signedDeltaMinorForAccount(tx, accountId);
+    final deltaMinor = AccountDetailCalculator.signedDeltaMinorForAccount(
+      tx,
+      accountId,
+    );
     final isInflow = deltaMinor > 0;
     final prefix = isInflow ? '+' : '-';
     final dateLabel = DateFormat('MMM d, yyyy').format(tx.occurredAt.toLocal());
@@ -589,9 +550,7 @@ class _AccountActivityRow extends StatelessWidget {
             child: Icon(
               tx.type.isTransfer
                   ? Icons.account_balance_outlined
-                  : FinanceIconRegistry.fromKey(
-                      category?.iconKey ?? 'home',
-                    ),
+                  : FinanceIconRegistry.fromKey(category?.iconKey ?? 'home'),
               size: 18,
               color: financeColors.onSurface,
             ),
