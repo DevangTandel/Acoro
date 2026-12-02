@@ -11,7 +11,8 @@ import 'package:ispend/features/transactions/presentation/bloc/transaction_event
 import 'package:ispend/features/transactions/presentation/bloc/transaction_state.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _MockTransactionRepository extends Mock implements TransactionRepository {}
+class _MockTransactionRepository extends Mock
+    implements TransactionRepository {}
 
 void main() {
   late _MockTransactionRepository mockRepository;
@@ -47,12 +48,12 @@ void main() {
   blocTest<TransactionBloc, TransactionState>(
     'loads transactions, calculates cashflow totals, and filters by search query and type',
     build: () {
-      when(() => mockRepository.watchTransactions()).thenAnswer(
-        (_) => Stream.value(sampleTransactions),
-      );
-      when(() => mockRepository.getTransactions()).thenAnswer(
-        (_) async => Result.success(sampleTransactions),
-      );
+      when(
+        () => mockRepository.watchTransactions(),
+      ).thenAnswer((_) => Stream.value(sampleTransactions));
+      when(
+        () => mockRepository.getTransactions(),
+      ).thenAnswer((_) async => Result.success(sampleTransactions));
       return TransactionBloc(
         mockRepository,
         RecurringTransactionMaterializer(mockRepository),
@@ -66,12 +67,12 @@ void main() {
     },
     verify: (bloc) {
       expect(bloc.state.allTransactions.length, 2);
-      expect(bloc.state.filteredTransactions.length, 1);
-      expect(
-        bloc.state.filteredTransactions.first.title,
-        'Trader Joes Groceries',
-      );
+      final visible = bloc.state.filteredTransactions;
+      expect(visible.length, 1);
+      expect(visible.first.title, 'Trader Joes Groceries');
+      expect(identical(visible, bloc.state.filteredTransactions), isTrue);
       expect(bloc.state.filteredTotalExpense.minorUnits, 12500);
+      expect(bloc.state.filteredTotalIncome.minorUnits, 0);
     },
   );
 }

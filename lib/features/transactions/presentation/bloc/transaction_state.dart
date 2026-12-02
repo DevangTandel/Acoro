@@ -20,9 +20,12 @@ abstract class TransactionState with _$TransactionState {
     String? errorMessage,
   }) = _TransactionState;
 
-  List<TransactionEntity> get filteredTransactions {
-    return allTransactions.where(filter.matches).toList();
-  }
+  /// Visible rows, income, and expense for this state instance.
+  ///
+  /// The first read filters [allTransactions] once. Later reads on the same
+  /// instance reuse that result. [copyWith] produces a new instance, which
+  /// filters again. The list is unmodifiable.
+  List<TransactionEntity> get filteredTransactions => _filteredLedger.visible;
 
   TransactionEntity? get selectedTransaction {
     final visible = filteredTransactions;
@@ -39,25 +42,46 @@ abstract class TransactionState with _$TransactionState {
       ? allTransactions.first.amount.currencyCode
       : CurrencyOption.fallbackCode;
 
-  Money get filteredTotalIncome {
-    var minorSum = 0;
-    for (final tx in filteredTransactions) {
-      if (tx.type.isIncome) {
-        minorSum += tx.amount.minorUnits;
-      }
-    }
-    return Money(minorUnits: minorSum, currencyCode: primaryCurrencyCode);
-  }
+  Money get filteredTotalIncome => Money(
+    minorUnits: _filteredLedger.incomeMinor,
+    currencyCode: primaryCurrencyCode,
+  );
 
-  Money get filteredTotalExpense {
-    var minorSum = 0;
-    for (final tx in filteredTransactions) {
-      if (tx.type.isExpense) {
-        minorSum += tx.amount.minorUnits;
+  Money get filteredTotalExpense => Money(
+    minorUnits: _filteredLedger.expenseMinor,
+    currencyCode: primaryCurrencyCode,
+  );
+
+  _FilteredLedger get _filteredLedger {
+    final cached = _filteredLedgers[this];
+    if (cached != null) return cached;
+
+    final visible = List<TransactionEntity>.unmodifiable(
+      allTransactions.where(filter.matches),
+    );
+    var incomeMinor = 0;
+    var expenseMinor = 0;
+    for (final tx in visible) {
+      if (tx.type.isIncome) {
+        incomeMinor += tx.amount.minorUnits;
+      } else if (tx.type.isExpense) {
+        expenseMinor += tx.amount.minorUnits;
       }
     }
-    return Money(minorUnits: minorSum, currencyCode: primaryCurrencyCode);
+    final ledger = _FilteredLedger(visible, incomeMinor, expenseMinor);
+    _filteredLedgers[this] = ledger;
+    return ledger;
   }
 
   Money get filteredNetCashflow => filteredTotalIncome - filteredTotalExpense;
+}
+
+final Expando<_FilteredLedger> _filteredLedgers = Expando<_FilteredLedger>();
+
+class _FilteredLedger {
+  const _FilteredLedger(this.visible, this.incomeMinor, this.expenseMinor);
+
+  final List<TransactionEntity> visible;
+  final int incomeMinor;
+  final int expenseMinor;
 }

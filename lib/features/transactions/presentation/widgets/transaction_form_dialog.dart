@@ -527,8 +527,6 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Rebuild when categories change (e.g. created from the picker).
-    context.watch<CategoryCubit?>();
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final currencySymbol = CurrencyOption.symbolFor(_amountCurrencyCode);
 
@@ -665,17 +663,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                       ),
                     ] else ...[
                       const SizedBox(height: AppSpacing.sm),
-                      _SelectorCard(
-                        key: const Key('tx_category_card'),
-                        label: 'Category',
-                        icon: FinanceIconRegistry.fromKey(
-                          _selectedCategory?.iconKey ?? 'category',
-                        ),
-                        iconColor: _selectedCategory != null
-                            ? Color(_selectedCategory!.colorValue)
-                            : financeColors.primaryNavy,
-                        title: _selectedCategory?.name ?? 'Select Category',
-                        subtitle: 'Tap to choose...',
+                      _TransactionCategoryCard(
+                        selectedCategoryId: _selectedCategoryId,
+                        fallbackCategories: widget.categories,
                         onTap: _pickCategory,
                       ),
                     ],
@@ -928,6 +918,44 @@ class _TypeSegment extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Category row. Listens only to the category list, so amount, notes, and
+/// recurrence stay out of that rebuild.
+class _TransactionCategoryCard extends StatelessWidget {
+  const _TransactionCategoryCard({
+    required this.selectedCategoryId,
+    required this.fallbackCategories,
+    required this.onTap,
+  });
+
+  final String? selectedCategoryId;
+  final List<Category> fallbackCategories;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final financeColors = Theme.of(context).extension<FinanceColors>()!;
+    final fromCubit = context.select<CategoryCubit?, List<Category>>(
+      (cubit) => cubit?.state.categories ?? const <Category>[],
+    );
+    final source = fromCubit.isNotEmpty ? fromCubit : fallbackCategories;
+    final selected = source
+        .where((category) => category.id == selectedCategoryId)
+        .firstOrNull;
+
+    return _SelectorCard(
+      key: const Key('tx_category_card'),
+      label: 'Category',
+      icon: FinanceIconRegistry.fromKey(selected?.iconKey ?? 'category'),
+      iconColor: selected != null
+          ? Color(selected.colorValue)
+          : financeColors.primaryNavy,
+      title: selected?.name ?? 'Select Category',
+      subtitle: 'Tap to choose...',
+      onTap: onTap,
     );
   }
 }

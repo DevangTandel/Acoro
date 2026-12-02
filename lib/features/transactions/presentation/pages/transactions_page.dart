@@ -30,8 +30,19 @@ import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_state.dart';
 import 'package:ispend/features/transactions/presentation/widgets/transaction_form_dialog.dart';
+import 'package:ispend/features/transactions/presentation/widgets/transaction_search_field.dart';
 
 enum _TxDateScope { month, last30 }
+
+class _LedgerEntry {
+  const _LedgerEntry.header(this.month, this.net) : transaction = null;
+  const _LedgerEntry.gap() : month = null, net = null, transaction = null;
+  const _LedgerEntry.transaction(this.transaction) : month = null, net = null;
+
+  final DateTime? month;
+  final Money? net;
+  final TransactionEntity? transaction;
+}
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
@@ -266,11 +277,13 @@ class _TransactionsMasterPane extends StatelessWidget {
     );
     final last30Days = dateScope == _TxDateScope.last30;
     final accountLabel = accountState.selectedAccount?.name ?? 'Bank Account';
+    final selectedId = txState.selectedTransaction?.id;
+    final ledgerEntries = transactions.isEmpty
+        ? const <_LedgerEntry>[]
+        : _ledgerEntries(grouped, currencyCode);
 
-    return ListView(
-      padding: const EdgeInsets.only(
-        bottom: AdaptiveScaffoldShell.contentBottomInset,
-      ),
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MonthCalendarCard(
           selectedDate: selectedDate,
@@ -312,30 +325,8 @@ class _TransactionsMasterPane extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        TextField(
-          key: const Key('tx_search_field'),
-          decoration: InputDecoration(
-            hintText: 'Search transactions, merchants...',
-            hintStyle: TextStyle(color: financeColors.onSurfaceVariant),
-            prefixIcon: Icon(
-              Icons.search,
-              size: 20,
-              color: financeColors.onSurfaceVariant,
-            ),
-            suffixIcon: Icon(
-              Icons.tune_rounded,
-              size: 20,
-              color: financeColors.onSurfaceVariant,
-            ),
-            filled: true,
-            fillColor: financeColors.surfaceContainerLow,
-            isDense: true,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-              borderSide: BorderSide.none,
-            ),
-          ),
-          onChanged: (query) => context.read<TransactionBloc>().add(
+        TransactionSearchField(
+          onQueryChanged: (query) => context.read<TransactionBloc>().add(
             TransactionEvent.searchQueryChanged(query),
           ),
         ),
@@ -379,79 +370,128 @@ class _TransactionsMasterPane extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
+      ],
+    );
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: header),
         if (transactions.isEmpty)
-          SurfaceCard(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.receipt_long_outlined,
-                  size: 40,
-                  color: financeColors.onSurface,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  txState.allTransactions.isEmpty
-                      ? 'No transactions yet'
-                      : 'No matches',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+          SliverToBoxAdapter(
+            child: SurfaceCard(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.receipt_long_outlined,
+                    size: 40,
+                    color: financeColors.onSurface,
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  txState.allTransactions.isEmpty
-                      ? 'Log an income, expense, or transfer to start your history.'
-                      : 'No transactions match the current filter.',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: financeColors.mutedText,
+                  const SizedBox(height: 12),
+                  Text(
+                    txState.allTransactions.isEmpty
+                        ? 'No transactions yet'
+                        : 'No matches',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                if (txState.allTransactions.isEmpty &&
-                    onAddTransaction != null) ...[
-                  const SizedBox(height: 16),
-                  FilledButton.tonalIcon(
-                    key: const Key('tx_empty_add_button'),
-                    onPressed: accountState.accounts.isEmpty
-                        ? null
-                        : onAddTransaction,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add transaction'),
+                  const SizedBox(height: 4),
+                  Text(
+                    txState.allTransactions.isEmpty
+                        ? 'Log an income, expense, or transfer to start your history.'
+                        : 'No transactions match the current filter.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: financeColors.mutedText,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
+                  if (txState.allTransactions.isEmpty &&
+                      onAddTransaction != null) ...[
+                    const SizedBox(height: 16),
+                    FilledButton.tonalIcon(
+                      key: const Key('tx_empty_add_button'),
+                      onPressed: accountState.accounts.isEmpty
+                          ? null
+                          : onAddTransaction,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add transaction'),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           )
-        else ...[
-          for (final entry in grouped) ...[
-            _MonthSectionHeader(
-              month: entry.key,
-              net: _monthNet(entry.value, currencyCode: currencyCode),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final tx in entry.value)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: _HistoryTransactionCard(
-                  transaction: tx,
-                  category: tx.categoryId != null
-                      ? categoriesById[tx.categoryId]
-                      : null,
-                  account: accountsById[tx.accountId],
-                  isSelected: txState.selectedTransaction?.id == tx.id,
-                  onTap: () => onSelectTransaction(tx),
-                ),
+        else
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _ledgerRow(
+                entry: ledgerEntries[index],
+                categoriesById: categoriesById,
+                accountsById: accountsById,
+                selectedId: selectedId,
+                onSelectTransaction: onSelectTransaction,
               ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          if (insight != null) ...[
-            _SpendingInsightCard(message: insight),
-            const SizedBox(height: AppSpacing.lg),
-          ],
+              childCount: ledgerEntries.length,
+            ),
+          ),
+        if (insight != null) ...[
+          SliverToBoxAdapter(child: _SpendingInsightCard(message: insight)),
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
         ],
+        const SliverToBoxAdapter(
+          child: SizedBox(height: AdaptiveScaffoldShell.contentBottomInset),
+        ),
       ],
+    );
+  }
+
+  static List<_LedgerEntry> _ledgerEntries(
+    List<MapEntry<DateTime, List<TransactionEntity>>> grouped,
+    String currencyCode,
+  ) {
+    final entries = <_LedgerEntry>[];
+    for (final entry in grouped) {
+      entries.add(
+        _LedgerEntry.header(
+          entry.key,
+          _monthNet(entry.value, currencyCode: currencyCode),
+        ),
+      );
+      entries.add(const _LedgerEntry.gap());
+      for (final tx in entry.value) {
+        entries.add(_LedgerEntry.transaction(tx));
+      }
+      entries.add(const _LedgerEntry.gap());
+    }
+    return entries;
+  }
+
+  static Widget _ledgerRow({
+    required _LedgerEntry entry,
+    required Map<String, Category> categoriesById,
+    required Map<String, Account> accountsById,
+    required String? selectedId,
+    required ValueChanged<TransactionEntity> onSelectTransaction,
+  }) {
+    final month = entry.month;
+    if (month != null) {
+      return _MonthSectionHeader(month: month, net: entry.net!);
+    }
+    final tx = entry.transaction;
+    if (tx == null) {
+      return const SizedBox(height: AppSpacing.sm);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: _HistoryTransactionCard(
+        transaction: tx,
+        category: tx.categoryId != null ? categoriesById[tx.categoryId] : null,
+        account: accountsById[tx.accountId],
+        isSelected: selectedId == tx.id,
+        onTap: () => onSelectTransaction(tx),
+      ),
     );
   }
 

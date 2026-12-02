@@ -8,6 +8,7 @@ import 'package:ispend/features/accounts/domain/services/account_detail_calculat
 import 'package:ispend/features/accounts/presentation/bloc/account_bloc.dart';
 import 'package:ispend/features/accounts/presentation/widgets/account_detail_cards.dart';
 import 'package:ispend/features/accounts/presentation/widgets/account_form_dialog.dart';
+import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
@@ -73,6 +74,46 @@ class AccountDetailView extends StatefulWidget {
 
 class _AccountDetailViewState extends State<AccountDetailView> {
   BalanceHistoryRange _selectedRange = BalanceHistoryRange.sixMonths;
+  _AccountDetailMemo? _memo;
+
+  AccountDetailSummary _summaryFor(List<TransactionEntity> transactions) {
+    final account = widget.account;
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month, today.day);
+    final availableMinor = account.availableCredit?.minorUnits;
+    final cached = _memo;
+    if (cached != null &&
+        cached.accountId == account.id &&
+        cached.balanceMinor == account.balance.minorUnits &&
+        cached.balanceCurrency == account.balance.currencyCode &&
+        cached.balanceDecimals == account.balance.decimalDigits &&
+        cached.availableMinor == availableMinor &&
+        cached.accountType == account.type &&
+        cached.transactions == transactions &&
+        cached.range == _selectedRange &&
+        cached.day == day) {
+      return cached.summary;
+    }
+
+    final summary = AccountDetailCalculator.compute(
+      account: account,
+      allTransactions: transactions,
+      range: _selectedRange,
+    );
+    _memo = _AccountDetailMemo(
+      accountId: account.id,
+      balanceMinor: account.balance.minorUnits,
+      balanceCurrency: account.balance.currencyCode,
+      balanceDecimals: account.balance.decimalDigits,
+      availableMinor: availableMinor,
+      accountType: account.type,
+      transactions: transactions,
+      range: _selectedRange,
+      day: day,
+      summary: summary,
+    );
+    return summary;
+  }
 
   void _openQuickTransaction(
     BuildContext context, {
@@ -111,19 +152,10 @@ class _AccountDetailViewState extends State<AccountDetailView> {
 
   @override
   Widget build(BuildContext context) {
-    final txBloc = context.watch<TransactionBloc?>();
-    final categoryCubit = context.watch<CategoryCubit?>();
-
     final allTransactions =
-        txBloc?.state.allTransactions ?? const <TransactionEntity>[];
-    final categories = categoryCubit?.state.categories ?? const [];
-    final categoriesById = {for (final c in categories) c.id: c};
-
-    final summary = AccountDetailCalculator.compute(
-      account: widget.account,
-      allTransactions: allTransactions,
-      range: _selectedRange,
-    );
+        context.watch<TransactionBloc?>()?.state.allTransactions ??
+        const <TransactionEntity>[];
+    final summary = _summaryFor(allTransactions);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 32),
@@ -157,14 +189,67 @@ class _AccountDetailViewState extends State<AccountDetailView> {
             },
           ),
           const SizedBox(height: AppSpacing.md),
-          AccountRecentActivityCard(
+          _AccountActivitySection(
             accountId: widget.account.id,
             transactions: summary.recentTransactions,
-            categoriesById: categoriesById,
             onViewAllTap: () => _navigateToAllAccountTransactions(context),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AccountDetailMemo {
+  const _AccountDetailMemo({
+    required this.accountId,
+    required this.balanceMinor,
+    required this.balanceCurrency,
+    required this.balanceDecimals,
+    required this.availableMinor,
+    required this.accountType,
+    required this.transactions,
+    required this.range,
+    required this.day,
+    required this.summary,
+  });
+
+  final String accountId;
+  final int balanceMinor;
+  final String balanceCurrency;
+  final int balanceDecimals;
+  final int? availableMinor;
+  final AccountType accountType;
+  final List<TransactionEntity> transactions;
+  final BalanceHistoryRange range;
+  final DateTime day;
+  final AccountDetailSummary summary;
+}
+
+/// Recent activity is the only account-detail section that reads categories.
+class _AccountActivitySection extends StatelessWidget {
+  const _AccountActivitySection({
+    required this.accountId,
+    required this.transactions,
+    required this.onViewAllTap,
+  });
+
+  final String accountId;
+  final List<TransactionEntity> transactions;
+  final VoidCallback onViewAllTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = context.select<CategoryCubit?, List<Category>>(
+      (cubit) => cubit?.state.categories ?? const <Category>[],
+    );
+    return AccountRecentActivityCard(
+      accountId: accountId,
+      transactions: transactions,
+      categoriesById: {
+        for (final category in categories) category.id: category,
+      },
+      onViewAllTap: onViewAllTap,
     );
   }
 }
