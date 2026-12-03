@@ -11,6 +11,7 @@ import 'package:ispend/features/analytics/presentation/widgets/dashboard_middle_
 Future<void> showUpcomingBillsSheet(
   BuildContext context, {
   required List<PlannedBillItem> bills,
+  String? primaryCurrencyCode,
   ValueChanged<PlannedBillItem>? onBillTap,
   ValueChanged<PlannedBillItem>? onBillAction,
 }) {
@@ -18,6 +19,7 @@ Future<void> showUpcomingBillsSheet(
     context: context,
     builder: (ctx) => UpcomingBillsSheet(
       bills: bills,
+      primaryCurrencyCode: primaryCurrencyCode,
       onBillTap: onBillTap == null
           ? null
           : (bill) {
@@ -37,12 +39,14 @@ Future<void> showUpcomingBillsSheet(
 class UpcomingBillsSheet extends StatelessWidget {
   const UpcomingBillsSheet({
     required this.bills,
+    this.primaryCurrencyCode,
     this.onBillTap,
     this.onBillAction,
     super.key,
   });
 
   final List<PlannedBillItem> bills;
+  final String? primaryCurrencyCode;
   final ValueChanged<PlannedBillItem>? onBillTap;
   final ValueChanged<PlannedBillItem>? onBillAction;
 
@@ -76,6 +80,7 @@ class UpcomingBillsSheet extends StatelessWidget {
                 for (final bill in dueSoon)
                   BillReminderTile(
                     item: bill,
+                    primaryCurrencyCode: primaryCurrencyCode,
                     onTap: onBillTap == null ? null : () => onBillTap!(bill),
                   ),
               ],
@@ -88,6 +93,7 @@ class UpcomingBillsSheet extends StatelessWidget {
                 for (final bill in liabilities)
                   BillReminderTile(
                     item: bill,
+                    primaryCurrencyCode: primaryCurrencyCode,
                     onTap: onBillTap == null ? null : () => onBillTap!(bill),
                     actionLabel: PlanningAndBillsSection.liabilityActionLabel,
                     onActionTap: onBillAction == null

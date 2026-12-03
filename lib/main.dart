@@ -38,8 +38,6 @@ Future<void> _bootstrap() async {
     final db = getIt<HiveDatabaseService>();
     await db.init();
     await LedgerWriteJournal(db).recoverPendingOps();
-    await getIt<RecurringTransactionMaterializer>().materializeDue();
-    await getIt<RecurringLocalReminderService>().rescheduleAll();
     _runMainApp();
   } catch (error, stack) {
     debugPrint('Startup failed: $error\n$stack');
@@ -183,6 +181,9 @@ class _ISpendAppState extends State<ISpendApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_materializeRecurring(rescheduleAlways: true));
+    });
   }
 
   @override
@@ -194,25 +195,29 @@ class _ISpendAppState extends State<ISpendApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_materializeRecurringOnResume());
+      unawaited(_materializeRecurring(rescheduleAlways: false));
     }
   }
 
-  /// Recurring copies were only posted at cold start, so a bill that came due
-  /// while the app sat in the background stayed unposted. Catch up on resume;
-  /// TransactionBloc watches the repository, so Home/Transactions refresh.
-  Future<void> _materializeRecurringOnResume() async {
+  /// Posts due recurring copies, then refreshes reminders.
+  ///
+  /// Cold start runs this after the first frame and always reschedules.
+  /// Resume reschedules only when new rows were written. The ledger watch
+  /// updates Home once those rows exist, so the first frame can paint first.
+  Future<void> _materializeRecurring({required bool rescheduleAlways}) async {
     if (_materializingRecurring) return;
     if (!getIt.isRegistered<RecurringTransactionMaterializer>()) return;
     _materializingRecurring = true;
     try {
       final created = await getIt<RecurringTransactionMaterializer>()
           .materializeDue();
-      if (created > 0 && getIt.isRegistered<RecurringLocalReminderService>()) {
+      final shouldReschedule = rescheduleAlways || created > 0;
+      if (shouldReschedule &&
+          getIt.isRegistered<RecurringLocalReminderService>()) {
         await getIt<RecurringLocalReminderService>().rescheduleAll();
       }
     } catch (error, stack) {
-      debugPrint('Recurring catch-up on resume failed: $error\n$stack');
+      debugPrint('Recurring catch-up failed: $error\n$stack');
     } finally {
       _materializingRecurring = false;
     }

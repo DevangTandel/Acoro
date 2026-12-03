@@ -10,6 +10,7 @@ import 'package:ispend/features/accounts/presentation/widgets/account_detail_car
 import 'package:ispend/features/accounts/presentation/widgets/account_form_dialog.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
+import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_event.dart';
@@ -155,6 +156,9 @@ class _AccountDetailViewState extends State<AccountDetailView> {
     final allTransactions =
         context.watch<TransactionBloc?>()?.state.allTransactions ??
         const <TransactionEntity>[];
+    final primaryCurrencyCode = context.select<SettingsCubit?, String?>(
+      (cubit) => cubit?.state.settings.primaryCurrencyCode,
+    );
     final summary = _summaryFor(allTransactions);
 
     return SingleChildScrollView(
@@ -164,6 +168,7 @@ class _AccountDetailViewState extends State<AccountDetailView> {
         children: [
           AccountDetailHeaderCard(
             summary: summary,
+            primaryCurrencyCode: primaryCurrencyCode,
             onMorePressed: () => _openEditAccount(context),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -179,7 +184,10 @@ class _AccountDetailViewState extends State<AccountDetailView> {
             onEditTap: () => _openEditAccount(context),
           ),
           const SizedBox(height: AppSpacing.md),
-          AccountMonthlySummaryCard(summary: summary),
+          AccountMonthlySummaryCard(
+            summary: summary,
+            primaryCurrencyCode: primaryCurrencyCode,
+          ),
           const SizedBox(height: AppSpacing.md),
           AccountBalanceHistoryCard(
             points: summary.balanceHistoryPoints,
@@ -192,6 +200,7 @@ class _AccountDetailViewState extends State<AccountDetailView> {
           _AccountActivitySection(
             accountId: widget.account.id,
             transactions: summary.recentTransactions,
+            primaryCurrencyCode: primaryCurrencyCode,
             onViewAllTap: () => _navigateToAllAccountTransactions(context),
           ),
         ],
@@ -232,11 +241,13 @@ class _AccountActivitySection extends StatelessWidget {
     required this.accountId,
     required this.transactions,
     required this.onViewAllTap,
+    this.primaryCurrencyCode,
   });
 
   final String accountId;
   final List<TransactionEntity> transactions;
   final VoidCallback onViewAllTap;
+  final String? primaryCurrencyCode;
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +257,7 @@ class _AccountActivitySection extends StatelessWidget {
     return AccountRecentActivityCard(
       accountId: accountId,
       transactions: transactions,
+      primaryCurrencyCode: primaryCurrencyCode,
       categoriesById: {
         for (final category in categories) category.id: category,
       },

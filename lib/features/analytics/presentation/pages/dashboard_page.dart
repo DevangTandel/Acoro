@@ -18,6 +18,7 @@ import 'package:ispend/features/analytics/presentation/widgets/recent_transactio
 import 'package:ispend/features/analytics/presentation/widgets/upcoming_bills_sheet.dart';
 import 'package:ispend/features/budgets/domain/entities/budget_entity.dart';
 import 'package:ispend/features/budgets/presentation/cubit/budget_cubit.dart';
+import 'package:ispend/features/budgets/presentation/cubit/budget_state.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
@@ -27,8 +28,96 @@ import 'package:ispend/features/transactions/presentation/widgets/transaction_fo
 
 /// Home: glass total balance → upcoming bills → month bars → recent
 /// transactions → budgets.
-class DashboardPage extends StatelessWidget {
+class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+/// Budget progress and dashboard metrics for one set of Home inputs.
+///
+/// Reused until accounts, categories, transactions, budgets, the budget
+/// month, primary currency, or the local calendar day change. Trends,
+/// Accounts, and Budgets keep their own scans.
+class _HomeMemo {
+  const _HomeMemo({
+    required this.accounts,
+    required this.categories,
+    required this.transactions,
+    required this.budgets,
+    required this.budgetYear,
+    required this.budgetMonth,
+    required this.primaryCurrencyCode,
+    required this.day,
+    required this.budgetProgressList,
+    required this.metrics,
+  });
+
+  final List<Account> accounts;
+  final List<Category> categories;
+  final List<TransactionEntity> transactions;
+  final List<BudgetEntity> budgets;
+  final int budgetYear;
+  final int budgetMonth;
+  final String? primaryCurrencyCode;
+  final DateTime day;
+  final List<BudgetProgress> budgetProgressList;
+  final DashboardSummaryMetrics metrics;
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  _HomeMemo? _memo;
+
+  _HomeMemo _memoFor({
+    required List<Account> accounts,
+    required List<Category> categories,
+    required List<TransactionEntity> transactions,
+    required BudgetState budgetState,
+    required String? primaryCurrencyCode,
+  }) {
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month, today.day);
+    final budgets = budgetState.budgets;
+    final cached = _memo;
+    if (cached != null &&
+        cached.accounts == accounts &&
+        cached.categories == categories &&
+        cached.transactions == transactions &&
+        cached.budgets == budgets &&
+        cached.budgetYear == budgetState.year &&
+        cached.budgetMonth == budgetState.month &&
+        cached.primaryCurrencyCode == primaryCurrencyCode &&
+        cached.day == day) {
+      return cached;
+    }
+
+    final budgetProgressList = budgetState.computeProgress(
+      transactions,
+      primaryCurrencyCode: primaryCurrencyCode,
+    );
+    final metrics = DashboardMetricsCalculator.compute(
+      accounts: accounts,
+      transactions: transactions,
+      categories: categories,
+      budgetProgressList: budgetProgressList,
+      primaryCurrencyCode: primaryCurrencyCode,
+    );
+    final next = _HomeMemo(
+      accounts: accounts,
+      categories: categories,
+      transactions: transactions,
+      budgets: budgets,
+      budgetYear: budgetState.year,
+      budgetMonth: budgetState.month,
+      primaryCurrencyCode: primaryCurrencyCode,
+      day: day,
+      budgetProgressList: budgetProgressList,
+      metrics: metrics,
+    );
+    _memo = next;
+    return next;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,23 +125,20 @@ class DashboardPage extends StatelessWidget {
     final categoryState = context.watch<CategoryCubit>().state;
     final txState = context.watch<TransactionBloc>().state;
     final budgetState = context.watch<BudgetCubit>().state;
-    final settingsState = context.watch<SettingsCubit?>()?.state;
-
-    final budgetProgressList = budgetState.computeProgress(
-      txState.allTransactions,
-      primaryCurrencyCode: settingsState?.settings.primaryCurrencyCode,
+    final primaryCurrencyCode = context.select<SettingsCubit?, String?>(
+      (cubit) => cubit?.state.settings.primaryCurrencyCode,
     );
-    final categoriesById = {for (final c in categoryState.categories) c.id: c};
-    final accountsById = {for (final a in accountState.accounts) a.id: a};
-
-    final primaryCurrencyCode = settingsState?.settings.primaryCurrencyCode;
-    final metrics = DashboardMetricsCalculator.compute(
+    final memo = _memoFor(
       accounts: accountState.accounts,
-      transactions: txState.allTransactions,
       categories: categoryState.categories,
-      budgetProgressList: budgetProgressList,
+      transactions: txState.allTransactions,
+      budgetState: budgetState,
       primaryCurrencyCode: primaryCurrencyCode,
     );
+    final categoriesById = {for (final c in memo.categories) c.id: c};
+    final accountsById = {for (final a in memo.accounts) a.id: a};
+    final metrics = memo.metrics;
+    final budgetProgressList = memo.budgetProgressList;
 
     final windowInfo = AdaptiveWindowInfo.of(context);
 
@@ -67,17 +153,17 @@ class DashboardPage extends StatelessWidget {
             ? AdaptiveSplitView(
                 primaryPane: _DashboardPrimaryPane(
                   metrics: metrics,
-                  recentTransactions: txState.allTransactions,
+                  recentTransactions: memo.transactions,
                   categoriesById: categoriesById,
                   accountsById: accountsById,
-                  accounts: accountState.accounts,
+                  accounts: memo.accounts,
                   primaryCurrencyCode: primaryCurrencyCode,
                 ),
                 secondaryPane: _DashboardSecondaryPane(
                   metrics: metrics,
                   budgetProgressList: budgetProgressList,
                   categoriesById: categoriesById,
-                  accounts: accountState.accounts,
+                  accounts: memo.accounts,
                   primaryCurrencyCode: primaryCurrencyCode,
                 ),
               )
@@ -86,8 +172,8 @@ class DashboardPage extends StatelessWidget {
                 budgetProgressList: budgetProgressList,
                 categoriesById: categoriesById,
                 accountsById: accountsById,
-                accounts: accountState.accounts,
-                recentTransactions: txState.allTransactions,
+                accounts: memo.accounts,
+                recentTransactions: memo.transactions,
                 primaryCurrencyCode: primaryCurrencyCode,
               ),
       ),
@@ -124,6 +210,7 @@ class _DashboardSingleColumnView extends StatelessWidget {
         HeroBalanceCarousel(
           metrics: metrics,
           accounts: accounts,
+          primaryCurrencyCode: primaryCurrencyCode,
           balanceKey: const Key('dashboard_net_worth_text'),
           onAccountTap: (_) => context.go(AppRoutes.accounts),
         ),
@@ -132,6 +219,7 @@ class _DashboardSingleColumnView extends StatelessWidget {
           metrics: metrics,
           accounts: accounts,
           categories: categoriesById.values.toList(),
+          primaryCurrencyCode: primaryCurrencyCode,
         ),
         const SizedBox(height: AppSpacing.lg),
         MonthlySpendBarChartCard(
@@ -144,6 +232,7 @@ class _DashboardSingleColumnView extends StatelessWidget {
           transactions: recentTransactions,
           categoriesById: categoriesById,
           accountsById: accountsById,
+          primaryCurrencyCode: primaryCurrencyCode,
           onSeeHistoryTap: () => context.go(AppRoutes.transactions),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -186,6 +275,7 @@ class _DashboardPrimaryPane extends StatelessWidget {
         HeroBalanceCarousel(
           metrics: metrics,
           accounts: accounts,
+          primaryCurrencyCode: primaryCurrencyCode,
           balanceKey: const Key('dashboard_net_worth_text'),
           onAccountTap: (_) => context.go(AppRoutes.accounts),
         ),
@@ -200,6 +290,7 @@ class _DashboardPrimaryPane extends StatelessWidget {
           transactions: recentTransactions,
           categoriesById: categoriesById,
           accountsById: accountsById,
+          primaryCurrencyCode: primaryCurrencyCode,
           onSeeHistoryTap: () => context.go(AppRoutes.transactions),
         ),
       ],
@@ -213,11 +304,13 @@ class _HomeUpcomingBills extends StatelessWidget {
     required this.metrics,
     required this.accounts,
     required this.categories,
+    this.primaryCurrencyCode,
   });
 
   final DashboardSummaryMetrics metrics;
   final List<Account> accounts;
   final List<Category> categories;
+  final String? primaryCurrencyCode;
 
   /// Recurring row → edit its template; credit/loan row → account detail.
   void _openBill(BuildContext context, PlannedBillItem bill) {
@@ -295,6 +388,7 @@ class _HomeUpcomingBills extends StatelessWidget {
   Widget build(BuildContext context) {
     return PlanningAndBillsSection(
       plannedBills: metrics.plannedBills,
+      primaryCurrencyCode: primaryCurrencyCode,
       nextRecurringBill: metrics.nextRecurringBill,
       otherCurrencyBillCount: metrics.otherCurrencyBillCount,
       onBillTap: (bill) => _openBill(context, bill),
@@ -302,6 +396,7 @@ class _HomeUpcomingBills extends StatelessWidget {
       onViewAllTap: () => showUpcomingBillsSheet(
         context,
         bills: metrics.plannedBills,
+        primaryCurrencyCode: primaryCurrencyCode,
         onBillTap: (bill) => _openBill(context, bill),
         onBillAction: (bill) => _logPayment(context, bill),
       ),
@@ -338,6 +433,7 @@ class _DashboardSecondaryPane extends StatelessWidget {
           metrics: metrics,
           accounts: accounts,
           categories: categoriesById.values.toList(),
+          primaryCurrencyCode: primaryCurrencyCode,
         ),
         const SizedBox(height: AppSpacing.lg),
         BudgetProgressSummaryCard(

@@ -21,6 +21,7 @@ import 'package:ispend/features/budgets/presentation/widgets/category_budget_hig
 import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
 class BudgetsPage extends StatefulWidget {
@@ -34,6 +35,42 @@ class _BudgetsPageState extends State<BudgetsPage> {
   int _previousMonthBudgetCount = 0;
   int? _peekYear;
   int? _peekMonth;
+  _BudgetProgressMemo? _progressMemo;
+
+  /// One progress list for the totals and the pie.
+  ///
+  /// Reused until transactions, budgets, the budget month, or the primary
+  /// currency change. Home and Transactions keep their own calls.
+  List<BudgetProgress> _progressFor({
+    required List<TransactionEntity> transactions,
+    required BudgetState budgetState,
+    required String? primaryCurrencyCode,
+  }) {
+    final budgets = budgetState.budgets;
+    final cached = _progressMemo;
+    if (cached != null &&
+        cached.transactions == transactions &&
+        cached.budgets == budgets &&
+        cached.budgetYear == budgetState.year &&
+        cached.budgetMonth == budgetState.month &&
+        cached.primaryCurrencyCode == primaryCurrencyCode) {
+      return cached.progressList;
+    }
+
+    final progressList = budgetState.computeProgress(
+      transactions,
+      primaryCurrencyCode: primaryCurrencyCode,
+    );
+    _progressMemo = _BudgetProgressMemo(
+      transactions: transactions,
+      budgets: budgets,
+      budgetYear: budgetState.year,
+      budgetMonth: budgetState.month,
+      primaryCurrencyCode: primaryCurrencyCode,
+      progressList: progressList,
+    );
+    return progressList;
+  }
 
   @override
   void initState() {
@@ -122,6 +159,9 @@ class _BudgetsPageState extends State<BudgetsPage> {
     final categoryState = context.watch<CategoryCubit>().state;
     final txState = context.watch<TransactionBloc>().state;
     final expenseCategories = categoryState.expenseCategories;
+    final primaryCurrencyCode = context.select<SettingsCubit?, String?>(
+      (cubit) => cubit?.state.settings.primaryCurrencyCode,
+    );
 
     return Scaffold(
       appBar: PlainTopBar(
@@ -147,14 +187,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
             _refreshPreviousMonthCount(budgetState);
           },
           builder: (context, budgetState) {
-            final primaryCurrency = context
-                .watch<SettingsCubit?>()
-                ?.state
-                .settings
-                .primaryCurrencyCode;
-            final progressList = budgetState.computeProgress(
-              txState.allTransactions,
-              primaryCurrencyCode: primaryCurrency,
+            final progressList = _progressFor(
+              transactions: txState.allTransactions,
+              budgetState: budgetState,
+              primaryCurrencyCode: primaryCurrencyCode,
             );
             final categoriesById = {
               for (final c in categoryState.categories) c.id: c,
@@ -165,10 +201,11 @@ class _BudgetsPageState extends State<BudgetsPage> {
                 budgetState: budgetState,
                 progressList: progressList,
                 categoriesById: categoriesById,
-                totalSpent: budgetState.computeTotalBudgetedSpent(
-                  txState.allTransactions,
-                  primaryCurrencyCode: primaryCurrency,
+                totalSpent: budgetState.totalBudgetedSpent(
+                  progressList,
+                  primaryCurrencyCode: primaryCurrencyCode,
                 ),
+                primaryCurrencyCode: primaryCurrencyCode,
                 expenseCategories: expenseCategories,
                 previousMonthBudgetCount: _previousMonthBudgetCount,
                 onEditBudget: (b) => _openBudgetDialog(
@@ -198,6 +235,7 @@ class _BudgetsMasterPane extends StatelessWidget {
     required this.progressList,
     required this.categoriesById,
     required this.totalSpent,
+    required this.primaryCurrencyCode,
     required this.expenseCategories,
     required this.previousMonthBudgetCount,
     required this.onEditBudget,
@@ -210,6 +248,7 @@ class _BudgetsMasterPane extends StatelessWidget {
   final List<BudgetProgress> progressList;
   final Map<String, Category> categoriesById;
   final Money totalSpent;
+  final String? primaryCurrencyCode;
   final List<Category> expenseCategories;
   final int previousMonthBudgetCount;
   final ValueChanged<BudgetEntity> onEditBudget;
@@ -221,9 +260,7 @@ class _BudgetsMasterPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode =
-        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
-        CurrencyOption.fallbackCode;
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final selectedMonthDate = DateTime(budgetState.year, budgetState.month);
     final monthLabel = DateFormat('MMMM yyyy').format(selectedMonthDate);
     final (currentYear, currentMonth) = LocalCalendar.currentYearMonth();
@@ -637,4 +674,22 @@ class _BudgetFormSheetState extends State<_BudgetFormSheet> {
       ],
     );
   }
+}
+
+class _BudgetProgressMemo {
+  const _BudgetProgressMemo({
+    required this.transactions,
+    required this.budgets,
+    required this.budgetYear,
+    required this.budgetMonth,
+    required this.primaryCurrencyCode,
+    required this.progressList,
+  });
+
+  final List<TransactionEntity> transactions;
+  final List<BudgetEntity> budgets;
+  final int budgetYear;
+  final int budgetMonth;
+  final String? primaryCurrencyCode;
+  final List<BudgetProgress> progressList;
 }

@@ -11,7 +11,7 @@ import 'package:ispend/core/widgets/form_bottom_sheet.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
-import 'package:ispend/features/categories/domain/services/category_usage_stats.dart';
+import 'package:ispend/features/categories/presentation/category_usage_memo.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/widgets/category_name_dialog.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
@@ -388,7 +388,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final selected = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (ctx) => _CategoryPickerScreen(
+        builder: (ctx) => TransactionCategoryPicker(
           categoryType: categoryType,
           selectedCategoryId: _selectedCategoryId,
         ),
@@ -1188,24 +1188,31 @@ class _ActionChipButton extends StatelessWidget {
   }
 }
 
-class _CategoryPickerScreen extends StatefulWidget {
-  const _CategoryPickerScreen({
+class TransactionCategoryPicker extends StatefulWidget {
+  const TransactionCategoryPicker({
     required this.categoryType,
     required this.selectedCategoryId,
+    super.key,
   });
 
   final CategoryType categoryType;
   final String? selectedCategoryId;
 
   @override
-  State<_CategoryPickerScreen> createState() => _CategoryPickerScreenState();
+  State<TransactionCategoryPicker> createState() =>
+      TransactionCategoryPickerState();
 }
 
-class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
+class TransactionCategoryPickerState extends State<TransactionCategoryPicker> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
+  final CategoryUsageMemo _usage = CategoryUsageMemo();
   String _query = '';
   bool _creating = false;
+
+  /// Ledger scans for the picker usage subtitles.
+  @visibleForTesting
+  int get usageScanCount => _usage.scanCount;
 
   @override
   void dispose() {
@@ -1247,20 +1254,23 @@ class _CategoryPickerScreenState extends State<_CategoryPickerScreen> {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final cubitCategories =
         context.watch<CategoryCubit?>()?.state.categories ?? const <Category>[];
-    final categories = cubitCategories
-        .where((c) => c.type == widget.categoryType)
-        .toList();
+    final categories = [
+      for (final category in cubitCategories)
+        if (category.type == widget.categoryType) category,
+    ];
     final transactions =
-        context.watch<TransactionBloc?>()?.state.allTransactions ?? const [];
-    final filtered = categories.where((c) {
-      if (_query.isEmpty) return true;
-      return c.name.toLowerCase().contains(_query);
-    }).toList();
-    final stats = CategoryUsageStats.forType(
+        context.watch<TransactionBloc?>()?.state.allTransactions ??
+        const <TransactionEntity>[];
+    final stats = _usage.lookup(
       type: widget.categoryType,
-      categories: filtered,
+      categories: categories,
       transactions: transactions,
     );
+    final filtered = [
+      for (final category in categories)
+        if (_query.isEmpty || category.name.toLowerCase().contains(_query))
+          category,
+    ];
 
     return Scaffold(
       backgroundColor: financeColors.surface,

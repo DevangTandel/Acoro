@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/domain/money.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
-import 'package:ispend/features/settings/presentation/settings_currency.dart';
 
 /// Dark-glass net-worth hero aligned with Home's balance card.
 class NetWorthHeroHeader extends StatelessWidget {
   const NetWorthHeroHeader({
     required this.totalNetWorth,
+    this.primaryCurrencyCode,
     this.monthlyChangeAmount,
     this.monthlyChangePercent = 0,
     this.assetsTotal,
@@ -20,6 +21,7 @@ class NetWorthHeroHeader extends StatelessWidget {
   });
 
   final Money totalNetWorth;
+  final String? primaryCurrencyCode;
   final Money? monthlyChangeAmount;
   final double monthlyChangePercent;
   final Money? assetsTotal;
@@ -31,7 +33,7 @@ class NetWorthHeroHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final hero = financeColors.heroCardDark;
     final effectiveChange =
         monthlyChangeAmount ?? Money.zero(currencyCode: currencyCode);
@@ -316,6 +318,7 @@ class AccountGroupSection extends StatelessWidget {
     required this.groupTotal,
     required this.accounts,
     required this.onAccountTap,
+    this.primaryCurrencyCode,
     this.selectedAccountId,
     super.key,
   });
@@ -324,6 +327,7 @@ class AccountGroupSection extends StatelessWidget {
   final Money groupTotal;
   final List<Account> accounts;
   final ValueChanged<Account> onAccountTap;
+  final String? primaryCurrencyCode;
   final String? selectedAccountId;
 
   bool get _isLiabilityGroup => title.toLowerCase().contains('liabilit');
@@ -331,7 +335,7 @@ class AccountGroupSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final accent = _isLiabilityGroup
         ? financeColors.brandCoral
         : financeColors.brandPurple;
@@ -395,6 +399,7 @@ class AccountGroupSection extends StatelessWidget {
           if (i > 0) const SizedBox(height: 10),
           AccountItemCard(
             account: accounts[i],
+            primaryCurrencyCode: primaryCurrencyCode,
             isSelected: accounts[i].id == selectedAccountId,
             onTap: () => onAccountTap(accounts[i]),
           ),
@@ -409,18 +414,20 @@ class AccountItemCard extends StatelessWidget {
   const AccountItemCard({
     required this.account,
     required this.onTap,
+    this.primaryCurrencyCode,
     this.isSelected = false,
     super.key,
   });
 
   final Account account;
   final VoidCallback onTap;
+  final String? primaryCurrencyCode;
   final bool isSelected;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final utilization = account.creditUtilizationRatio;
     final isLiability = account.isLiability;
     final accent = isLiability

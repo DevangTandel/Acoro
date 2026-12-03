@@ -22,47 +22,92 @@ class MonthlySpendBarChartCard extends StatefulWidget {
 
   @override
   State<MonthlySpendBarChartCard> createState() =>
-      _MonthlySpendBarChartCardState();
+      MonthlySpendBarChartCardState();
 }
 
-class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
-  late int _selectedYear;
+class MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
+  int? _selectedYear;
+  List<int>? _cachedYears;
+  List<TransactionEntity>? _yearsTransactions;
+  DateTime? _yearsReference;
+  DateTime? _yearsDay;
+  List<MonthlySpendBar>? _cachedBars;
+  List<TransactionEntity>? _barsTransactions;
+  String? _barsCurrency;
+  int? _barsYear;
 
-  @override
-  void initState() {
-    super.initState();
+  /// How many times the year list was scanned. Same-day rebuilds with an
+  /// equal transaction list leave this unchanged.
+  @visibleForTesting
+  int yearScanCount = 0;
+
+  /// How many times the 12 month bars were aggregated.
+  @visibleForTesting
+  int barScanCount = 0;
+
+  List<int> _years() {
+    final reference = widget.referenceDate;
+    final day = _calendarDay(reference);
+    final cached = _cachedYears;
+    if (cached != null &&
+        _yearsTransactions == widget.transactions &&
+        _yearsReference == reference &&
+        _yearsDay == day) {
+      return cached;
+    }
+
+    yearScanCount++;
     final years = DashboardMetricsCalculator.availableTransactionYears(
       transactions: widget.transactions,
-      referenceDate: widget.referenceDate,
+      referenceDate: reference,
     );
-    _selectedYear = years.first;
-  }
-
-  @override
-  void didUpdateWidget(covariant MonthlySpendBarChartCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final years = DashboardMetricsCalculator.availableTransactionYears(
-      transactions: widget.transactions,
-      referenceDate: widget.referenceDate,
-    );
-    if (!years.contains(_selectedYear)) {
+    _cachedYears = years;
+    _yearsTransactions = widget.transactions;
+    _yearsReference = reference;
+    _yearsDay = day;
+    final selected = _selectedYear;
+    if (selected == null || !years.contains(selected)) {
       _selectedYear = years.first;
     }
+    return years;
+  }
+
+  List<MonthlySpendBar> _bars() {
+    final cached = _cachedBars;
+    final year = _selectedYear;
+    if (cached != null &&
+        year != null &&
+        _barsTransactions == widget.transactions &&
+        _barsCurrency == widget.primaryCurrencyCode &&
+        _barsYear == year) {
+      return cached;
+    }
+
+    barScanCount++;
+    final bars = DashboardMetricsCalculator.monthlyExpenseBars(
+      transactions: widget.transactions,
+      year: year!,
+      primaryCurrencyCode: widget.primaryCurrencyCode,
+    );
+    _cachedBars = bars;
+    _barsTransactions = widget.transactions;
+    _barsCurrency = widget.primaryCurrencyCode;
+    _barsYear = year;
+    return bars;
+  }
+
+  DateTime _calendarDay(DateTime? reference) {
+    final local = (reference ?? DateTime.now()).toLocal();
+    return DateTime(local.year, local.month, local.day);
   }
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final nowLocal = (widget.referenceDate ?? DateTime.now()).toLocal();
-    final years = DashboardMetricsCalculator.availableTransactionYears(
-      transactions: widget.transactions,
-      referenceDate: widget.referenceDate,
-    );
-    final bars = DashboardMetricsCalculator.monthlyExpenseBars(
-      transactions: widget.transactions,
-      year: _selectedYear,
-      primaryCurrencyCode: widget.primaryCurrencyCode,
-    );
+    final years = _years();
+    final selectedYear = _selectedYear!;
+    final bars = _bars();
 
     var maxY = 0.0;
     for (final bar in bars) {
@@ -71,8 +116,7 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
     // Extra headroom so always-on bar labels don't clip the rod tops.
     final chartMaxY = maxY > 0 ? maxY * 1.32 : 100.0;
 
-    final activeMonth =
-        _selectedYear == nowLocal.year ? nowLocal.month : null;
+    final activeMonth = selectedYear == nowLocal.year ? nowLocal.month : null;
 
     return SurfaceCard(
       key: const Key('monthly_spend_chart_card'),
@@ -85,7 +129,7 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
             builder: (context, constraints) {
               final yearChip = PopupMenuButton<int>(
                 key: const Key('monthly_spend_year_chip'),
-                initialValue: _selectedYear,
+                initialValue: selectedYear,
                 onSelected: (year) => setState(() => _selectedYear = year),
                 itemBuilder: (context) => [
                   for (final year in years)
@@ -108,8 +152,8 @@ class _MonthlySpendBarChartCardState extends State<MonthlySpendBarChartCard> {
                         children: [
                           Text(
                             constraints.maxWidth < 220
-                                ? '$_selectedYear'
-                                : 'Year - $_selectedYear',
+                                ? '$selectedYear'
+                                : 'Year - $selectedYear',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,

@@ -4,10 +4,11 @@ import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
-import 'package:ispend/features/categories/domain/services/category_usage_stats.dart';
+import 'package:ispend/features/categories/presentation/category_usage_memo.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_state.dart';
 import 'package:ispend/features/categories/presentation/widgets/category_name_dialog.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
 Future<void> showCategoriesManagementSheet(BuildContext context) {
@@ -20,12 +21,17 @@ class CategoriesPage extends StatefulWidget {
   const CategoriesPage({super.key});
 
   @override
-  State<CategoriesPage> createState() => _CategoriesPageState();
+  State<CategoriesPage> createState() => CategoriesPageState();
 }
 
-class _CategoriesPageState extends State<CategoriesPage> {
+class CategoriesPageState extends State<CategoriesPage> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
+  final CategoryUsageMemo _usage = CategoryUsageMemo();
+
+  /// Ledger scans for the category usage subtitles.
+  @visibleForTesting
+  int get usageScanCount => _usage.scanCount;
 
   @override
   void dispose() {
@@ -93,11 +99,15 @@ class _CategoriesPageState extends State<CategoriesPage> {
         builder: (context, state) {
           final transactions =
               context.watch<TransactionBloc?>()?.state.allTransactions ??
-              const [];
+              const <TransactionEntity>[];
+          final typedCategories = [
+            for (final category in state.categories)
+              if (category.type == state.filterType) category,
+          ];
           final categories = state.visibleCategories;
-          final stats = CategoryUsageStats.forType(
+          final stats = _usage.lookup(
             type: state.filterType,
-            categories: categories,
+            categories: typedCategories,
             transactions: transactions,
           );
 

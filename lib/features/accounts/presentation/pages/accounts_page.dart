@@ -17,6 +17,7 @@ import 'package:ispend/features/accounts/presentation/widgets/account_form_dialo
 import 'package:ispend/features/accounts/presentation/widgets/account_list_components.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
 
 class AccountsPage extends StatefulWidget {
@@ -29,6 +30,35 @@ class AccountsPage extends StatefulWidget {
 class _AccountsPageState extends State<AccountsPage> {
   bool _isSearching = false;
   String _searchQuery = '';
+  _MonthCashflowMemo? _cashflowMemo;
+
+  /// This month's net, reused until the ledger, currency, or local day changes.
+  Money _monthlyNetCashflow({
+    required List<TransactionEntity> transactions,
+    required String? primaryCurrencyCode,
+  }) {
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month, today.day);
+    final cached = _cashflowMemo;
+    if (cached != null &&
+        cached.transactions == transactions &&
+        cached.primaryCurrencyCode == primaryCurrencyCode &&
+        cached.day == day) {
+      return cached.cashflow;
+    }
+
+    final cashflow = AccountsMonthMetrics.monthlyNetCashflow(
+      transactions: transactions,
+      primaryCurrencyCode: primaryCurrencyCode,
+    );
+    _cashflowMemo = _MonthCashflowMemo(
+      transactions: transactions,
+      primaryCurrencyCode: primaryCurrencyCode,
+      day: day,
+      cashflow: cashflow,
+    );
+    return cashflow;
+  }
 
   void _openAddAccountForm(BuildContext context) {
     showAccountForm(context);
@@ -60,11 +90,11 @@ class _AccountsPageState extends State<AccountsPage> {
     final windowInfo = AdaptiveWindowInfo.of(context);
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final txBloc = context.watch<TransactionBloc?>();
-    final primaryCurrency = context
-        .watch<SettingsCubit?>()
-        ?.state
-        .settings
-        .primaryCurrencyCode;
+    final settingsCurrencyCode = context.select<SettingsCubit?, String?>(
+      (cubit) => cubit?.state.settings.primaryCurrencyCode,
+    );
+    final transactions =
+        txBloc?.state.allTransactions ?? const <TransactionEntity>[];
 
     return Scaffold(
       appBar: PlainTopBar(
@@ -104,9 +134,10 @@ class _AccountsPageState extends State<AccountsPage> {
                 isSearching: _isSearching,
                 searchQuery: _searchQuery,
                 onSearchChanged: (q) => setState(() => _searchQuery = q),
-                monthlyNetCashflow: AccountsMonthMetrics.monthlyNetCashflow(
-                  transactions: txBloc?.state.allTransactions ?? const [],
-                  primaryCurrencyCode: primaryCurrency,
+                settingsCurrencyCode: settingsCurrencyCode,
+                monthlyNetCashflow: _monthlyNetCashflow(
+                  transactions: transactions,
+                  primaryCurrencyCode: settingsCurrencyCode,
                 ),
                 onSelectAccount: (account) {
                   context.read<AccountBloc>().add(
@@ -137,6 +168,7 @@ class _AccountsMasterPane extends StatelessWidget {
     required this.onSearchChanged,
     required this.onSelectAccount,
     required this.onCreateAccount,
+    this.settingsCurrencyCode,
     this.monthlyNetCashflow,
   });
 
@@ -146,6 +178,7 @@ class _AccountsMasterPane extends StatelessWidget {
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<Account> onSelectAccount;
   final VoidCallback onCreateAccount;
+  final String? settingsCurrencyCode;
   final Money? monthlyNetCashflow;
 
   bool _matchesSearch(Account account) {
@@ -165,9 +198,7 @@ class _AccountsMasterPane extends StatelessWidget {
         .where(_matchesSearch)
         .toList();
 
-    final primaryCurrency =
-        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
-        state.primaryCurrencyCode;
+    final primaryCurrency = settingsCurrencyCode ?? state.primaryCurrencyCode;
     final netWorth = state.totalNetWorthIn(primaryCurrency);
     final hasMixedCurrencies = state.hasAccountsOutsideCurrency(
       primaryCurrency,
@@ -227,6 +258,7 @@ class _AccountsMasterPane extends StatelessWidget {
         ],
         NetWorthHeroHeader(
           totalNetWorth: netWorth,
+          primaryCurrencyCode: primaryCurrency,
           monthlyChangeAmount: monthlyDelta,
           monthlyChangePercent: deltaPct,
           assetsTotal: state.totalAssetsIn(primaryCurrency),
@@ -309,6 +341,7 @@ class _AccountsMasterPane extends StatelessWidget {
               title: 'Assets',
               groupTotal: state.totalAssetsIn(primaryCurrency),
               accounts: visibleAssets,
+              primaryCurrencyCode: primaryCurrency,
               selectedAccountId: state.selectedAccount?.id,
               onAccountTap: onSelectAccount,
             ),
@@ -319,6 +352,7 @@ class _AccountsMasterPane extends StatelessWidget {
               title: 'Liabilities',
               groupTotal: state.signedTotalLiabilitiesIn(primaryCurrency),
               accounts: visibleLiabilities,
+              primaryCurrencyCode: primaryCurrency,
               selectedAccountId: state.selectedAccount?.id,
               onAccountTap: onSelectAccount,
             ),
@@ -328,6 +362,7 @@ class _AccountsMasterPane extends StatelessWidget {
               title: 'Archived',
               groupTotal: Money.zero(currencyCode: primaryCurrency),
               accounts: state.archivedAccounts.where(_matchesSearch).toList(),
+              primaryCurrencyCode: primaryCurrency,
               selectedAccountId: state.selectedAccount?.id,
               onAccountTap: onSelectAccount,
             ),
@@ -355,4 +390,18 @@ class _AccountsSecondaryDetailPane extends StatelessWidget {
 
     return AccountDetailView(account: selectedAccount!);
   }
+}
+
+class _MonthCashflowMemo {
+  const _MonthCashflowMemo({
+    required this.transactions,
+    required this.primaryCurrencyCode,
+    required this.day,
+    required this.cashflow,
+  });
+
+  final List<TransactionEntity> transactions;
+  final String? primaryCurrencyCode;
+  final DateTime day;
+  final Money cashflow;
 }

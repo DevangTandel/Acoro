@@ -38,8 +38,7 @@ abstract class BudgetState with _$BudgetState {
 
     for (final tx in allTransactions) {
       if (!tx.type.isExpense || tx.categoryId == null) continue;
-      if (currencyFilter != null &&
-          tx.amount.currencyCode != currencyFilter) {
+      if (currencyFilter != null && tx.amount.currencyCode != currencyFilter) {
         continue;
       }
       if (LocalCalendar.isInLocalMonth(
@@ -49,7 +48,7 @@ abstract class BudgetState with _$BudgetState {
       )) {
         monthlyExpensesMinorByCategory[tx.categoryId!] =
             (monthlyExpensesMinorByCategory[tx.categoryId!] ?? 0) +
-                tx.amount.minorUnits;
+            tx.amount.minorUnits;
       }
     }
 
@@ -75,8 +74,8 @@ abstract class BudgetState with _$BudgetState {
     final filtered = primaryCurrencyCode == null
         ? budgets
         : budgets
-            .where((b) => b.limitAmount.currencyCode == primaryCurrencyCode)
-            .toList();
+              .where((b) => b.limitAmount.currencyCode == primaryCurrencyCode)
+              .toList();
     final currency = filtered.isNotEmpty
         ? filtered.first.limitAmount.currencyCode
         : (primaryCurrencyCode ?? CurrencyOption.fallbackCode);
@@ -87,14 +86,10 @@ abstract class BudgetState with _$BudgetState {
     return Money(minorUnits: minorSum, currencyCode: currency);
   }
 
-  Money computeTotalBudgetedSpent(
-    List<TransactionEntity> allTransactions, {
+  Money totalBudgetedSpent(
+    List<BudgetProgress> progressList, {
     String? primaryCurrencyCode,
   }) {
-    final progressList = computeProgress(
-      allTransactions,
-      primaryCurrencyCode: primaryCurrencyCode,
-    );
     final currency = progressList.isNotEmpty
         ? progressList.first.spentAmount.currencyCode
         : (primaryCurrencyCode ?? CurrencyOption.fallbackCode);
@@ -103,5 +98,18 @@ abstract class BudgetState with _$BudgetState {
       minorSum += progress.spentAmount.minorUnits;
     }
     return Money(minorUnits: minorSum, currencyCode: currency);
+  }
+
+  Money computeTotalBudgetedSpent(
+    List<TransactionEntity> allTransactions, {
+    String? primaryCurrencyCode,
+  }) {
+    return totalBudgetedSpent(
+      computeProgress(
+        allTransactions,
+        primaryCurrencyCode: primaryCurrencyCode,
+      ),
+      primaryCurrencyCode: primaryCurrencyCode,
+    );
   }
 }

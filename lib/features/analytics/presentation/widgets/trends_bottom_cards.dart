@@ -13,17 +13,40 @@ class TopSpendingCategoriesCard extends StatelessWidget {
   const TopSpendingCategoriesCard({
     required this.topCategories,
     required this.totalCompactLabel,
+    this.windowLabel = 'this month',
     super.key,
   });
 
   final List<CategorySpendShare> topCategories;
   final String totalCompactLabel;
 
+  /// `this week`, `this month`, or `this year`.
+  final String windowLabel;
+
   static List<Color> paletteFor(FinanceColors colors) => [
-        colors.brandCoral,
-        colors.heroCardDark,
-        colors.brandPurple,
-      ];
+    colors.brandCoral,
+    colors.heroCardDark,
+    colors.brandPurple,
+  ];
+
+  /// Whole percents hide a real spend when one category dwarfs the others.
+  /// A positive amount that rounds to 0% is shown as `<1%`, and a 100% slice
+  /// beside that spend is shown as `>99%`.
+  static String shareLabel(
+    CategorySpendShare share,
+    List<CategorySpendShare> shares,
+  ) {
+    final hasSmallSpend = shares.any(
+      (other) => other.amount.minorUnits > 0 && other.sharePercent == 0,
+    );
+    if (share.amount.minorUnits > 0 && share.sharePercent == 0) {
+      return '<1%';
+    }
+    if (hasSmallSpend && share.sharePercent == 100) {
+      return '>99%';
+    }
+    return '${share.sharePercent}%';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,13 +61,11 @@ class TopSpendingCategoriesCard extends StatelessWidget {
         children: [
           Text(
             'TOP SPENDING CATEGORIES',
-            style: AppTheme.labelMdStyle(
-              color: financeColors.onSurfaceVariant,
-            ),
+            style: AppTheme.labelMdStyle(color: financeColors.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
           Text(
-            'Where your money went this month',
+            'Where your money went $windowLabel',
             style: TextStyle(
               fontSize: 12,
               color: financeColors.onSurfaceVariant,
@@ -77,11 +98,14 @@ class TopSpendingCategoriesCard extends StatelessWidget {
                             : [
                                 for (var i = 0; i < topCategories.length; i++)
                                   PieChartSectionData(
-                                    value: topCategories[i].amount.majorAmount >
-                                            0
+                                    value:
+                                        topCategories[i].amount.majorAmount > 0
                                         ? topCategories[i].amount.majorAmount
                                         : 1,
-                                    title: '${topCategories[i].sharePercent}%',
+                                    title: TopSpendingCategoriesCard.shareLabel(
+                                      topCategories[i],
+                                      topCategories,
+                                    ),
                                     radius: stacked ? 24 : 22,
                                     color: palette[i % palette.length],
                                     titleStyle: const TextStyle(
@@ -120,7 +144,7 @@ class TopSpendingCategoriesCard extends StatelessWidget {
 
               final legend = topCategories.isEmpty
                   ? Text(
-                      'No category spending recorded for this month.',
+                      'No category spending recorded for $windowLabel.',
                       style: TextStyle(
                         fontSize: 12,
                         color: financeColors.onSurfaceVariant,
@@ -155,7 +179,10 @@ class TopSpendingCategoriesCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                '${topCategories[i].sharePercent}%',
+                                TopSpendingCategoriesCard.shareLabel(
+                                  topCategories[i],
+                                  topCategories,
+                                ),
                                 style: AppTheme.dataMonoStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
@@ -170,11 +197,7 @@ class TopSpendingCategoriesCard extends StatelessWidget {
 
               if (stacked) {
                 return Column(
-                  children: [
-                    donut,
-                    const SizedBox(height: 16),
-                    legend,
-                  ],
+                  children: [donut, const SizedBox(height: 16), legend],
                 );
               }
 
@@ -196,10 +219,7 @@ class TopSpendingCategoriesCard extends StatelessWidget {
 
 /// Simple projection: if this month's net savings continue.
 class AiProjectedSavingPlanCard extends StatelessWidget {
-  const AiProjectedSavingPlanCard({
-    required this.summary,
-    super.key,
-  });
+  const AiProjectedSavingPlanCard({required this.summary, super.key});
 
   final TrendsAnalyticsSummary summary;
 
@@ -378,10 +398,10 @@ class TrendIndicatorsSection extends StatelessWidget {
                             indicators[i].transaction.type.isIncome
                                 ? '+${indicators[i].transaction.amount.format(currencyCode: currencyCode)}'
                                 : indicators[i].transaction.type.isExpense
-                                    ? '-${indicators[i].transaction.amount.format(currencyCode: currencyCode)}'
-                                    : indicators[i].transaction.amount.format(
-                                        currencyCode: currencyCode,
-                                      ),
+                                ? '-${indicators[i].transaction.amount.format(currencyCode: currencyCode)}'
+                                : indicators[i].transaction.amount.format(
+                                    currencyCode: currencyCode,
+                                  ),
                             style: AppTheme.dataMonoStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/analytics/domain/services/dashboard_metrics_calculator.dart';
-import 'package:ispend/features/settings/presentation/settings_currency.dart';
 
 /// Reusable metric tile used inside the 2x2 grid of [HeroBalanceOverviewCard]
 /// (`INCOME`, `EXPENSES`, `SAVINGS RATE`, `NET WORTH`).
@@ -86,6 +86,7 @@ class HeroBalanceCarousel extends StatelessWidget {
   const HeroBalanceCarousel({
     required this.metrics,
     required this.accounts,
+    this.primaryCurrencyCode,
     this.balanceKey,
     this.onAccountTap,
     super.key,
@@ -93,6 +94,7 @@ class HeroBalanceCarousel extends StatelessWidget {
 
   final DashboardSummaryMetrics metrics;
   final List<Account> accounts;
+  final String? primaryCurrencyCode;
   final Key? balanceKey;
   final ValueChanged<Account>? onAccountTap;
 
@@ -104,6 +106,7 @@ class HeroBalanceCarousel extends StatelessWidget {
     if (activeAccounts.isEmpty) {
       return HeroBalanceOverviewCard(
         metrics: metrics,
+        primaryCurrencyCode: primaryCurrencyCode,
         balanceKey: balanceKey,
       );
     }
@@ -123,6 +126,7 @@ class HeroBalanceCarousel extends StatelessWidget {
               width: width,
               child: HeroBalanceOverviewCard(
                 metrics: metrics,
+                primaryCurrencyCode: primaryCurrencyCode,
                 balanceKey: balanceKey,
               ),
             );
@@ -132,6 +136,7 @@ class HeroBalanceCarousel extends StatelessWidget {
             width: width,
             child: HeroAccountBalanceCard(
               account: account,
+              primaryCurrencyCode: primaryCurrencyCode,
               onTap: onAccountTap == null ? null : () => onAccountTap!(account),
             ),
           );
@@ -145,11 +150,13 @@ class HeroBalanceCarousel extends StatelessWidget {
 class HeroBalanceOverviewCard extends StatelessWidget {
   const HeroBalanceOverviewCard({
     required this.metrics,
+    this.primaryCurrencyCode,
     this.balanceKey,
     super.key,
   });
 
   final DashboardSummaryMetrics metrics;
+  final String? primaryCurrencyCode;
   final Key? balanceKey;
 
   static String _accountCountLabel(int count) {
@@ -172,7 +179,7 @@ class HeroBalanceOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final accountLabel = _accountCountLabel(metrics.activeAccountCount);
     final monthLabel = _monthChangeLabel(metrics, currencyCode);
 
@@ -250,17 +257,19 @@ class HeroBalanceOverviewCard extends StatelessWidget {
 class HeroAccountBalanceCard extends StatelessWidget {
   const HeroAccountBalanceCard({
     required this.account,
+    this.primaryCurrencyCode,
     this.onTap,
     super.key,
   });
 
   final Account account;
+  final String? primaryCurrencyCode;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final accent = account.isLiability
         ? financeColors.brandCoral
         : financeColors.brandPurple;

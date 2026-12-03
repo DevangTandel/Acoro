@@ -92,5 +92,39 @@ void main() {
         reason: 'lookback is bounded',
       );
     });
+
+    test('uses the latest instance instead of the template date', () {
+      final template = TransactionEntity(
+        id: 'tx_rent',
+        title: 'Rent',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('1200.00'),
+        accountId: 'a1',
+        isRecurring: true,
+        recurrenceFrequency: RecurrenceFrequency.monthly,
+        occurredAt: DateTime(2026, 10, 1, 9).toUtc(),
+        createdAt: DateTime(2026, 10, 1).toUtc(),
+      );
+      final posted = TransactionEntity(
+        id: 'tx_rent_nov',
+        title: 'Rent',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('1200.00'),
+        accountId: 'a1',
+        recurringOfId: template.id,
+        occurredAt: DateTime(2026, 11, 1, 9).toUtc(),
+        createdAt: DateTime(2026, 11, 1).toUtc(),
+      );
+
+      final bills = upcomingRecurringBills(
+        transactions: [posted, template],
+        nowLocal: DateTime(2026, 11, 28),
+        withinDays: 7,
+      );
+
+      expect(bills, hasLength(1));
+      expect(bills.single.nextOccurredAt.toLocal().month, 12);
+      expect(bills.single.nextOccurredAt.toLocal().day, 1);
+    });
   });
 }

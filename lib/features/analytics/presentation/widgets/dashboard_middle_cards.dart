@@ -14,6 +14,7 @@ import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart'
 class BillReminderTile extends StatelessWidget {
   const BillReminderTile({
     required this.item,
+    this.primaryCurrencyCode,
     this.onTap,
     this.actionLabel,
     this.onActionTap,
@@ -21,6 +22,7 @@ class BillReminderTile extends StatelessWidget {
   });
 
   final PlannedBillItem item;
+  final String? primaryCurrencyCode;
   final VoidCallback? onTap;
 
   /// Optional secondary action under the due label (e.g. "Log payment").
@@ -30,9 +32,7 @@ class BillReminderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode =
-        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
-        CurrencyOption.fallbackCode;
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final accentColor = item.isUrgent
         ? financeColors.expense
         : financeColors.onSurfaceVariant;
@@ -137,6 +137,7 @@ class BillReminderTile extends StatelessWidget {
 class PlanningAndBillsSection extends StatelessWidget {
   const PlanningAndBillsSection({
     required this.plannedBills,
+    this.primaryCurrencyCode,
     this.nextRecurringBill,
     this.otherCurrencyBillCount = 0,
     this.onBillTap,
@@ -145,6 +146,8 @@ class PlanningAndBillsSection extends StatelessWidget {
     this.onSetUpRepeatTap,
     super.key,
   });
+
+  final String? primaryCurrencyCode;
 
   /// Max rows shown per block before collapsing into a "+N more" link.
   static const int maxDueSoonRows = 5;
@@ -210,6 +213,7 @@ class PlanningAndBillsSection extends StatelessWidget {
             items: dueSoon,
             maxRows: maxDueSoonRows,
             moreNoun: 'due soon',
+            primaryCurrencyCode: primaryCurrencyCode,
             onBillTap: onBillTap,
             onMoreTap: onViewAllTap,
           ),
@@ -221,6 +225,7 @@ class PlanningAndBillsSection extends StatelessWidget {
             items: liabilities,
             maxRows: maxLiabilityRows,
             moreNoun: 'balances',
+            primaryCurrencyCode: primaryCurrencyCode,
             onBillTap: onBillTap,
             onBillAction: onBillAction,
             actionLabel: liabilityActionLabel,
@@ -253,6 +258,7 @@ class _BillBlock extends StatelessWidget {
     required this.items,
     required this.maxRows,
     required this.moreNoun,
+    this.primaryCurrencyCode,
     this.onBillTap,
     this.onBillAction,
     this.actionLabel,
@@ -264,6 +270,7 @@ class _BillBlock extends StatelessWidget {
   final List<PlannedBillItem> items;
   final int maxRows;
   final String moreNoun;
+  final String? primaryCurrencyCode;
   final ValueChanged<PlannedBillItem>? onBillTap;
   final ValueChanged<PlannedBillItem>? onBillAction;
   final String? actionLabel;
@@ -292,6 +299,7 @@ class _BillBlock extends StatelessWidget {
         for (final bill in visible) ...[
           BillReminderTile(
             item: bill,
+            primaryCurrencyCode: primaryCurrencyCode,
             onTap: onBillTap == null ? null : () => onBillTap!(bill),
             actionLabel: actionLabel,
             onActionTap: onBillAction == null

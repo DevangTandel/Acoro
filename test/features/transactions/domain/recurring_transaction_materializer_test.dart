@@ -39,21 +39,65 @@ void main() {
     );
 
     final created = <TransactionEntity>[];
-    when(() => repo.getTransactions()).thenAnswer(
-      (_) async => Result.success([template, ...created]),
-    );
+    when(
+      () => repo.getTransactions(),
+    ).thenAnswer((_) async => Result.success([template, ...created]));
     when(() => repo.createTransaction(any())).thenAnswer((invocation) async {
       final tx = invocation.positionalArguments.first as TransactionEntity;
       created.add(tx);
       return Result.success(tx);
     });
 
-    final count = await RecurringTransactionMaterializer(repo).materializeDue(
-      nowLocal: DateTime(2026, 11, 19, 12),
-    );
+    final count = await RecurringTransactionMaterializer(
+      repo,
+    ).materializeDue(nowLocal: DateTime(2026, 11, 19, 12));
 
     expect(count, 2);
     expect(created.every((t) => t.recurringOfId == template.id), isTrue);
     expect(created.every((t) => !t.isRecurring), isTrue);
+  });
+
+  test('materializeDue continues from the latest posted instance', () async {
+    final repo = _MockTxRepo();
+    final template = TransactionEntity(
+      id: 'tx_template',
+      title: 'Gym',
+      type: TransactionType.expense,
+      amount: Money.fromDecimalString('40.00'),
+      accountId: 'a1',
+      isRecurring: true,
+      recurrenceFrequency: RecurrenceFrequency.weekly,
+      occurredAt: DateTime(2026, 11, 1, 8).toUtc(),
+      createdAt: DateTime(2026, 11, 1).toUtc(),
+    );
+    final posted = TransactionEntity(
+      id: 'tx_posted',
+      title: 'Gym',
+      type: TransactionType.expense,
+      amount: Money.fromDecimalString('40.00'),
+      accountId: 'a1',
+      recurringOfId: template.id,
+      occurredAt: DateTime(2026, 11, 8, 8).toUtc(),
+      createdAt: DateTime(2026, 11, 8).toUtc(),
+    );
+
+    when(
+      () => repo.getTransactions(),
+    ).thenAnswer((_) async => Result.success([template, posted]));
+    when(() => repo.createTransaction(any())).thenAnswer((invocation) async {
+      final tx = invocation.positionalArguments.first as TransactionEntity;
+      return Result.success(tx);
+    });
+
+    final count = await RecurringTransactionMaterializer(
+      repo,
+    ).materializeDue(nowLocal: DateTime(2026, 11, 19, 12));
+
+    expect(count, 1);
+    final created =
+        verify(() => repo.createTransaction(captureAny())).captured.single
+            as TransactionEntity;
+    expect(created.occurredAt.toLocal().day, 15);
+    expect(created.recurringOfId, template.id);
   });
 }

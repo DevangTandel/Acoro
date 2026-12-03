@@ -70,6 +70,14 @@ void main() {
       final summary = TrendsAnalyticsSummary(
         period: TrendTimePeriod.weekly,
         cashFlowSeries: const [],
+        periodSpend: Money.fromDecimalString('14240.00'),
+        periodRangeLabel: '26 Oct – 1 Nov 2026',
+        spendWindowLabel: 'this week',
+        comparisonTitle: 'This Week vs Last',
+        comparedWithLabel: 'COMPARED TO LAST WEEK',
+        periodDeltaPercent: 12.4,
+        periodComparisonProgress: 0.72,
+        budgetMonthLabel: 'October budget',
         thisMonthTotalSpend: Money.fromDecimalString('14240.00'),
         monthOverMonthDeltaPercent: 12.4,
         monthComparisonProgress: 0.72,
@@ -97,11 +105,10 @@ void main() {
                   TopSpendingCategoriesCard(
                     topCategories: summary.topCategories,
                     totalCompactLabel: summary.topCategoriesCompactLabel,
+                    windowLabel: summary.spendWindowLabel,
                   ),
                   AiProjectedSavingPlanCard(summary: summary),
-                  TrendIndicatorsSection(
-                    indicators: summary.trendIndicators,
-                  ),
+                  TrendIndicatorsSection(indicators: summary.trendIndicators),
                 ],
               ),
             ),
@@ -111,6 +118,7 @@ void main() {
 
       // TopSpendingCategoriesCard assertions
       expect(find.text('TOP SPENDING CATEGORIES'), findsOneWidget);
+      expect(find.text('Where your money went this week'), findsOneWidget);
       expect(find.text('Total'), findsOneWidget);
       expect(find.text(r'$4.2k'), findsOneWidget);
       expect(find.text('Housing'), findsOneWidget);
@@ -136,4 +144,150 @@ void main() {
       expect(find.text(r'+$8,400.00'), findsOneWidget);
     },
   );
+
+  testWidgets('empty categories and a zero projection say so', (tester) async {
+    final summary = TrendsAnalyticsSummary(
+      period: TrendTimePeriod.monthly,
+      cashFlowSeries: const [],
+      periodSpend: Money.fromDecimalString('0.00'),
+      periodRangeLabel: 'October 2026',
+      spendWindowLabel: 'this month',
+      comparisonTitle: 'This Month vs Last',
+      comparedWithLabel: 'COMPARED TO LAST MONTH',
+      periodDeltaPercent: 0,
+      periodComparisonProgress: 0,
+      budgetMonthLabel: 'October budget',
+      thisMonthTotalSpend: Money.fromDecimalString('0.00'),
+      monthOverMonthDeltaPercent: 0,
+      monthComparisonProgress: 0,
+      budgetUtilizationPercent: 0,
+      budgetUtilizationRatio: 0,
+      aiCoachVarianceCategory: 'spending',
+      aiCoachVariancePercentText: 'unchanged',
+      aiCoachRecommendationText: '— no expenses recorded this month.',
+      topCategoriesTotal: Money.fromDecimalString('0.00'),
+      topCategoriesCompactLabel: r'$0',
+      topCategories: const [],
+      projectedAnnualExtraSavings: Money.fromDecimalString('0.00'),
+      nextMonthTargetSavings: Money.fromDecimalString('0.00'),
+      confidenceScorePercent: 0,
+      trendIndicators: const [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                TopSpendingCategoriesCard(
+                  topCategories: summary.topCategories,
+                  totalCompactLabel: summary.topCategoriesCompactLabel,
+                  windowLabel: summary.spendWindowLabel,
+                ),
+                AiProjectedSavingPlanCard(summary: summary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('No category spending recorded for this month.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Not enough net savings this month yet to project a yearly total.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Next month at this pace'), findsOneWidget);
+    expect(find.text(r'$0.00'), findsOneWidget);
+  });
+
+  testWidgets('a transfer indicator shows the amount without a sign', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: TrendIndicatorsSection(
+            indicators: [
+              TrendIndicatorEntry(
+                transaction: TransactionEntity(
+                  id: 'tx_move',
+                  title: 'Move to savings',
+                  type: TransactionType.transfer,
+                  amount: Money.fromDecimalString('50.00'),
+                  accountId: 'acc_1',
+                  occurredAt: DateTime.utc(2026, 10, 22, 12),
+                  createdAt: DateTime.utc(2026, 10, 22, 12),
+                ),
+                categoryName: 'Transfer',
+                iconKey: 'trending_up',
+                statusLabel: 'Typical',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Move to savings'), findsOneWidget);
+    expect(find.text('Transfer · Oct 22'), findsOneWidget);
+    expect(find.text(r'$50.00'), findsOneWidget);
+    expect(find.text(r'-$50.00'), findsNothing);
+    expect(find.text(r'+$50.00'), findsNothing);
+    expect(find.text('Typical'), findsOneWidget);
+  });
+
+  testWidgets('a real spend that rounds to 0% stays visible as under 1%', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: TopSpendingCategoriesCard(
+            topCategories: [
+              CategorySpendShare(
+                categoryId: 'cat_adjustment',
+                categoryName: 'Adjustment',
+                amount: Money.fromDecimalString('31033600.00'),
+                sharePercent: 100,
+                colorValue: 0xFFFF6B4A,
+              ),
+              CategorySpendShare(
+                categoryId: 'cat_transport',
+                categoryName: 'Transport',
+                amount: Money.fromDecimalString('24918.00'),
+                sharePercent: 0,
+                colorValue: 0xFF252A32,
+              ),
+              CategorySpendShare(
+                categoryId: 'cat_bills',
+                categoryName: 'Utilities & Bills',
+                amount: Money.fromDecimalString('2769.00'),
+                sharePercent: 0,
+                colorValue: 0xFF7C4DFF,
+              ),
+            ],
+            totalCompactLabel: '₹31033.6k',
+            windowLabel: 'this year',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Transport'), findsOneWidget);
+    expect(find.text('Utilities & Bills'), findsOneWidget);
+    expect(find.text('<1%'), findsWidgets);
+    expect(find.text('>99%'), findsWidgets);
+    expect(find.text('0%'), findsNothing);
+    expect(find.text('100%'), findsNothing);
+  });
 }

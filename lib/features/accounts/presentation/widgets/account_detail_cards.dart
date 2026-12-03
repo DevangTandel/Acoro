@@ -1,12 +1,12 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/surface_card.dart';
 import 'package:ispend/features/accounts/domain/services/account_detail_calculator.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
-import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
 /// Card 1: Hero Account Balance Card (`AccountDetailHeaderCard`)
@@ -15,17 +15,19 @@ import 'package:ispend/features/transactions/domain/entities/transaction_entity.
 class AccountDetailHeaderCard extends StatelessWidget {
   const AccountDetailHeaderCard({
     required this.summary,
+    this.primaryCurrencyCode,
     this.onMorePressed,
     super.key,
   });
 
   final AccountDetailSummary summary;
+  final String? primaryCurrencyCode;
   final VoidCallback? onMorePressed;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
 
     return SurfaceCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -176,14 +178,19 @@ class AccountQuickActionsCard extends StatelessWidget {
 
 /// Card 3: `This Month` Cashflow Summary Card (`↓ Money In`, `↑ Money Out`, `Net Change`).
 class AccountMonthlySummaryCard extends StatelessWidget {
-  const AccountMonthlySummaryCard({required this.summary, super.key});
+  const AccountMonthlySummaryCard({
+    required this.summary,
+    this.primaryCurrencyCode,
+    super.key,
+  });
 
   final AccountDetailSummary summary;
+  final String? primaryCurrencyCode;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final net = summary.thisMonthNetChange;
     final netPrefix = net.isNegative ? '' : '+';
 
@@ -422,6 +429,7 @@ class AccountRecentActivityCard extends StatelessWidget {
     required this.accountId,
     required this.transactions,
     required this.categoriesById,
+    this.primaryCurrencyCode,
     this.onViewAllTap,
     this.onTransactionTap,
     super.key,
@@ -430,6 +438,7 @@ class AccountRecentActivityCard extends StatelessWidget {
   final String accountId;
   final List<TransactionEntity> transactions;
   final Map<String, Category> categoriesById;
+  final String? primaryCurrencyCode;
   final VoidCallback? onViewAllTap;
   final ValueChanged<TransactionEntity>? onTransactionTap;
 
@@ -496,6 +505,7 @@ class AccountRecentActivityCard extends StatelessWidget {
               _AccountActivityRow(
                 tx: visible[i],
                 accountId: accountId,
+                primaryCurrencyCode: primaryCurrencyCode,
                 category: visible[i].categoryId != null
                     ? categoriesById[visible[i].categoryId]
                     : null,
@@ -514,19 +524,21 @@ class _AccountActivityRow extends StatelessWidget {
   const _AccountActivityRow({
     required this.tx,
     required this.accountId,
+    this.primaryCurrencyCode,
     this.category,
     this.onTap,
   });
 
   final TransactionEntity tx;
   final String accountId;
+  final String? primaryCurrencyCode;
   final Category? category;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final deltaMinor = AccountDetailCalculator.signedDeltaMinorForAccount(
       tx,
       accountId,

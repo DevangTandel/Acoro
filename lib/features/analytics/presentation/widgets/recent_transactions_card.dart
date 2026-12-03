@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:ispend/core/domain/currency_option.dart';
 import 'package:ispend/core/theme/app_theme.dart';
 import 'package:ispend/core/widgets/finance_icon_registry.dart';
 import 'package:ispend/core/widgets/section_header.dart';
 import 'package:ispend/features/accounts/domain/entities/account.dart';
 import 'package:ispend/features/categories/domain/entities/category.dart';
-import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 
 /// "Transactions" section — dense soft rows with circular category avatars.
@@ -14,6 +14,7 @@ class RecentTransactionsCard extends StatelessWidget {
     required this.transactions,
     required this.categoriesById,
     this.accountsById = const {},
+    this.primaryCurrencyCode,
     this.onSeeHistoryTap,
     this.onTransactionTap,
     super.key,
@@ -22,6 +23,7 @@ class RecentTransactionsCard extends StatelessWidget {
   final List<TransactionEntity> transactions;
   final Map<String, Category> categoriesById;
   final Map<String, Account> accountsById;
+  final String? primaryCurrencyCode;
   final VoidCallback? onSeeHistoryTap;
   final ValueChanged<TransactionEntity>? onTransactionTap;
 
@@ -56,6 +58,7 @@ class RecentTransactionsCard extends StatelessWidget {
             if (i > 0) const SizedBox(height: 6),
             _RecentTransactionRow(
               tx: visible[i],
+              primaryCurrencyCode: primaryCurrencyCode,
               category: visible[i].categoryId != null
                   ? categoriesById[visible[i].categoryId]
                   : null,
@@ -73,12 +76,14 @@ class RecentTransactionsCard extends StatelessWidget {
 class _RecentTransactionRow extends StatelessWidget {
   const _RecentTransactionRow({
     required this.tx,
+    this.primaryCurrencyCode,
     this.category,
     this.account,
     this.onTap,
   });
 
   final TransactionEntity tx;
+  final String? primaryCurrencyCode;
   final Category? category;
   final Account? account;
   final VoidCallback? onTap;
@@ -86,7 +91,7 @@ class _RecentTransactionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final isIncome = tx.type.isIncome;
     final isExpense = tx.type.isExpense;
 

@@ -23,7 +23,6 @@ import 'package:ispend/features/categories/domain/entities/category.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_cubit.dart';
 import 'package:ispend/features/categories/presentation/cubit/category_state.dart';
 import 'package:ispend/features/settings/presentation/cubit/settings_cubit.dart';
-import 'package:ispend/features/settings/presentation/settings_currency.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:ispend/features/transactions/domain/entities/transaction_filter.dart';
 import 'package:ispend/features/transactions/presentation/bloc/transaction_bloc.dart';
@@ -183,6 +182,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             selectedDate: _selectedDate,
             dateScope: _dateScope,
             highlightBudget: highlightBudget,
+            settingsCurrencyCode: primaryCurrency,
             onPreviousMonth: () => _shiftMonth(-1),
             onNextMonth: () => _shiftMonth(1),
             onTypeFilter: _setTypeFilter,
@@ -211,6 +211,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             selectedTransaction: txState.selectedTransaction,
             accounts: accountState.accounts,
             categories: categoryState.categories,
+            primaryCurrencyCode: primaryCurrency,
             onEdit: (tx) => _openTransactionForm(
               context,
               accounts: accountState.accounts,
@@ -240,6 +241,7 @@ class _TransactionsMasterPane extends StatelessWidget {
     required this.onToggleLast30Days,
     required this.onSelectTransaction,
     this.highlightBudget,
+    this.settingsCurrencyCode,
     this.onBudgetTap,
     this.onAddTransaction,
   });
@@ -250,6 +252,7 @@ class _TransactionsMasterPane extends StatelessWidget {
   final DateTime selectedDate;
   final _TxDateScope dateScope;
   final BudgetProgress? highlightBudget;
+  final String? settingsCurrencyCode;
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
   final ValueChanged<TransactionType?> onTypeFilter;
@@ -264,7 +267,7 @@ class _TransactionsMasterPane extends StatelessWidget {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
     final transactions = txState.filteredTransactions;
     final currencyCode =
-        context.watch<SettingsCubit?>()?.state.settings.primaryCurrencyCode ??
+        settingsCurrencyCode ??
         (txState.allTransactions.isNotEmpty
             ? txState.primaryCurrencyCode
             : CurrencyOption.fallbackCode);
@@ -431,6 +434,7 @@ class _TransactionsMasterPane extends StatelessWidget {
                 categoriesById: categoriesById,
                 accountsById: accountsById,
                 selectedId: selectedId,
+                currencyCode: currencyCode,
                 onSelectTransaction: onSelectTransaction,
               ),
               childCount: ledgerEntries.length,
@@ -473,11 +477,16 @@ class _TransactionsMasterPane extends StatelessWidget {
     required Map<String, Category> categoriesById,
     required Map<String, Account> accountsById,
     required String? selectedId,
+    required String currencyCode,
     required ValueChanged<TransactionEntity> onSelectTransaction,
   }) {
     final month = entry.month;
     if (month != null) {
-      return _MonthSectionHeader(month: month, net: entry.net!);
+      return _MonthSectionHeader(
+        month: month,
+        net: entry.net!,
+        currencyCode: currencyCode,
+      );
     }
     final tx = entry.transaction;
     if (tx == null) {
@@ -489,6 +498,7 @@ class _TransactionsMasterPane extends StatelessWidget {
         transaction: tx,
         category: tx.categoryId != null ? categoriesById[tx.categoryId] : null,
         account: accountsById[tx.accountId],
+        currencyCode: currencyCode,
         isSelected: selectedId == tx.id,
         onTap: () => onSelectTransaction(tx),
       ),
@@ -589,15 +599,19 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _MonthSectionHeader extends StatelessWidget {
-  const _MonthSectionHeader({required this.month, required this.net});
+  const _MonthSectionHeader({
+    required this.month,
+    required this.net,
+    required this.currencyCode,
+  });
 
   final DateTime month;
   final Money net;
+  final String currencyCode;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
     final label = DateFormat('MMMM yyyy').format(month).toUpperCase();
     final signed = net.isNegative
         ? '-${net.abs().format(currencyCode: currencyCode)}'
@@ -637,6 +651,7 @@ class _HistoryTransactionCard extends StatelessWidget {
   const _HistoryTransactionCard({
     required this.transaction,
     required this.category,
+    required this.currencyCode,
     required this.isSelected,
     required this.onTap,
     this.account,
@@ -645,13 +660,13 @@ class _HistoryTransactionCard extends StatelessWidget {
   final TransactionEntity transaction;
   final Category? category;
   final Account? account;
+  final String currencyCode;
   final bool isSelected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final financeColors = Theme.of(context).extension<FinanceColors>()!;
-    final currencyCode = context.watchPrimaryCurrencyCode();
     final isIncome = transaction.type.isIncome;
     final isExpense = transaction.type.isExpense;
 
@@ -888,6 +903,7 @@ class _TransactionDetailInspectorPane extends StatelessWidget {
     required this.selectedTransaction,
     required this.accounts,
     required this.categories,
+    required this.primaryCurrencyCode,
     required this.onEdit,
     required this.onDelete,
   });
@@ -895,13 +911,14 @@ class _TransactionDetailInspectorPane extends StatelessWidget {
   final TransactionEntity? selectedTransaction;
   final List<Account> accounts;
   final List<Category> categories;
+  final String? primaryCurrencyCode;
   final ValueChanged<TransactionEntity> onEdit;
   final ValueChanged<String> onDelete;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final currencyCode = context.watchPrimaryCurrencyCode();
+    final currencyCode = primaryCurrencyCode ?? CurrencyOption.fallbackCode;
     final tx = selectedTransaction;
 
     if (tx == null) {

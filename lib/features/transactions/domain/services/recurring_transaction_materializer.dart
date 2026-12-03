@@ -24,6 +24,7 @@ class RecurringTransactionMaterializer {
     List<TransactionEntity> all,
     DateTime nowLocal,
   ) async {
+    final instancesByTemplate = _instancesByRecurringTemplate(all);
     final templates = all.where(
       (t) =>
           t.isRecurring &&
@@ -35,11 +36,8 @@ class RecurringTransactionMaterializer {
     var created = 0;
     for (final template in templates) {
       final freq = template.recurrenceFrequency!;
-      final series = [
-        template,
-        ...all.where((t) => t.recurringOfId == template.id),
-      ];
-      var last = series
+      final series = [template, ...?instancesByTemplate[template.id]];
+      final last = series
           .map((t) => t.occurredAt)
           .reduce((a, b) => a.isAfter(b) ? a : b);
 
@@ -71,8 +69,6 @@ class RecurringTransactionMaterializer {
         final ok = result.fold(onSuccess: (_) => true, onFailure: (_) => false);
         if (!ok) break;
         created++;
-        all = [...all, instance];
-        last = occurredAt;
       }
     }
     return created;
@@ -108,6 +104,7 @@ List<RecurringUpcomingBill> upcomingRecurringBills({
     nowLocal.month,
     nowLocal.day - overdueWithinDays,
   );
+  final instancesByTemplate = _instancesByRecurringTemplate(transactions);
 
   final bills = <RecurringUpcomingBill>[];
   for (final template in transactions) {
@@ -117,10 +114,7 @@ List<RecurringUpcomingBill> upcomingRecurringBills({
         template.type.isTransfer) {
       continue;
     }
-    final series = [
-      template,
-      ...transactions.where((t) => t.recurringOfId == template.id),
-    ];
+    final series = [template, ...?instancesByTemplate[template.id]];
     final last = series
         .map((t) => t.occurredAt)
         .reduce((a, b) => a.isAfter(b) ? a : b);
@@ -138,4 +132,17 @@ List<RecurringUpcomingBill> upcomingRecurringBills({
   }
   bills.sort((a, b) => a.nextOccurredAt.compareTo(b.nextOccurredAt));
   return bills;
+}
+
+/// One pass: generated rows grouped by the template id in [TransactionEntity.recurringOfId].
+Map<String, List<TransactionEntity>> _instancesByRecurringTemplate(
+  List<TransactionEntity> transactions,
+) {
+  final byTemplateId = <String, List<TransactionEntity>>{};
+  for (final tx in transactions) {
+    final templateId = tx.recurringOfId;
+    if (templateId == null) continue;
+    (byTemplateId[templateId] ??= <TransactionEntity>[]).add(tx);
+  }
+  return byTemplateId;
 }

@@ -396,4 +396,41 @@ void main() {
       expect(find.text('80% of estimate'), findsOneWidget);
     },
   );
+
+  testWidgets('a zero emergency target hides the cash buffer', (tester) async {
+    final metrics = DashboardSummaryMetrics(
+      currentBalance: Money.fromDecimalString('0.00'),
+      monthlyIncome: Money.fromDecimalString('0.00'),
+      monthlyExpenses: Money.fromDecimalString('0.00'),
+      savingsRatePercent: 0,
+      netWorth: Money.fromDecimalString('0.00'),
+      financialHealthScore: 0,
+      aiCoachHeadline: 'Headline',
+      aiCoachHighlight: 'Highlight',
+      todayNetCashflow: Money.fromDecimalString('0.00'),
+      todayTransactionCount: 0,
+      plannedBills: const [],
+      largestExpenseTitle: null,
+      largestExpenseAmount: null,
+      spendingTrendBars: const [0, 0, 0, 0, 0, 0],
+      investmentValue: Money.fromDecimalString('0.00'),
+      investmentGrowthPercent: -2.5,
+      emergencyFundSaved: Money.fromDecimalString('0.00'),
+      emergencyFundTarget: Money.fromDecimalString('0.00'),
+      activeAccountCount: 0,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(body: GoalsAndWealthCard(metrics: metrics)),
+      ),
+    );
+
+    expect(find.text('Investment Value'), findsOneWidget);
+    expect(find.text(r'$0.00'), findsOneWidget);
+    expect(find.text('-2.5%'), findsOneWidget);
+    expect(find.text('+0.0%'), findsNothing);
+    expect(find.text('Cash buffer (est.)'), findsNothing);
+  });
 }

@@ -7,16 +7,17 @@ import 'package:ispend/features/analytics/presentation/widgets/trends_bottom_car
 import 'package:ispend/features/analytics/presentation/widgets/trends_top_cards.dart';
 
 void main() {
-  testWidgets('T5 month spend status shows coral amount and split bar percents',
-      (tester) async {
+  testWidgets('T5 spend status names the selected window and its dates', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
         home: const Scaffold(
           body: MonthSpendStatusCard(
             totalSpent: r'$6,584.00',
-            utilizationRatio: 0.7578,
-            monthLabel: 'November 2026',
+            windowLabel: 'this week',
+            monthLabel: '1–7 Dec 2026',
           ),
         ),
       ),
@@ -27,10 +28,42 @@ void main() {
       find.textContaining('You have spent', findRichText: true),
       findsOneWidget,
     );
-    expect(find.textContaining(r'$6,584.00', findRichText: true), findsOneWidget);
-    expect(find.text('75.78%'), findsOneWidget);
-    expect(find.text('24.22%'), findsOneWidget);
+    expect(
+      find.textContaining(r'$6,584.00', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('this week.', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('1–7 Dec 2026'), findsOneWidget);
+    expect(find.text('75.78%'), findsNothing);
   });
+
+  testWidgets(
+    'spend status still draws the budget meter when a ratio is passed',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(
+            body: MonthSpendStatusCard(
+              totalSpent: r'$6,584.00',
+              utilizationRatio: 0.7578,
+              monthLabel: 'November 2026',
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.textContaining('this month.', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('75.78%'), findsOneWidget);
+      expect(find.text('24.22%'), findsOneWidget);
+    },
+  );
 
   testWidgets('T5 donut uses coral/navy/purple legend labels', (tester) async {
     final categories = [
@@ -69,10 +102,50 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const Key('top_spending_categories_card')), findsOneWidget);
+    expect(
+      find.byKey(const Key('top_spending_categories_card')),
+      findsOneWidget,
+    );
     expect(find.text('Shopping'), findsOneWidget);
     expect(find.text('45%'), findsWidgets);
     expect(find.text('Food and Drinks'), findsOneWidget);
     expect(find.text('Healthcare'), findsOneWidget);
+  });
+
+  testWidgets('a zero budget meter shows the full remainder', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: MonthSpendStatusCard(
+            totalSpent: r'$0.00',
+            utilizationRatio: 0,
+            monthLabel: 'October 2026',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('100.00%'), findsOneWidget);
+    expect(find.text('0.00%'), findsNothing);
+  });
+
+  testWidgets('an over-budget meter clamps at the full bar', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: MonthSpendStatusCard(
+            totalSpent: r'$150.00',
+            utilizationRatio: 1.5,
+            monthLabel: 'October 2026',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('100.00%'), findsOneWidget);
+    expect(find.text('0.00%'), findsOneWidget);
+    expect(find.text('150.00%'), findsNothing);
   });
 }
