@@ -128,13 +128,15 @@ void main() {
   });
 
   Future<void> pumpPage(WidgetTester tester) async {
-    final settingsCubit = SettingsCubit(settingsRepo)..initialize();
-    final categoryCubit = CategoryCubit(categoryRepo)..initialize();
+    final settingsCubit = SettingsCubit(settingsRepo);
+    await settingsCubit.initialize();
+    final categoryCubit = CategoryCubit(categoryRepo);
+    await categoryCubit.initialize();
     final accountBloc = AccountBloc(accountRepo)
       ..add(const AccountEvent.started());
-    when(() => txRepo.getTransactions()).thenAnswer(
-      (_) async => const Result.success(<TransactionEntity>[]),
-    );
+    when(
+      () => txRepo.getTransactions(),
+    ).thenAnswer((_) async => const Result.success(<TransactionEntity>[]));
     final txBloc = TransactionBloc(
       txRepo,
       RecurringTransactionMaterializer(txRepo),
@@ -265,9 +267,7 @@ void main() {
     await tester.tap(find.byKey(const Key('backup_passphrase_confirm_button')));
     await tester.pumpAndSettle();
 
-    verify(
-      () => backup.createBackup(passphrase: 'secure-pass'),
-    ).called(1);
+    verify(() => backup.createBackup(passphrase: 'secure-pass')).called(1);
   });
 
   testWidgets('primary currency change warns when accounts mismatch', (
@@ -365,7 +365,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('delete_all_confirm_field')), findsOneWidget);
-    expect(find.byKey(const Key('confirm_delete_all_data_button')), findsOneWidget);
+    expect(
+      find.byKey(const Key('confirm_delete_all_data_button')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('confirm_delete_all_data_button')));
     await tester.pumpAndSettle();

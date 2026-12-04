@@ -52,7 +52,8 @@ void main() {
     when(() => settingsRepo.watchSettings()).thenAnswer(
       (_) => Stream.value(AppSettings(biometricLockEnabled: biometricEnabled)),
     );
-    final cubit = SettingsCubit(settingsRepo)..initialize();
+    final cubit = SettingsCubit(settingsRepo);
+    await cubit.initialize();
     addTearDown(cubit.close);
 
     await tester.pumpWidget(

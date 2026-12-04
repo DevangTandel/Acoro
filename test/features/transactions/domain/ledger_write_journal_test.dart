@@ -39,35 +39,38 @@ void main() {
     }
   });
 
-  test('recoverPendingOps rolls back create interrupted after accounts write', () async {
-    LedgerWriteJournal.debugThrowAfterAccountsWrite = () {
-      throw StateError('simulated crash');
-    };
+  test(
+    'recoverPendingOps rolls back create interrupted after accounts write',
+    () async {
+      LedgerWriteJournal.debugThrowAfterAccountsWrite = () {
+        throw StateError('simulated crash');
+      };
 
-    final expense = TransactionEntity(
-      id: 'tx_crash',
-      title: 'Crash me',
-      type: TransactionType.expense,
-      amount: Money.fromDecimalString('50.00'),
-      accountId: 'acc_checking',
-      categoryId: 'cat_food',
-      occurredAt: DateTime.utc(2026, 11, 1),
-      createdAt: DateTime.utc(2026, 11, 1),
-    );
+      final expense = TransactionEntity(
+        id: 'tx_crash',
+        title: 'Crash me',
+        type: TransactionType.expense,
+        amount: Money.fromDecimalString('50.00'),
+        accountId: 'acc_checking',
+        categoryId: 'cat_food',
+        occurredAt: DateTime.utc(2026, 11, 1),
+        createdAt: DateTime.utc(2026, 11, 1),
+      );
 
-    final result = await txRepo.createTransaction(expense);
-    expect(result.isFailure, isTrue);
+      final result = await txRepo.createTransaction(expense);
+      expect(result.isFailure, isTrue);
 
-    // Accounts were written to 950 before crash; tx may be missing.
-    expect(db.accountsBox.get('acc_checking')?['balance']?['minorUnits'], 95000);
-    expect(db.ledgerPendingBox.isNotEmpty, isTrue);
+      // Accounts were written to 950 before crash; tx may be missing.
+      expect(_balanceMinor(db, 'acc_checking'), 95000);
+      expect(db.ledgerPendingBox.isNotEmpty, isTrue);
 
-    final recovered = await LedgerWriteJournal(db).recoverPendingOps();
-    expect(recovered, isTrue);
-    expect(db.ledgerPendingBox.isEmpty, isTrue);
-    expect(db.transactionsBox.get('tx_crash'), isNull);
-    expect(db.accountsBox.get('acc_checking')?['balance']?['minorUnits'], 100000);
-  });
+      final recovered = await LedgerWriteJournal(db).recoverPendingOps();
+      expect(recovered, isTrue);
+      expect(db.ledgerPendingBox.isEmpty, isTrue);
+      expect(db.transactionsBox.get('tx_crash'), isNull);
+      expect(_balanceMinor(db, 'acc_checking'), 100000);
+    },
+  );
 
   test('successful create clears pending journal', () async {
     final expense = TransactionEntity(
@@ -83,7 +86,7 @@ void main() {
     final result = await txRepo.createTransaction(expense);
     expect(result.isSuccess, isTrue);
     expect(db.ledgerPendingBox.isEmpty, isTrue);
-    expect(db.accountsBox.get('acc_checking')?['balance']?['minorUnits'], 99500);
+    expect(_balanceMinor(db, 'acc_checking'), 99500);
   });
 
   test('integrity check flags orphan transaction', () async {
@@ -99,9 +102,15 @@ void main() {
     });
 
     final issues = LedgerIntegrityService(db).check();
-    expect(
-      issues.any((i) => i.code == 'orphan_transaction'),
-      isTrue,
-    );
+    expect(issues.any((i) => i.code == 'orphan_transaction'), isTrue);
   });
+}
+
+int? _balanceMinor(HiveDatabaseService db, String accountId) {
+  final account = db.accountsBox.get(accountId);
+  if (account == null) return null;
+  final balance = account['balance'];
+  if (balance is! Map) return null;
+  final minorUnits = balance['minorUnits'];
+  return minorUnits is int ? minorUnits : null;
 }

@@ -86,9 +86,8 @@ class LedgerWriteJournal {
       'transactionId': transactionId,
       'accountsBefore': accountsBefore,
       'accountsAfter': accountsAfter,
-      if (previousTransactionJson != null)
-        'previousTransactionJson': previousTransactionJson,
-      if (transactionJson != null) 'transactionJson': transactionJson,
+      'previousTransactionJson': ?previousTransactionJson,
+      'transactionJson': ?transactionJson,
       'phase': 'started',
     };
     await _db.ledgerPendingBox.put(pendingKey, pending);
